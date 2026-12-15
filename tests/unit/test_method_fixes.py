@@ -1,4 +1,4 @@
-"""Method fixes of 2026-10-19: utility needs a holdout; δ ≥ 1/n voids a DP
+"""Method fixes: utility needs a holdout; δ ≥ 1/n voids a DP
 guarantee (Dwork & Roth 2014); association measures bias-corrected; energy
 score free of the number of columns."""
 

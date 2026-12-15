@@ -1,4 +1,4 @@
-"""Theil's U is asymmetric: both directions are measured (2026-10-19).
+"""Theil's U is asymmetric: both directions are measured.
 
 Before, only U(second | first) was measured, with the columns in alphabetical
 order, so whether a one-direction failure was seen depended on the names.

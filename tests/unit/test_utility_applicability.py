@@ -1,4 +1,4 @@
-"""Utility applies when the TTR gain clears 3 times its noise (2026-10-25, decisions §21)."""
+"""Utility applies when the TTR gain clears 3 times its noise."""
 
 from __future__ import annotations
 
