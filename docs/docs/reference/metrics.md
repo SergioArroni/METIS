@@ -2,6 +2,8 @@
 
 Every metric of METIS 2.0, grouped as in the [taxonomy](../concepts/taxonomy.md). There are 47: 32 of fidelity, 6 of utility and 9 of privacy. All values are harmonized to [0, 1] with 1 as the best value (see [Harmonization](../concepts/harmonization.md)). Constructor arguments go in `evaluation.metric_params`.
 
+The exact definitions, where METIS departs from the usual formula, are in the [metric definitions PDF](https://github.com/SergioArroni/METIS/blob/main/docs/metric-definitions/metric_definitions.pdf) ([Spanish](https://github.com/SergioArroni/METIS/blob/main/docs/metric-definitions/metric_definitions_es.pdf)).
+
 **Columns** says which view the metric reads:
 
 - **num**: `continuous`, `discrete`, the rank of an `ordinal`, and dates in seconds;

@@ -2,6 +2,8 @@
 
 Todas las métricas de METIS 2.0, agrupadas como en la [taxonomía](../concepts/taxonomy.md). Son 47: 32 de fidelidad, 6 de utilidad y 9 de privacidad. Todos los valores están armonizados a [0, 1], con 1 como mejor valor (consulta [Armonización](../concepts/harmonization.md)). Los argumentos del constructor van en `evaluation.metric_params`.
 
+Las definiciones exactas, donde METIS se aparta de la fórmula habitual, están en el [PDF de definiciones de las métricas](https://github.com/SergioArroni/METIS/blob/main/docs/metric-definitions/metric_definitions_es.pdf) ([inglés](https://github.com/SergioArroni/METIS/blob/main/docs/metric-definitions/metric_definitions.pdf)).
+
 **Columnas** indica qué vista lee la métrica:
 
 - **num**: `continuous`, `discrete`, el rango de una `ordinal` y las fechas en segundos;
