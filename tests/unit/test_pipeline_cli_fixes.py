@@ -310,3 +310,32 @@ def test_cli_calibrate_resolves_an_auto_schema(tmp_path, spy_calibrator):
     (template,) = spy_calibrator.templates
     assert template["data"]["schema"] == infer_schema(real).schema
 
+
+def test_force_with_several_runs_calibrates_once(tmp_path, monkeypatch):
+    from metis.application.orchestrator import Orchestrator
+    from metis.application.pipeline import calibrator as calibrator_mod
+    from metis.calibrate import CalibrationBounds
+
+    calls = []
+
+    class _Manager:
+        def __init__(self, *a, **k):
+            pass
+
+        def get_or_calibrate(self, real_data, **kwargs):
+            calls.append(kwargs["force_recalibrate"])
+            bounds = CalibrationBounds()
+            bounds.set_bounds("fidelity.ks", 0.1, 0.9)
+            return bounds
+
+    monkeypatch.setattr(calibrator_mod, "CacheManager", _Manager)
+    _mixed(90, 0).to_csv(tmp_path / "real.csv", index=False)
+    _mixed(90, 1).to_csv(tmp_path / "synth.csv", index=False)
+    cfg = _base_cfg(tmp_path, evaluation={"n_runs": 3})
+    cfg["calibration"]["force"] = True
+    cfg["data"].update(real=str(tmp_path / "real.csv"), synthetic=str(tmp_path / "synth.csv"))
+    cfg["report"] = {"formats": ["json"], "output_dir": str(tmp_path / "rep")}
+    summary = Orchestrator().run(_write_cfg(tmp_path, cfg))
+    assert calls == [True]  # once, forced, for the three runs
+    assert summary.artifacts["n_runs"] == 3
+

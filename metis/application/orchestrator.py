@@ -40,8 +40,8 @@ from .pipeline.validator import DataValidator
 def resolve_auto_schema(
     config: dict[str, Any], real: pd.DataFrame
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    """``data.schema: auto`` replaced by the types the Phase −1 rules infer on
-    *real* (``metis.infrastructure.typing.infer_schema``).
+    """``data.schema: auto`` replaced by the types the static type inference
+    finds on *real* (``metis.infrastructure.typing.infer_schema``).
 
     Returns the config to use and, when the schema was inferred, the inferred
     schema with its notes (published in the artifacts).  Ordinal order cannot
@@ -248,7 +248,9 @@ class Orchestrator:
         config_path: str | None,
         extra_artifacts: dict[str, Any],
         utility_signal: dict[str, Any] | None = None,
+        bounds: Any = None,
     ) -> tuple[RunSummary, Any]:
+        """One evaluation; *bounds* (already calibrated) skips the calibration step."""
         self._check_metric_params(config, plan)
         config, inferred = resolve_auto_schema(config, real_raw)
         if inferred is not None:
@@ -288,7 +290,8 @@ class Orchestrator:
         # Calibrate if configured.  The strategies run the whole pipeline on
         # real halves and noise, so they get the real table *before* casting
         # (see ``ReferenceContext.real_clean``).
-        bounds = self._calibrator.calibrate_if_needed(reference.real_clean, config, config_path)
+        if bounds is None:
+            bounds = self._calibrator.calibrate_if_needed(reference.real_clean, config, config_path)
         if bounds is not None:
             warnings.extend(
                 self._calibration_size_warning(bounds, len(real_tf.full), len(synth_tf.full))
@@ -455,6 +458,7 @@ class Orchestrator:
         config: dict[str, Any],
         seed: int,
         skip_reports: bool = False,
+        bounds: Any = None,
     ) -> tuple[RunSummary, Any]:
         plan = self._build_plan(config)
         real_raw, synth_raw, spec = self._loader.load(config)
@@ -471,6 +475,7 @@ class Orchestrator:
             reference=None,
             config_path=config_path,
             extra_artifacts={"config_path": config_path},
+            bounds=bounds,
         )
 
         if not skip_reports:
@@ -508,8 +513,11 @@ class Orchestrator:
             self.logger.info("=== Run %d/%d (seed=%d) ===", idx + 1, n_runs, run_seed)
             set_global_seed(run_seed)
 
+            # Calibrated once: the bounds depend on the real table and the
+            # calibration settings, not on the run seed, so later runs reuse
+            # the first run's (``calibration.force`` recalibrated every run).
             summary, bounds = self._run_single_with_bounds(
-                config_path, config, run_seed, skip_reports=True
+                config_path, config, run_seed, skip_reports=True, bounds=bounds
             )
             summaries.append(summary)
 
