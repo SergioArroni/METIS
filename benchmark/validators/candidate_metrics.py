@@ -1,23 +1,24 @@
-"""Prototipos de las métricas candidatas a METIS, fuera de METIS (estudio de si aportan).
+"""Prototypes of candidate metrics for METIS, outside METIS (study of whether they add anything).
 
-Uso: metricas_nuevas.py <dir_casos>/<dataset> <salida.jsonl> [k_desde k_hasta]
+Usage: candidate_metrics.py <cases_dir>/<dataset> <out.jsonl> [k_from k_to]
 
-Para cada caso (las tablas del banco, k<k>__<defecto>.pkl, frente a A y H) calcula:
+For each case (the tables of the bank, k<k>__<defect>.pkl, against A and H) it computes:
 
-  utilidad con varias métricas  CatBoost (protocolo de METIS: parada temprana en un 20 % del
-      entrenamiento, 1 hilo) entrenado en la tabla y probado en H: AUC, log-loss, Brier, accuracy y
-      F1 macro.  Cada una se lleva a la escala de METIS: ganancia sobre el modelo sin señal (las
-      frecuencias de clase) relativa a la de TTR (entrenado en A), u = 1 - |1 - g|, recortada a
-      [0, 1]; u_multi = media de las cinco.
-  discriminador  CatBoost que distingue filas de A de filas de la tabla, AUC en validación cruzada
-      de 3 pliegues; nota = 2 (1 - AUC) recortada a [0, 1] (1 = indistinguibles) y las 3 columnas
-      que más lo delatan.
-  alpha_precision, beta_coverage, authenticity  Alaa et al. (2022), versión sin red de embebido
-      (la «naive» de synthcity, mismo cálculo) sobre filas codificadas: numéricas y ordinales
-      (rango) estandarizadas con A, nominales en one-hot / sqrt(2), huecos a la media + indicador.
-  rare_recall  de cada categórica, los niveles con < 5 % en A: media de min(f_s/f_r, f_r/f_s).
-  trios  1 - TVD media de las tablas de contingencia de tríos de columnas (categóricas y
-      numéricas en quintiles de A; todos los tríos o 200 fijos por dataset).
+  utility with several metrics  CatBoost (METIS protocol: early stopping on 20 % of the training
+      part, 1 thread) trained on the table and tested on H: AUC, log-loss, Brier, accuracy and
+      macro F1.  Each one is brought to the METIS scale: gain over the model without signal (the
+      class frequencies) relative to that of TTR (trained on A), u = 1 - |1 - g|, clipped to
+      [0, 1]; u_multi = mean of the five.
+  discriminador  CatBoost that tells rows of A from rows of the table, AUC in 3-fold
+      cross-validation; score = 2 (1 - AUC) clipped to [0, 1] (1 = indistinguishable) and the 3
+      columns that give it away the most.
+  alpha_precision, beta_coverage, authenticity  Alaa et al. (2022), version without the embedding
+      network (the "naive" one of synthcity, same computation) on encoded rows: numerical and
+      ordinal (rank) columns standardized with A, nominal ones one-hot / sqrt(2), missing values to
+      the mean + indicator.
+  rare_recall  for each categorical column, the levels with < 5 % in A: mean of min(f_s/f_r, f_r/f_s).
+  trios  1 - mean TVD of the contingency tables of triples of columns (categorical columns and
+      numerical ones in quintiles of A; all triples or 200 fixed ones per dataset).
 """
 
 from __future__ import annotations
@@ -69,7 +70,7 @@ def clean(df):
 
 A_c, H_c = clean(A), clean(H)
 
-# ---------------------------------------------------------------- codificación de filas (α/β)
+# ---------------------------------------------------------------- encoding of rows (alpha/beta)
 LEVELS = {c: sorted(A_c[c].unique()) for c in NOM}
 RANK = {c: {str(v): i for i, v in enumerate(SCHEMA[c]["levels"])} for c in ORD if isinstance(SCHEMA[c], dict)}
 
@@ -105,7 +106,7 @@ X_A = encode(A_c)
 
 
 def alpha_beta(X, X_syn):
-    """Alaa et al. (2022), cálculo de synthcity (AlphaPrecision.metrics, sin embebido)."""
+    """Alaa et al. (2022), synthcity computation (AlphaPrecision.metrics, without embedding)."""
     center = X.mean(axis=0)
     alphas = np.linspace(0, 1, 30)
     radii = np.quantile(np.sqrt(((X - center) ** 2).sum(axis=1)), alphas)
@@ -124,7 +125,7 @@ def alpha_beta(X, X_syn):
     return max(0.0, float(d_prec)), max(0.0, float(d_cov)), float(auth)
 
 
-# ---------------------------------------------------------------- utilidad con varias métricas
+# ---------------------------------------------------------------- utility with several metrics
 FEATS = [c for c in SCHEMA if c != T]
 CATF = [c for c in FEATS if c in CAT]
 CLASSES = sorted(A_c[T].unique())
@@ -193,7 +194,7 @@ def utility(table, seed):
     return out
 
 
-# ---------------------------------------------------------------- discriminador
+# ---------------------------------------------------------------- discriminator
 def discriminator(table, seed):
     X = pd.concat([A_c, table], ignore_index=True)
     y = np.r_[np.zeros(len(A_c)), np.ones(len(table))]
@@ -208,7 +209,7 @@ def discriminator(table, seed):
     return {"disc_auc": auc, "discriminador": float(np.clip(2 * (1 - auc), 0, 1)), "disc_top": list(imp.index[:3])}
 
 
-# ---------------------------------------------------------------- categorías raras
+# ---------------------------------------------------------------- rare categories
 RARE = {}
 for c in CAT + ([T] if T not in CAT else []):
     f = A_c[c].value_counts(normalize=True)
@@ -227,7 +228,7 @@ def rare_recall(table):
     return float(np.mean(vals)) if vals else None
 
 
-# ---------------------------------------------------------------- tríos de columnas
+# ---------------------------------------------------------------- triples of columns
 EDGES = {}
 for c in NUM:
     v = pd.to_numeric(A_c[c], errors="coerce").dropna()
@@ -264,7 +265,7 @@ def trios(table):
     return float(1 - np.mean(tvd))
 
 
-# ---------------------------------------------------------------- bucle
+# ---------------------------------------------------------------- loop
 done = set()
 if OUT.exists():
     for line in OUT.read_text().splitlines():
@@ -293,4 +294,4 @@ for k in range(K_FROM, K_TO):
                     "segundos": secs, "total": round(time.perf_counter() - t0, 1)})
         with OUT.open("a") as fh:
             fh.write(json.dumps(rec, default=float) + "\n")
-    print("nuevas", DS, "muestra", k, "hecha", flush=True)
+    print("candidates", DS, "sample", k, "done", flush=True)

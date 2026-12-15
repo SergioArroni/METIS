@@ -1,15 +1,15 @@
-"""¿Aportan las métricas candidatas?  Regla fijada antes de ver los resultados (29 oct):
+"""Do the candidate metrics add anything?  Rule fixed before looking at the results:
 
-Una candidata se propone para METIS solo si cumple las tres:
-  1. aporta      detecta (z >= 3) algún defecto, en >= 2 datasets, que METIS no detecta con
-                 ninguna de sus notas (compuesto, familias, validez).  Se separa si ninguna métrica
-                 individual de METIS lo detecta tampoco (señal nueva) o si alguna sí (la señal ya
-                 está y se pierde al agregar: eso pide revisar la agregación, no añadir métrica).
-  2. no redundante  |rho| de Spearman < 0,9 con todas las métricas actuales de METIS (mediana
-                 entre datasets, sobre todos los casos del banco 2).
-  3. sin ruido   ninguna buena marcada como defecto al compararla con las otras cuatro (z >= 3).
+A candidate is proposed for METIS only if it meets all three:
+  1. adds       it detects (z >= 3) some defect, in >= 2 datasets, that METIS does not detect with
+                any of its scores (composite, families, validity).  It is told apart whether no individual
+                metric of METIS detects it either (new signal) or some does (the signal is already
+                there and is lost when aggregating: that calls for revising the aggregation, not adding a metric).
+  2. not redundant  Spearman |rho| < 0.9 with every current metric of METIS (median over
+                datasets, over all the cases of the bank).
+  3. no noise   no clean table flagged as a defect when compared with the other four (z >= 3).
 
-Uso: analiza_estudio.py <dir_res2> <dir_res_estudio> <salida.md>
+Usage: analyze_alt_metrics.py <res_dir> <res_estudio_dir> <out.md>
 """
 
 from __future__ import annotations
@@ -108,12 +108,12 @@ def redundancy(col):
 
 L = []
 w = L.append
-w("# Estudio: ¿aportan las métricas candidatas a METIS?\n")
-for line in __doc__.split("Uso:")[0].strip().splitlines():
+w("# Study: do the candidate metrics add anything to METIS?\n")
+for line in __doc__.split("Usage:")[0].strip().splitlines():
     w("> " + line)
 w("")
-w("| candidata | detecciones | nuevas frente a las notas de METIS | … y frente a toda métrica de METIS | "
-  "max \\|ρ\\| (métrica) | FP buenas | s/caso | ¿cumple? |")
+w("| candidate | detections | new against the scores of METIS | … and against every metric of METIS | "
+  "max \\|ρ\\| (metric) | FP clean | s/case | meets the rule? |")
 w("|---|---|---|---|---|---|---|---|")
 detail = {}
 for c in CAND:
@@ -136,27 +136,27 @@ for c in CAND:
     aporta = any(len(v) >= 2 for v in new_s_list.values())
     nueva = any(len(v) >= 2 for v in new_m_list.values())
     ok = aporta and (rho < 0.9 if np.isfinite(rho) else True) and fp == 0
-    verdict = ("sí (señal nueva)" if ok and nueva else "sí (la señal estaba, se perdía al agregar)" if ok
+    verdict = ("yes (new signal)" if ok and nueva else "yes (the signal was there, lost when aggregating)" if ok
                else "no")
     fmt = lambda d: "; ".join(f"{k} ({', '.join(v)})" for k, v in sorted(d.items())) or "—"
     w(f"| {c} | {det} | {fmt(new_s_list)} | {fmt(new_m_list)} | {rho:.2f} ({which}) | {fp}/{n_g} | — | {verdict} |")
 
 TARGETS = {
-    "utilidad": (["u_multi", "u_auc", "u_logloss", "u_brier", "u_accuracy", "u_f1"],
+    "utility": (["u_multi", "u_auc", "u_logloss", "u_brier", "u_accuracy", "u_f1"],
                  ["etiquetas_ruidosas_10", "etiquetas_ruidosas", "etiquetas_ruidosas_50", "objetivo_barajado"]),
-    "discriminador": (["discriminador"], ["desplazar_005", "colas_extremas", "trios_rotos", "colapso_modos",
+    "discriminator": (["discriminador"], ["desplazar_005", "colas_extremas", "trios_rotos", "colapso_modos",
                                           "filas_imposibles", "categorias_raras_perdidas", "ordinal_cerca_20"]),
-    "α-precisión": (["alpha_precision"], ["filas_imposibles", "ruido_uniforme", "fuera_de_rango"]),
-    "β-cobertura": (["beta_coverage"], ["colapso_modos", "colas_extremas", "colas_cortadas", "categorias_raras_perdidas"]),
-    "autenticidad": (["authenticity"], ["copias_1", "copias_5", "copias_10", "casi_copias_25"]),
-    "categorías raras": (["rare_recall"], ["categorias_raras_perdidas", "categorias_aplanadas"]),
-    "tríos": (["trios"], ["trios_rotos", "relaciones_rotas", "mitad_rota"]),
+    "α-precision": (["alpha_precision"], ["filas_imposibles", "ruido_uniforme", "fuera_de_rango"]),
+    "β-coverage": (["beta_coverage"], ["colapso_modos", "colas_extremas", "colas_cortadas", "categorias_raras_perdidas"]),
+    "authenticity": (["authenticity"], ["copias_1", "copias_5", "copias_10", "casi_copias_25"]),
+    "rare categories": (["rare_recall"], ["categorias_raras_perdidas", "categorias_aplanadas"]),
+    "triples": (["trios"], ["trios_rotos", "relaciones_rotas", "mitad_rota"]),
 }
-w("\n## Defectos diana: z de la candidata frente a METIS\n")
-w("«METIS notas» = mayor z entre compuesto, familias y validez; «METIS métricas» = mayor z entre todas sus métricas sueltas.\n")
+w("\n## Target defects: z of the candidate against METIS\n")
+w("\"METIS scores\" = highest z among composite, families and validity; \"METIS metrics\" = highest z among all its individual metrics.\n")
 for title, (cols, defects) in TARGETS.items():
     w(f"\n### {title}\n")
-    w("| dataset | defecto | " + " | ".join(cols) + " | METIS notas | METIS métricas |")
+    w("| dataset | defect | " + " | ".join(cols) + " | METIS scores | METIS metrics |")
     w("|---|---|" + "---|" * (len(cols) + 2))
     for ds in DATASETS:
         zc = {c: z_by_defect(ds, c) for c in cols}
@@ -169,8 +169,8 @@ for title, (cols, defects) in TARGETS.items():
                 cells.append("—" if z is None or not np.isfinite(z) else (f"**{z:.1f}**" if z >= ZD else f"{z:.1f}"))
             w(f"| {ds} | {name} | " + " | ".join(cells) + " |")
 
-w("\n## Buenas: media ± sd de cada candidata\n")
-w("| candidata | " + " | ".join(DATASETS) + " |")
+w("\n## Clean tables: mean ± sd of each candidate\n")
+w("| candidate | " + " | ".join(DATASETS) + " |")
 w("|---|" + "---|" * len(DATASETS))
 for c in CAND:
     cells = []
@@ -178,6 +178,6 @@ for c in CAND:
         g = DF[(DF.dataset == ds) & (DF.defecto == "bueno")][c].astype(float).dropna()
         cells.append(f"{g.mean():.3f} ± {g.std(ddof=1):.3f}" if len(g) > 1 else "—")
     w(f"| {c} | " + " | ".join(cells) + " |")
-w(f"\nTiempo medio por caso (las cinco familias de candidatas juntas): {DF['total'].astype(float).mean():.1f} s\n")
+w(f"\nMean time per case (the five families of candidates together): {DF['total'].astype(float).mean():.1f} s\n")
 OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
-print("escrito", OUT)
+print("written", OUT)

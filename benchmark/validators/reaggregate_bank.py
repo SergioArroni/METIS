@@ -1,10 +1,10 @@
-"""Reescribe registros del banco con la taxonomía instalada (§26: tres categorías, sin fidelity.missingness).
+"""Rewrites records of the bank with the installed taxonomy (three categories, without fidelity.missingness).
 
-Uso: reagrega_banco.py <dir_cache> <salida.jsonl> <entrada.jsonl> [<entrada.jsonl> ...]
+Usage: reaggregate_bank.py <cache_dir> <out.jsonl> <in.jsonl> [<in.jsonl> ...]
 
-Mismos valores por métrica y mismas calibraciones (banco3_<ds> o banco3_<ds>_plano según el validador del
-registro); cambian las notas (compuesto, familias, jerarquía).  fidelity.missingness se quita de las
-métricas, también para la media plana del informe.
+Same per-metric values and same calibrations (banco3_<ds> or banco3_<ds>_plano depending on the validator
+of the record); the scores change (composite, dimensions, hierarchy).  fidelity.missingness is removed from
+the metrics, also for the flat mean of the report.
 """
 import json
 import sys
@@ -42,4 +42,4 @@ with OUT.open("w") as fh:
             r["jerarquia"] = a["jerarquia"]
             fh.write(json.dumps(r, default=float) + "\n")
             n += 1
-print("escrito", OUT, n)
+print("written", OUT, n)

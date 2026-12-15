@@ -1,21 +1,21 @@
-"""Opción B: un aviso aparte de la nota cuando una métrica sale de su banda calibrada.
+"""Option B: a warning separate from the score when a metric leaves its calibrated band.
 
-Uso: analiza_aviso.py <dir_res> <dir_res_estudio> <dir_cache> <salida.md>
+Usage: analyze_warning.py <res_dir> <res_estudio_dir> <cache_dir> <out.md>
 
-El aviso solo usa lo que METIS ya tiene en producción, la calibración de la propia tabla real (no
-las tablas buenas del banco).  Para cada métrica calibrable de fidelidad y privacidad, su ancla
-superior son las iteraciones de un tercio real no visto frente al tercio de entrenamiento
-(``upper_mean``, ``upper_sd``).  Una tabla recibe aviso en la métrica m si
+The warning only uses what METIS already has in production, the calibration on the real table itself (not
+the clean tables of the bank).  For each calibratable fidelity and privacy metric, its upper anchor comes
+from the iterations of an unseen real third against the training third (``upper_mean``, ``upper_sd``).
+A table gets a warning on metric m if
 
-    z_m = (upper_mean − valor) / max(upper_sd, SD_FLOOR) ≥ K
+    z_m = (upper_mean − value) / max(upper_sd, SD_FLOOR) ≥ K
 
-es decir, si la métrica queda K desviaciones por debajo de lo que da otra muestra real.
+that is, if the metric falls K standard deviations below what another real sample gives.
 
-Se cuenta, para K = 3, 4, 5, 6:
-  buenas avisadas   tablas buenas (de 20) con algún aviso
-  defectos avisados  defectos cuyo aviso salta en la mayoría de las 5 muestras (mediana de max z_m ≥ K)
-  recuperados       defectos que ninguna nota ve (z ≥ 3 frente a las buenas) y el aviso sí
-y qué métricas avisan en las tablas buenas.
+For K = 3, 4, 5, 6 it counts:
+  warned clean       clean tables (out of 20) with some warning
+  warned defects     defects whose warning fires in most of the 5 samples (median of max z_m ≥ K)
+  recovered          defects that no score sees (z ≥ 3 against the clean tables) and the warning does
+and which metrics warn on the clean tables.
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ DATASETS = sorted(DF.dataset.unique())
 def bounds_of(ds):
     files = sorted(CACHE.glob(f"bounds_banco3_{ds}_calibration_*.json"), key=lambda p: p.stat().st_mtime)
     files = [f for f in files if "_plano_" not in f.name]
-    assert files, f"sin calibración para {ds}"
+    assert files, f"no calibration for {ds}"
     b = json.load(open(files[-1], encoding="utf-8"))
     return files[-1].name, {m: e for m, e in b["bounds"].items()
                             if e.get("calibratable") and e.get("family") in ("fidelity", "privacy")}
@@ -69,7 +69,7 @@ BOUNDS = {ds: bounds_of(ds) for ds in DATASETS}
 
 
 def zw(row):
-    """{métrica: z_m} de una tabla."""
+    """{metric: z_m} of a table."""
     b = BOUNDS[row.dataset][1]
     return {m: (e["upper_mean"] - v) / max(e["upper_sd"], SD_FLOOR)
             for m, e in b.items() if (v := row.metricas.get(m)) is not None and np.isfinite(v)}
@@ -80,7 +80,7 @@ DF["zmax"] = [max(z.values(), default=-np.inf) for z in DF.z]
 
 
 def z_notes(ds):
-    """{defecto: mayor z (frente a las buenas, mediana de las muestras) entre las notas}."""
+    """{defect: highest z (against the clean tables, median over the samples) among the scores}."""
     d = DF[DF.dataset == ds]
     out = {}
     for col in NOTES:
@@ -96,11 +96,11 @@ def z_notes(ds):
 
 ZN = {ds: z_notes(ds) for ds in DATASETS}
 
-L = [__doc__.split("Uso:")[0].strip(), ""]
+L = [__doc__.split("Usage:")[0].strip(), ""]
 w = L.append
-w("Calibraciones: " + ", ".join(f"{ds} `{BOUNDS[ds][0]}` ({len(BOUNDS[ds][1])} métricas)" for ds in DATASETS) + "\n")
-w("## Resumen por K\n")
-w("| K | buenas avisadas | defectos avisados | defectos vistos por nota o aviso | recuperados |")
+w("Calibrations: " + ", ".join(f"{ds} `{BOUNDS[ds][0]}` ({len(BOUNDS[ds][1])} metrics)" for ds in DATASETS) + "\n")
+w("## Summary per K\n")
+w("| K | warned clean | warned defects | defects seen by a score or the warning | recovered |")
 w("|---|---|---|---|---|")
 detail = {}
 for K in KS:
@@ -124,19 +124,19 @@ for K in KS:
 
 for K in KS:
     w(f"\n### K = {K:g}\n")
-    w("Recuperados (ninguna nota los ve, el aviso sí): " + ("; ".join(detail[K]) or "ninguno") + ".\n")
+    w("Recovered (no score sees them, the warning does): " + ("; ".join(detail[K]) or "none") + ".\n")
     goods = DF[(DF.defecto == "bueno") & (DF.zmax >= K)]
     if len(goods):
-        w("Tablas buenas avisadas:\n")
+        w("Warned clean tables:\n")
         for r in goods.itertuples():
             fired = sorted(((m, z) for m, z in r.z.items() if z >= K), key=lambda t: -t[1])
-            w(f"- {r.dataset} muestra {r.muestra}: " + ", ".join(f"{m} ({z:.1f})" for m, z in fired))
+            w(f"- {r.dataset} sample {r.muestra}: " + ", ".join(f"{m} ({z:.1f})" for m, z in fired))
 
-w("\n## z del aviso en las tablas buenas (máximo por tabla)\n")
+w("\n## z of the warning on the clean tables (maximum per table)\n")
 w("| dataset | " + " | ".join(f"m{k}" for k in sorted(DF.muestra.unique())) + " |")
 w("|---|" + "---|" * DF.muestra.nunique())
 for ds in DATASETS:
     g = DF[(DF.dataset == ds) & (DF.defecto == "bueno")].set_index("muestra").zmax
     w(f"| {ds} | " + " | ".join(f"{g.get(k, float('nan')):.1f}" for k in sorted(DF.muestra.unique())) + " |")
 OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
-print("escrito", OUT)
+print("written", OUT)

@@ -1,14 +1,14 @@
-"""Reagregación de METIS sin volver a evaluar: los valores por métrica (armonizados, antes de calibrar) del
-banco y las iteraciones de sus calibraciones bastan para recalcular la nota con otra armonización o con
-otra taxonomía.
+"""Re-aggregation of METIS without evaluating again: the per-metric values of the bank (harmonized, before
+calibration) and the iterations of its calibrations are enough to recompute the score with another
+harmonization or another taxonomy.
 
-  load_records(paths)          registros del banco (métricas, notas, validez, defecto, familia del defecto)
-  load_bounds(cache, ds)       CalibrationBounds del banco 3 de un dataset
-  harmonize(variant)           función (métrica, valor armonizado) -> valor con otra armonización
-  rebound(bounds, fn)          las mismas iteraciones de calibración pasadas por fn, anclas recalculadas
-  aggregate(rec, bounds, fn)   notas de METIS para un registro (compuesto, familias, jerarquía)
-  patch_taxonomy(fidelity)     sustituye la taxonomía de fidelidad en caliente
-  z_table / counts             criterio del banco: z >= 3 frente a las buenas, mediana de las muestras
+  load_records(paths)          records of the bank (metrics, scores, validity rules, defect, family of the defect)
+  load_bounds(cache, ds)       CalibrationBounds of the bank for one dataset (cache name banco3_<ds>)
+  harmonize(variant)           function (metric, harmonized value) -> value with another harmonization
+  rebound(bounds, fn)          the same calibration iterations passed through fn, anchors recomputed
+  aggregate(rec, bounds, fn)   METIS scores for one record (composite, dimensions, hierarchy)
+  patch_taxonomy(fidelity)     replaces the fidelity taxonomy at run time
+  z_table / counts             criterion of the bank: z >= 3 against the clean tables, median over the samples
 """
 
 from __future__ import annotations
@@ -53,11 +53,11 @@ def load_bounds(cache, ds):
     return CalibrationBounds.load(str(files[-1]))
 
 
-# ── armonización ─────────────────────────────────────────────────────────
+# ── harmonization ────────────────────────────────────────────────────────
 
 
 def _discrepancy(metric, v):
-    """Discrepancia d >= 0 de la que salió el valor armonizado v (None si la métrica ya es una similitud)."""
+    """Discrepancy d >= 0 that the harmonized value v came from (None if the metric is already a similarity)."""
     t = METRIC_NORMALIZATION_MAP.get(metric)
     v = min(max(v, 1e-12), 1.0)
     if t == NormalizationType.BOUNDED_DISTANCE:
@@ -70,7 +70,8 @@ def _discrepancy(metric, v):
 
 
 def harmonize(variant):
-    """metis | inversa | exponencial | lineal | s*<k> (solo las no acotadas, escala multiplicada por k)."""
+    """metis | inversa (inverse) | exponencial (exponential) | lineal (linear) | s*<k> (only the unbounded
+    distances, with their scale multiplied by k)."""
     if variant == "metis":
         return lambda m, v: v
     if variant.startswith("s*"):
@@ -106,7 +107,7 @@ def rebound(bounds, fn):
     return nb
 
 
-# ── agregación ───────────────────────────────────────────────────────────
+# ── aggregation ──────────────────────────────────────────────────────────
 
 
 def _results(rec, fn):
@@ -114,7 +115,7 @@ def _results(rec, fn):
     for m, v in (rec.get("metricas") or {}).items():
         fam = m.split(".", 1)[0]
         if v is None or not np.isfinite(v):
-            out.append(MetricResult.not_applicable(m, fam, "no aplica"))
+            out.append(MetricResult.not_applicable(m, fam, "not applicable"))
         else:
             out.append(MetricResult(id=m, value=float(fn(m, v)), details={}, family=fam))
     return out
@@ -142,7 +143,7 @@ def aggregate(rec, bounds, fn=lambda m, v: v):
     return out
 
 
-# ── taxonomía ────────────────────────────────────────────────────────────
+# ── taxonomy ─────────────────────────────────────────────────────────────
 
 
 def patch_taxonomy(fidelity):
@@ -154,11 +155,11 @@ def patch_taxonomy(fidelity):
     agg._WEIGHT_KEYS, agg._HIERARCHY_WEIGHT_KEYS = agg._build_weight_keys()
 
 
-# ── criterio del banco ───────────────────────────────────────────────────
+# ── criterion of the bank ────────────────────────────────────────────────
 
 
 def z_table(df, col):
-    """{(dataset, defecto): z} con la mediana de las muestras, frente a las buenas del dataset."""
+    """{(dataset, defect): z} with the median over the samples, against the clean tables of the dataset."""
     out = {}
     for ds, d in df.groupby("dataset"):
         if col not in d:
@@ -175,7 +176,7 @@ def z_table(df, col):
 
 
 def goods_fp(df, cols):
-    """Tablas buenas marcadas por alguna de las notas (z >= 3 frente a las demás buenas)."""
+    """Clean tables flagged by any of the scores (z >= 3 against the other clean tables)."""
     n = fp = 0
     for ds, d in df.groupby("dataset"):
         g = d[d.defecto == "bueno"]

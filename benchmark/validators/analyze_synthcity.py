@@ -1,10 +1,10 @@
-"""Detecciones de synthcity en el banco 2, con el mismo criterio que el resto de validadores.
+"""Detections of synthcity on the bank of known defects, with the same criterion as the other validators.
 
-Uso: analiza_sc.py <synthcity.jsonl> <salida.md>
-z = (media de las 5 buenas − nota) / max(sd de las buenas, 0,005), mediana sobre las 5 muestras; detectado si z >= 3.
-Nota general: «all» (media de las métricas en [0, 1], orientadas). Más favorable: la mayor z entre «all» y las
-medias por categoría (sanity, stats, performance, detection, privacy). Buenas marcadas: z >= 3 de una buena frente
-a las otras cuatro con alguna nota.
+Usage: analyze_synthcity.py <synthcity.jsonl> <out.md>
+z = (mean of the 5 clean tables − score) / max(sd of the clean tables, 0.005), median over the 5 samples; detected if z >= 3.
+Overall score: "all" (mean of the metrics in [0, 1], oriented). Most favourable: the largest z between "all" and the
+means per category (sanity, stats, performance, detection, privacy). Flagged clean tables: z >= 3 of one clean table
+against the other four with some score.
 """
 import json
 import sys
@@ -57,8 +57,8 @@ for ds, d in df.groupby("dataset"):
                 hit = True
         fp += hit
 
-L = [__doc__.split("Uso:")[0].strip(), "", f"Registros: {len(rows)}, con error: {len(err)}.", "",
-     "| familia (casos) | general | más favorable |", "|---|---|---|"]
+L = [__doc__.split("Usage:")[0].strip(), "", f"Records: {len(rows)}, with error: {len(err)}.", "",
+     "| family (cases) | general | most favourable |", "|---|---|---|"]
 tot_g = tot_b = tot_n = 0
 for f in ("fidelity", "utility", "privacy", "validez"):
     ks = [k for k, v in fam.items() if v == f]
@@ -67,10 +67,10 @@ for f in ("fidelity", "utility", "privacy", "validez"):
     tot_g, tot_b, tot_n = tot_g + g, tot_b + b, tot_n + len(ks)
     L.append(f"| {f} ({len(ks)}) | {g} | {b} |")
 L.append(f"| total ({tot_n}) | {tot_g} | {tot_b} |")
-L += ["", f"Buenas marcadas: {fp} de {n}.", "", "## z por defecto (general / más favorable)", ""]
+L += ["", f"Flagged clean tables: {fp} of {n}.", "", "## z per defect (general / most favourable)", ""]
 for k in sorted(fam):
     L.append(f"- {k[0]} {k[1]} ({fam[k]}): {zg.get(k, float('nan')):.1f} / {zb.get(k, float('nan')):.1f}")
 if err:
-    L += ["", "## Errores", ""] + [f"- {r['dataset']} {r['muestra']} {r['defecto']}: {r['error']}" for r in err[:30]]
+    L += ["", "## Errors", ""] + [f"- {r['dataset']} {r['muestra']} {r['defecto']}: {r['error']}" for r in err[:30]]
 open(sys.argv[2], "w", encoding="utf-8").write("\n".join(L) + "\n")
-print("escrito", sys.argv[2])
+print("written", sys.argv[2])

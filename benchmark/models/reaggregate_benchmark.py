@@ -1,13 +1,14 @@
-"""Benchmark de la Sección 6 reagregado con la taxonomía instalada (§26), sin volver a evaluar.
+"""Generator benchmark (Sections 6.1 and 6.2) re-aggregated with the installed taxonomy, without evaluating again.
 
-Uso: reagrega_bench.py <dir_res_bench2> <dir_cache_bench2> <dir_salida>
+Usage: reaggregate_benchmark.py <benchmark_results_dir> <benchmark_cache_dir> <output_dir>
 
-Quita fidelity.missingness y los protocolos opcionales de utilidad (TTS, TRTS, TTRS): la nota es la de la
-configuración del paper.  Escribe en <dir_salida>:
-  por_semilla.csv     notas calibradas y en bruto por dataset, generador y semilla
-  tablas.md           mediana (IQR) por dataset y generador; Friedman por dataset y dimensión; Friedman con
-                      los datasets como bloques y la diferencia crítica de Nemenyi; ablación de la armonización
-                      (§5.1) sobre el orden de los generadores
+The results directory holds the m_*.jsonl files written by evaluate_metis.py and the cache directory its
+calibrations.  fidelity.missingness and the optional utility protocols (TTS, TRTS, TTRS) are dropped, so the
+score is the one of the configuration of the paper.  Writes to <output_dir>:
+  por_semilla.csv     calibrated and raw scores per dataset, generator and seed
+  tablas.md           median (IQR) per dataset and generator; Friedman per dataset and dimension; Friedman with
+                      the datasets as blocks and the Nemenyi critical difference; ablation of the harmonization
+                      (Section 4.1) on the order of the generators
 """
 from __future__ import annotations
 
@@ -70,23 +71,23 @@ def med_iqr(v):
     return f"{np.median(v):.4f} ({np.percentile(v, 75) - np.percentile(v, 25):.4f})"
 
 
-w("## Mediana (IQR) calibrada por dataset y generador\n")
-w("| dataset | generador | fidelidad | utilidad | privacidad | compuesto |")
+w("## Calibrated median (IQR) per dataset and generator\n")
+w("| dataset | generator | fidelity | utility | privacy | composite |")
 w("|---|---|---|---|---|---|")
 for ds in DS_ORDER:
     for g in GEN_ORDER:
         d = DF[(DF.dataset == ds) & (DF.generator == g)]
         w(f"| {ds} | {g} | " + " | ".join(med_iqr(d[c]) for c in DIMS) + " |")
-w("\n## Mediana (IQR) en bruto (sin calibrar)\n")
-w("| dataset | generador | fidelidad | utilidad | privacidad |")
+w("\n## Raw median (IQR) (not calibrated)\n")
+w("| dataset | generator | fidelity | utility | privacy |")
 w("|---|---|---|---|---|")
 for ds in DS_ORDER:
     for g in GEN_ORDER:
         d = DF[(DF.dataset == ds) & (DF.generator == g)]
         w(f"| {ds} | {g} | " + " | ".join(med_iqr(d[c + "_raw"]) for c in ("fidelity", "utility", "privacy")) + " |")
 
-w("\n## Friedman por dataset y dimensión (bloques = semillas)\n")
-w("| dataset | dimensión | χ² | p | W | rango medio de los tres primeros |")
+w("\n## Friedman per dataset and dimension (blocks = seeds)\n")
+w("| dataset | dimension | χ² | p | W | mean rank of the top three |")
 w("|---|---|---|---|---|---|")
 for ds in DS_ORDER:
     for c in DIMS:
@@ -98,30 +99,30 @@ for ds in DS_ORDER:
         top = ", ".join(f"{g} {ranks[g]:.1f}" for g in ranks.sort_values().index[:3])
         w(f"| {ds} | {c} | {stat:.1f} | {pv:.2g} | {W:.3f} | {top} |")
 
-w("\n## Friedman con los datasets como bloques (compuesto mediano) y Nemenyi\n")
+w("\n## Friedman with the datasets as blocks (median composite) and Nemenyi\n")
 med = DF.groupby(["dataset", "generator"]).composite.median().unstack()[GEN_ORDER].loc[DS_ORDER]
 stat, pv = friedmanchisquare(*[med[g].to_numpy() for g in GEN_ORDER])
 k, n = len(GEN_ORDER), len(DS_ORDER)
 W = stat / (n * (k - 1))
 ranks = med.apply(lambda row: pd.Series(rankdata(-row.to_numpy()), index=row.index), axis=1).mean()
 cd = 3.268 * np.sqrt(k * (k + 1) / (6 * n))
-w(f"χ² = {stat:.2f}, p = {pv:.2g}, W = {W:.3f}; CD de Nemenyi (α = 0,05, k = {k}, N = {n}) = {cd:.2f}\n")
-w("| generador | rango medio |")
+w(f"χ² = {stat:.2f}, p = {pv:.2g}, W = {W:.3f}; Nemenyi CD (α = 0.05, k = {k}, N = {n}) = {cd:.2f}\n")
+w("| generator | mean rank |")
 w("|---|---|")
 for g in ranks.sort_values().index:
     w(f"| {g} | {ranks[g]:.2f} |")
 
-w("\n## Puesto de real_data y bootstrap (compuesto mediano; 1 = mejor) y orden de los generadores\n")
+w("\n## Position of real_data and bootstrap (median composite; 1 = best) and order of the generators\n")
 for ds in DS_ORDER:
     order = med.loc[ds].sort_values(ascending=False)
     pos = {g: i + 1 for i, g in enumerate(order.index)}
-    w(f"- {ds}: real_data {pos['real_data']}, bootstrap {pos['bootstrap']}; orden: " + ", ".join(
+    w(f"- {ds}: real_data {pos['real_data']}, bootstrap {pos['bootstrap']}; order: " + ", ".join(
         f"{g} {order[g]:.3f}" for g in order.index))
 
-w("\n## Ablación de la armonización (§5.1) sobre el orden de los generadores\n")
-w("Compuesto mediano por generador con cada variante; ρ de Spearman y τ de Kendall con el orden de METIS, "
-  "y si cambian el primero y el segundo generador (sin contar real_data).\n")
-w("| variante | " + " | ".join(f"{ds} ρ / τ" for ds in DS_ORDER) + " | cambios en los dos primeros |")
+w("\n## Ablation of the harmonization (Section 4.1) on the order of the generators\n")
+w("Median composite per generator with each variant; Spearman's ρ and Kendall's τ with the order of METIS, "
+  "and whether the first and second generators change (real_data not counted).\n")
+w("| variant | " + " | ".join(f"{ds} ρ / τ" for ds in DS_ORDER) + " | changes in the top two |")
 w("|---|" + "---|" * (len(DS_ORDER) + 1))
 base = None
 for v in ["metis", "inversa", "exponencial", "lineal", "s*0.25", "s*0.5", "s*2", "s*4"]:
@@ -143,4 +144,4 @@ for v in ["metis", "inversa", "exponencial", "lineal", "s*0.25", "s*0.5", "s*2",
             changes.append(f"{ds}: {'/'.join(t_b)} → {'/'.join(t_v)}")
     w(f"| {v} | " + " | ".join(cells) + f" | {'; '.join(changes) or '—'} |")
 (OUT / "tablas.md").write_text("\n".join(L) + "\n", encoding="utf-8")
-print("escrito", OUT)
+print("written", OUT)

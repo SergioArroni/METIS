@@ -1,4 +1,16 @@
-"""1) arregla la elección de la calibración; 2) banco sin validez; 3) semillas; 4) diagnóstico RRHH."""
+"""Recounts of the bank without the cases labelled "validez", seeds and an HR diagnosis.
+
+Usage: without_validity_recount.py
+
+Reads the work directory $METIS_BENCH_WORK (default ./bench_work): metis/ (res, res_tax3, res_estudio and
+res_estudio_tax3, written by run_all.sh and reaggregate_bank.py), validators/res_sc/synthcity.jsonl and,
+when present, sem/s1000 and sem/s2000 (the bank evaluated again with other seeds).
+
+0) check: re-aggregating the stored results again gives the results used in the paper
+1) bank without validity: regroup_metrics.py and analyze_warning.py on it, and single Spearman correlations
+2) seeds: detections with the score of each dimension, per seed
+3) HR: noisy labels with each schema
+"""
 import glob
 import json
 import os
@@ -24,7 +36,7 @@ def run(*a, cwd=W):
     print("  $", " ".join(map(str, a))[:150], "->", r.returncode, r.stdout.strip()[-200:], r.stderr.strip()[-600:])
 
 
-# comprobación: reagregar de nuevo con el patrón arreglado da lo mismo que lo que usa el paper
+# 0) check: re-aggregating again gives the same as what the paper uses
 def same(a, b):
     A = {(r["dataset"], r["muestra"], r["defecto"]): r for r in map(json.loads, open(a)) if not r.get("error")}
     B = {(r["dataset"], r["muestra"], r["defecto"]): r for r in map(json.loads, open(b)) if not r.get("error")}
@@ -35,15 +47,15 @@ def same(a, b):
 SV = W / "res_sv"
 SV.mkdir(exist_ok=True)
 run("reaggregate_bank.py", C, SV / "chk_metis.jsonl", "res/metis.jsonl")
-print("res_tax3/metis.jsonl frente a reagregado ahora:", same(W / "res_tax3/metis.jsonl", SV / "chk_metis.jsonl"))
+print("res_tax3/metis.jsonl against re-aggregated now:", same(W / "res_tax3/metis.jsonl", SV / "chk_metis.jsonl"))
 for s in (1000, 2000):
     R = S / "sem" / f"s{s}"
     run("reaggregate_bank.py", C, R / "chk_metis.jsonl", R / "ev_metis.jsonl")
     print(f"sem s{s}:", same(R / "metis.jsonl", R / "chk_metis.jsonl"))
 for lv in ("n0", "n2"):
-    print(f"bruto {lv} frente a res_tax3 {lv} (contaminado si > 0):", same(W / f"res/metis_{lv}.jsonl", W / f"res_tax3/metis_{lv}.jsonl"))
+    print(f"raw {lv} against res_tax3 {lv} (contaminated if > 0):", same(W / f"res/metis_{lv}.jsonl", W / f"res_tax3/metis_{lv}.jsonl"))
 
-# 2) banco sin validez
+# 1) bank without validity
 n = 0
 with open(SV / "metis.jsonl", "w") as fh:
     for l in open(W / "res_tax3/metis.jsonl"):
@@ -58,7 +70,7 @@ run("analyze_warning.py", "res_sv", "res_estudio_tax3", C, "warning_report_sv.md
 print(open(W / "regroup_report_sv.md").read())
 print("\n".join(open(W / "warning_report_sv.md").read().split("\n")[4:22]))
 
-# ρ sueltas (texto del Apéndice D): sin validez; missingness desde el bruto
+# single ρ values (supporting study of the metric grouping): without validity; missingness from the raw results
 from scipy.stats import spearmanr
 
 
@@ -88,7 +100,7 @@ def rho_fn(by):
 by = defaultdict(list)
 for r in recs_of(SV / "metis.jsonl", str(W / "res_estudio_tax3/metis_est_*.jsonl")):
     by[r["dataset"]].append(r["metricas"])
-print("tablas por dataset", {d: len(v) for d, v in by.items()})
+print("tables per dataset", {d: len(v) for d, v in by.items()})
 rho = rho_fn(by)
 for met, grp in (("correlation_matrix", "num_num"), ("outliers_coverage", "tails"), ("mmd", "dist")):
     per = []
@@ -97,7 +109,7 @@ for met, grp in (("correlation_matrix", "num_num"), ("outliers_coverage", "tails
         v = [x for x in v if np.isfinite(x)]
         if v:
             per.append(np.median(v))
-    print("rho", met, "con", grp, round(float(np.median(per)), 2), [round(float(x), 2) for x in per])
+    print("rho", met, "with", grp, round(float(np.median(per)), 2), [round(float(x), 2) for x in per])
 byr = defaultdict(list)
 for r in recs_of(W / "res/metis.jsonl", str(W / "res_estudio/metis_est_*.jsonl")):
     byr[r["dataset"]].append(r["metricas"])
@@ -111,10 +123,10 @@ for o in allm:
     v = [x for x in v if np.isfinite(x)]
     if v:
         mx[o] = float(np.median(v))
-print("missingness: datasets con valor", [ds for ds in byr if any(m.get("fidelity.missingness") is not None for m in byr[ds])],
-      "max rho mediana", sorted(((round(v, 2), k) for k, v in mx.items()), reverse=True)[:4])
+print("missingness: datasets with a value", [ds for ds in byr if any(m.get("fidelity.missingness") is not None for m in byr[ds])],
+      "max median rho", sorted(((round(v, 2), k) for k, v in mx.items()), reverse=True)[:4])
 
-# 3) semillas: recuento con la nota de cada dimensión sobre los 142
+# 2) seeds: count with the score of each dimension over the cases of the bank
 FAM = {"metis": {"fidelity": "fidelity", "utility": "utility", "privacy": "privacy"},
        "sdmetrics": {"fidelity": "quality", "privacy": "dcr_overfitting"},
        "syntheval": {"fidelity": "u", "utility": "u", "privacy": "p"},
@@ -165,16 +177,16 @@ for tag, src in DIRS.items():
             if zz is not None and zz >= ZD:
                 s.add(c)
         det[(tag, v)] = s
-        print(f"semilla {tag:6} {v:10} detecta {len(s):3} de {len(cases)} (sin dato {miss})")
+        print(f"seed {tag:6} {v:10} detects {len(s):3} of {len(cases)} (no value {miss})")
 for v in FAM:
     b = det[("base", v)]
-    print(v, "recuentos", [len(det[(t, v)]) for t in DIRS], "| casos que cambian frente a base",
+    print(v, "counts", [len(det[(t, v)]) for t in DIRS], "| cases that change against base",
           [sorted(b ^ det[(t, v)]) for t in ("s1000", "s2000")])
 
-# 4) RRHH: etiquetas ruidosas con cada esquema
-print("\n== RRHH etiquetas ruidosas")
-LV = {"completo": ("res/metis.jsonl", "bounds_banco3_rrhh_calibration_*"), "n2 (ordinales nominales)": ("res/metis_n2.jsonl", "bounds_banco3_rrhh_n2_calibration_*"),
-      "n0 (formato)": ("res/metis_n0.jsonl", "bounds_banco3_rrhh_n0_calibration_*"), "plano": ("res/metis_plano_todos.jsonl", "bounds_banco3_rrhh_plano_calibration_*")}
+# 3) HR: noisy labels with each schema
+print("\n== HR noisy labels")
+LV = {"full": ("res/metis.jsonl", "bounds_banco3_rrhh_calibration_*"), "n2 (ordinals as nominal)": ("res/metis_n2.jsonl", "bounds_banco3_rrhh_n2_calibration_*"),
+      "n0 (format)": ("res/metis_n0.jsonl", "bounds_banco3_rrhh_n0_calibration_*"), "flat": ("res/metis_plano_todos.jsonl", "bounds_banco3_rrhh_plano_calibration_*")}
 for name, (f, pat) in LV.items():
     R = load("metis", W / f) if "plano" not in f else None
     if R is None:
@@ -190,13 +202,13 @@ for name, (f, pat) in LV.items():
     print(f"\n-- {name} | {Path(bf[-1]).name[:60]}")
     for m in um:
         e = b.get(m, {})
-        print("   cota", m, {k: (round(v, 4) if isinstance(v, float) else v) for k, v in e.items() if k in ("calibratable", "lower", "upper", "lower_mean", "upper_mean", "lower_sd", "upper_sd", "reason", "lower_bound", "upper_bound")})
+        print("   bound", m, {k: (round(v, 4) if isinstance(v, float) else v) for k, v in e.items() if k in ("calibratable", "lower", "upper", "lower_mean", "upper_mean", "lower_sd", "upper_sd", "reason", "lower_bound", "upper_bound")})
     for n in ("bueno", "etiquetas_ruidosas_10", "etiquetas_ruidosas", "etiquetas_ruidosas_50"):
         rows = [d[(k, n)] for k in range(5) if (k, n) in d]
         if not rows:
             continue
-        print(f"   {n:24} utilidad", [round(r["utility"], 3) if r.get("utility") is not None else None for r in rows],
+        print(f"   {n:24} utility", [round(r["utility"], 3) if r.get("utility") is not None else None for r in rows],
               "| fid", [round(r["fidelity"], 3) for r in rows])
         for m in um:
             print(f"      {m:28}", [None if r["metricas"].get(m) is None else round(r["metricas"][m], 4) for r in rows])
-    print("   z utilidad", {n: (None if z(d, "utility", n) is None else round(z(d, "utility", n), 1)) for n in ("etiquetas_ruidosas_10", "etiquetas_ruidosas", "etiquetas_ruidosas_50")})
+    print("   z utility", {n: (None if z(d, "utility", n) is None else round(z(d, "utility", n), 1)) for n in ("etiquetas_ruidosas_10", "etiquetas_ruidosas", "etiquetas_ruidosas_50")})

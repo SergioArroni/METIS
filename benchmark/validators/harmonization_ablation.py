@@ -1,16 +1,17 @@
-"""Ablación de la armonización (§5.1 del paper) sobre el banco de defectos, sin volver a evaluar.
+"""Ablation of the harmonization (Section 4.1 of the paper) on the bank of known defects, without evaluating again.
 
-Uso: ablacion_51.py <res/metis.jsonl> <dir_cache> <salida.md>
+Usage: harmonization_ablation.py <res/metis.jsonl> <cache_dir> <out.md>
 
-Variantes de la armonización de las métricas de fidelidad (privacidad y utilidad no se armonizan):
-  metis         la de METIS: una transformación por familia (N1 1 − d, N2 exp(−d/s), N3 similitud, N4 1/(1 + |d|))
-  inversa       1/(1 + d) para todas las discrepancias
-  exponencial   exp(−d) para todas (s = 1)
-  lineal        max(0, 1 − d) para todas
-  s*k           N2 con su escala s multiplicada por k (k = 0,25; 0,5; 2; 4)
-La discrepancia d se recupera invirtiendo la armonización de METIS; las iteraciones de la calibración pasan por
-la misma transformación y las anclas y exclusiones se recalculan.  Se informa de las detecciones del banco
-(z >= 3, mediana de 5 muestras), de las buenas marcadas y del ρ de Spearman del compuesto con el de METIS.
+Variants of the harmonization of the fidelity metrics (privacy and utility are not harmonized):
+  metis         the one of METIS: one transformation per family (N1 1 − d, N2 exp(−d/s), N3 similarity, N4 1/(1 + |d|))
+  inversa       1/(1 + d) for every discrepancy
+  exponencial   exp(−d) for all of them (s = 1)
+  lineal        max(0, 1 − d) for all of them
+  s*k           N2 with its scale s multiplied by k (k = 0.25, 0.5, 2, 4)
+The discrepancy d is recovered by inverting the harmonization of METIS; the iterations of the calibration go
+through the same transformation, and the anchors and exclusions are computed again.  The report gives the
+detections of the bank (z >= 3, median over 5 samples), the flagged clean tables and the Spearman ρ between
+the composite and the one of METIS.
 """
 
 from __future__ import annotations
@@ -41,14 +42,14 @@ def run(variant):
     return pd.DataFrame(rows)
 
 
-L = [__doc__.split("Uso:")[0].strip(), ""]
+L = [__doc__.split("Usage:")[0].strip(), ""]
 w = L.append
 res = {v: run(v) for v in VARIANTS}
 base = res["metis"]
 err = float(np.nanmax(np.abs(base.composite.astype(float) - base.stored.astype(float))))
-w(f"Control: la reagregación de METIS reproduce el compuesto guardado con un error máximo de {err:.2e}.\n")
-w(f"Familias de los defectos: {sorted(set(FAM.values()), key=str)}\n")
-w("| variante | general | alguna | fidelidad (nota de fidelidad) | utilidad | privacidad | validez | buenas marcadas | ρ con METIS (mín. por dataset) |")
+w(f"Check: the re-aggregation of METIS reproduces the stored composite with a maximum error of {err:.2e}.\n")
+w(f"Families of the defects: {sorted(set(FAM.values()), key=str)}\n")
+w("| variant | overall | any | fidelity (fidelity score) | utility | privacy | validity | flagged clean | ρ with METIS (min. per dataset) |")
 w("|---|---|---|---|---|---|---|---|---|")
 for v in VARIANTS:
     d = res[v]
@@ -57,19 +58,19 @@ for v in VARIANTS:
     w(f"| {v} | {c['general']}/{c['n']} | {c['alguna']}/{c['n']} | {c['fid_fidelidad']}/{c['n_fid']} | "
       f"{c['utility_general']}/{c['utility_alguna']} | {c['privacy_general']}/{c['privacy_alguna']} | "
       f"{c['validez_general']}/{c['validez_alguna']} | {c['fp']}/{c['n_buenas']} | {rho:.3f} |")
-w("\nUtilidad, privacidad y validez: general / alguna.\n")
+w("\nUtility, privacy and validity: overall / any.\n")
 
-w("## Defectos que cambian de estado frente a METIS (nota general)\n")
+w("## Defects whose state changes against METIS (overall score)\n")
 zb = ra.z_table(base, "composite")
 for v in VARIANTS[1:]:
     zv = ra.z_table(res[v], "composite")
     gan = sorted(k for k in zb if zb[k] < ra.ZD <= zv.get(k, -np.inf))
     pierde = sorted(k for k in zb if zv.get(k, -np.inf) < ra.ZD <= zb[k])
     f = lambda ks: "; ".join(f"{a} {b}" for a, b in ks) or "—"
-    w(f"- **{v}**: gana {len(gan)} ({f(gan)}); pierde {len(pierde)} ({f(pierde)})")
+    w(f"- **{v}**: gains {len(gan)} ({f(gan)}); loses {len(pierde)} ({f(pierde)})")
 
-w("\n## Ruido de las buenas: media ± sd del compuesto\n")
-w("| variante | " + " | ".join(DATASETS) + " |")
+w("\n## Noise of the clean tables: mean ± sd of the composite\n")
+w("| variant | " + " | ".join(DATASETS) + " |")
 w("|---|" + "---|" * len(DATASETS))
 for v in VARIANTS:
     d = res[v]
@@ -77,4 +78,4 @@ for v in VARIANTS:
              f"{d[(d.dataset == ds) & (d.defecto == 'bueno')].composite.std(ddof=1):.3f}" for ds in DATASETS]
     w(f"| {v} | " + " | ".join(cells) + " |")
 open(OUT, "w", encoding="utf-8").write("\n".join(L) + "\n")
-print("escrito", OUT)
+print("written", OUT)

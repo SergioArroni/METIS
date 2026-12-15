@@ -1,4 +1,9 @@
-"""z por nivel de la jerarquía para un defecto del banco (resultados del paper, ~/v3/res_tax3/metis.jsonl)."""
+"""z at every level of the METIS hierarchy for one defect of the bank.
+
+Usage: defect_breakdown.py <dataset> <defect> <metis.jsonl>
+
+<metis.jsonl> is the file of METIS results on the bank (res_tax3/metis.jsonl for the results of the paper).
+"""
 import json
 import sys
 
@@ -30,4 +35,4 @@ for k in keys:
     zs = [(mu - val(bad[m], k)) / sd for m in sorted(bad) if val(bad[m], k) is not None]
     if not zs:
         continue
-    print(f"{k:55s} buenas {mu:.3f}±{g.std(ddof=1):.3f}  defecto {np.median([val(bad[m], k) for m in bad]):.3f}  z {np.median(zs):7.1f}")
+    print(f"{k:55s} clean {mu:.3f}±{g.std(ddof=1):.3f}  defect {np.median([val(bad[m], k) for m in bad]):.3f}  z {np.median(zs):7.1f}")

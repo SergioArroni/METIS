@@ -1,4 +1,9 @@
-"""Banco de 142 casos: cada familia de defectos medida con la nota que cada validador da para esa dimensión."""
+"""Bank of known defects: each family of defects measured with the score that each validator gives for that dimension.
+
+Usage: bank_by_dimension.py <dir_res_tax3> <synthcity.jsonl>
+
+<dir_res_tax3> holds metis.jsonl, sdm2_todos.jsonl and syntheval.jsonl; the synthcity results are given apart.
+"""
 import json
 import sys
 from collections import defaultdict
@@ -12,8 +17,8 @@ FAM = {"metis": {"fidelity": "fidelity", "utility": "utility", "privacy": "priva
        "sdmetrics": {"fidelity": "quality", "privacy": "dcr_overfitting"},
        "syntheval": {"fidelity": "u", "utility": "u", "privacy": "p"},
        "synthcity": {"fidelity": "stats+detection", "utility": "performance", "privacy": "privacy"}}
-ALT = {"synthcity solo stats": {"fidelity": "stats", "utility": "performance", "privacy": "privacy"},
-       "synthcity solo detection": {"fidelity": "detection", "utility": "performance", "privacy": "privacy"}}
+ALT = {"synthcity stats only": {"fidelity": "stats", "utility": "performance", "privacy": "privacy"},
+       "synthcity detection only": {"fidelity": "detection", "utility": "performance", "privacy": "privacy"}}
 SD, ZD = 0.005, 3.0
 R = {}
 for v, f in SRC.items():
@@ -28,7 +33,7 @@ for v, f in SRC.items():
     R[v] = by
 famof = {(ds, n): r["familia_defecto"] for ds, d in R["metis"].items() for (k, n), r in d.items() if n != "bueno"}
 cases = sorted(c for c, f in famof.items() if f in ("fidelity", "utility", "privacy"))
-print("casos", len(cases), "| campos synthcity", [k for k in next(iter(R["synthcity"]["rrhh"].values())) if not k.startswith("m:")][:20])
+print("cases", len(cases), "| synthcity fields", [k for k in next(iter(R["synthcity"]["rrhh"].values())) if not k.startswith("m:")][:20])
 
 
 def z(v, col, c):
@@ -56,7 +61,7 @@ for v in SRC:
 for n, fam in ALT.items():
     tabla(n, "synthcity", fam)
 
-print("\nbuenas marcadas con alguna nota de dimensión (z >= 3 frente a las otras cuatro)")
+print("\nclean tables flagged by some dimension score (z >= 3 against the other four)")
 for v in SRC:
     fp = []
     for ds, d in R[v].items():
@@ -70,26 +75,26 @@ for v in SRC:
     print(f"  {v:10}", len({(a, b) for a, b, _, _ in fp}), fp)
 
 DSS = ["adult", "cardio", "rrhh", "telco", "airbnb"]
-LAD = {"desplazamiento (fidelity)": ("fidelity", [("desplazar_005", "0,05"), ("desplazar_010", "0,10"), ("desplazar_025", "0,25"), ("desplazar_numericas", "0,50")]),
-       "copias (privacy)": ("privacy", [("copias_1", "1"), ("copias_2", "2"), ("copias_5", "5"), ("copias_10", "10"), ("copias_25", "25"), ("copias_100", "100")]),
-       "etiquetas (utility)": ("utility", [("etiquetas_ruidosas_10", "10"), ("etiquetas_ruidosas", "30"), ("etiquetas_ruidosas_50", "50")])}
+LAD = {"shift (fidelity)": ("fidelity", [("desplazar_005", "0.05"), ("desplazar_010", "0.10"), ("desplazar_025", "0.25"), ("desplazar_numericas", "0.50")]),
+       "copies (privacy)": ("privacy", [("copias_1", "1"), ("copias_2", "2"), ("copias_5", "5"), ("copias_10", "10"), ("copias_25", "25"), ("copias_100", "100")]),
+       "labels (utility)": ("utility", [("etiquetas_ruidosas_10", "10"), ("etiquetas_ruidosas", "30"), ("etiquetas_ruidosas_50", "50")])}
 for title, (f, lad) in LAD.items():
-    print("\ndosis mínima:", title, "[z por dosis]")
+    print("\nminimum dose:", title, "[z per dose]")
     for ds in DSS:
         row = []
         for v in SRC:
             col = FAM[v].get(f)
             if not col:
-                row.append(f"{v} sin nota")
+                row.append(f"{v} no score")
                 continue
             zs = [z(v, col, (ds, n)) for n, _ in lad]
             mins = [dose for (n, dose), zz in zip(lad, zs) if zz is not None and zz >= ZD]
             row.append(f"{v} {mins[0] if mins else '—'} [" + " ".join("·" if a is None else f"{a:.1f}" for a in zs) + "]")
         print(f"  {ds:7}", " | ".join(row))
 
-print("\nz con la nota de fidelidad de cada validador")
+print("\nz with the fidelity score of each validator")
 names = sorted({c[1] for c in cases})
-print("  defectos:", [n for n in names if famof[("adult", n)] == "fidelity"] if all(("adult", n) in famof for n in names) else names)
+print("  defects:", [n for n in names if famof[("adult", n)] == "fidelity"] if all(("adult", n) in famof for n in names) else names)
 for n in names:
     if any(t in n for t in ("num_cat", "numcat", "ordinal_cerca", "ordinal_lejos", "mixta")):
         for ds in DSS:

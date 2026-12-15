@@ -1,4 +1,9 @@
-"""Señal de utilidad de RRHH sobre A y H (la que usa cada evaluación) con cada esquema."""
+"""Utility signal of HR on A and H (the one each evaluation uses) with each schema.
+
+Usage: hr_utility_signal.py <cases>/rrhh <conf_dir>
+
+<conf_dir> holds the configurations written by metis_bank.py (config_rrhh.yaml, config_rrhh_plano.yaml, ...).
+"""
 import sys
 import warnings
 from pathlib import Path

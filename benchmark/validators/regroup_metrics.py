@@ -1,22 +1,23 @@
-"""¿Mejora la nota si cada subcategoría agrupa métricas que miden lo mismo?  Reagrega el banco con
-taxonomías de fidelidad alternativas (mismos valores por métrica y mismas calibraciones).
+"""Does the score improve if each subcategory groups metrics that measure the same thing?  Re-aggregates the
+bank with alternative fidelity taxonomies (same values of each metric and same calibrations).
 
-Uso: reorganiza.py <res/metis.jsonl> <res_estudio/metis_est_*.jsonl glob> <dir_cache> <salida.md>
+Usage: regroup_metrics.py <res/metis.jsonl> <res_estudio/metis_est_*.jsonl glob> <cache_dir> <out.md>
 
-  actual     la taxonomía de METIS v2
-  propuesta  global = {mmd, energy_distance}; missingness en una categoría propia; outliers_coverage a
-             colas; correlation_matrix a num–num; escalas partida en localización {delta_mean,
-             delta_median, cohens_d} y dispersión {delta_iqr, delta_mad}
-  sin_ausentes_aparte   la propuesta con missingness dentro de global
-  global_A   global con subcategorías distancias {mmd, energy_distance} y ausentes {missingness};
-             correlation_matrix a num–num, outliers_coverage a colas; escalas partida (cuatro categorías)
-  global_B   las cinco de global en cuatro subcategorías (distancias, estructura, cobertura, ausentes),
-             sin mover métricas a otras categorías; escalas partida
-  ausentes_en_marginal  la propuesta con missingness como subcategoría de marginal (cuatro categorías)
-  solo_global           la propuesta en global, con escalas como estaba
-Por variante: detecciones del banco (128), buenas marcadas, defectos diluidos (alguna métrica con z >= 3
-y ninguna nota) sobre banco y estudio, y la coherencia de cada grupo (ρ de Spearman interno frente al
-externo, mediana entre datasets).
+  actual     the earlier taxonomy of METIS, before this regrouping
+  propuesta  global = {mmd, energy_distance}; missingness in a category of its own; outliers_coverage to
+             tails; correlation_matrix to num–num; scales split into location {delta_mean,
+             delta_median, cohens_d} and dispersion {delta_iqr, delta_mad}
+  sin_ausentes_aparte   the proposal with missingness inside global
+  global_A   global with subcategories distances {mmd, energy_distance} and missingness {missingness};
+             correlation_matrix to num–num, outliers_coverage to tails; scales split (four categories)
+  global_B   the five metrics of global in four subcategories (distances, structure, coverage, missingness),
+             without moving metrics to other categories; scales split
+  ausentes_en_marginal  the proposal with missingness as a subcategory of marginal (four categories)
+  solo_global           the proposal in global, with scales as they were
+  A, G2, G3, T*         the installed taxonomy and variants of it (see variant())
+For each variant: detections of the bank (128), flagged clean tables, diluted defects (some metric with
+z >= 3 and no score) over the bank and the study, and the coherence of each group (internal Spearman ρ
+against external, median over datasets).
 """
 
 from __future__ import annotations
@@ -42,7 +43,7 @@ FAM = {(r["dataset"], r["defecto"]): r.get("familia_defecto") for r in recs
        if r["defecto"] != "bueno" and (r["dataset"], r["defecto"]) in bank}
 INSTALADA = copy.deepcopy(tx.FIDELITY_METRICS)
 _f = lambda *ms: [f"fidelity.{m}" for m in ms]
-ACTUAL = {  # METIS v2 antes de la reorganización (§25)
+ACTUAL = {  # METIS before the regrouping
     "global": {"description": "", "metrics": _f("correlation_matrix", "mmd", "energy_distance", "outliers_coverage", "missingness")},
     "detection": {"description": "", "metrics": _f("discriminator")},
     "marginal": {"description": "", "subcategories": {
@@ -66,27 +67,27 @@ def variant(name):
         f["marginal"]["subcategories"] = {"tails": subs["tails"], "scales": loc + disp, "coverage": subs["coverage"]}
         del f["detection"]
         D, M, Dis = ["fidelity.mmd", "fidelity.energy_distance"], ["fidelity.missingness"], ["fidelity.discriminator"]
-        if name == "T1":    # global: distancias, detección, ausentes
+        if name == "T1":    # global: distances, detection, missingness
             f["global"] = {"description": "", "subcategories": {"distances": D, "detection": Dis, "missingness": M}}
-        elif name == "T2":  # global: distancias, detección; ausentes como subcategoría de marginal
+        elif name == "T2":  # global: distances, detection; missingness as a subcategory of marginal
             f["global"] = {"description": "", "subcategories": {"distances": D, "detection": Dis}}
             f["marginal"]["subcategories"]["missingness"] = M
-        elif name == "T3":  # global: multivariante {mmd, energy, discriminador} y ausentes
+        elif name == "T3":  # global: multivariate {mmd, energy, discriminator} and missingness
             f["global"] = {"description": "", "subcategories": {"multivariate": D + Dis, "missingness": M}}
-        elif name == "T4":  # global: detección sola; distancias y ausentes como subcategorías de marginal
+        elif name == "T4":  # global: detection alone; distances and missingness as subcategories of marginal
             f["global"] = {"description": "", "metrics": Dis}
             f["marginal"]["subcategories"]["distances"] = D
             f["marginal"]["subcategories"]["missingness"] = M
-        elif name in ("G2", "G3"):  # global: distancias y detección; G2 ausentes en marginal, G3 sin ausentes
+        elif name in ("G2", "G3"):  # global: distances and detection; G2 missingness in marginal, G3 without missingness
             f["global"] = {"description": "", "subcategories": {"distances": D, "detection": Dis}}
             if name == "G2":
                 f["marginal"]["subcategories"]["missingness"] = M
         elif name in ("T1w2", "T1w3"):
             f["global"] = {"description": "", "subcategories": {"distances": D, "detection": Dis, "missingness": M}}
-        elif name == "T8":  # global: detección y ausentes; distancias como subcategoría de marginal
+        elif name == "T8":  # global: detection and missingness; distances as a subcategory of marginal
             f["global"] = {"description": "", "subcategories": {"detection": Dis, "missingness": M}}
             f["marginal"]["subcategories"]["distances"] = D
-        elif name == "T5":  # global sin subcategorías {mmd, energy, discriminador}; ausentes en marginal
+        elif name == "T5":  # global without subcategories {mmd, energy, discriminator}; missingness in marginal
             f["global"] = {"description": "", "metrics": D + Dis}
             f["marginal"]["subcategories"]["missingness"] = M
         return f
@@ -135,7 +136,7 @@ def variant(name):
     return f
 
 
-# ρ entre métricas (todas las tablas de cada dataset, mediana entre datasets)
+# ρ between metrics (all the tables of each dataset, median over datasets)
 MDF = pd.DataFrame([{**{k: r[k] for k in ra.KEY}, **(r.get("metricas") or {})} for r in recs])
 METRICS = [c for c in MDF.columns if c.startswith(("fidelity.", "privacy.", "utility.")) and MDF[c].notna().any()]
 _rho = {}
@@ -155,7 +156,7 @@ def group_of(m):
     return ".".join(x for x in (h["family"], h["category"], h.get("subcategory")) if x)
 
 
-L = [__doc__.split("Uso:")[0].strip(), ""]
+L = [__doc__.split("Usage:")[0].strip(), ""]
 w = L.append
 summary, groups_txt = [], []
 for name in ("A", "G2", "G3"):
@@ -184,7 +185,7 @@ for name in ("A", "G2", "G3"):
     for m in METRICS:
         G.setdefault(group_of(m), []).append(m)
     groups_txt.append(f"\n### {name}\n")
-    groups_txt.append("| grupo | métricas | ρ interno | ρ externo |")
+    groups_txt.append("| group | metrics | internal ρ | external ρ |")
     groups_txt.append("|---|---|---|---|")
     for g in sorted(G):
         if not g.startswith("fidelity"):
@@ -195,15 +196,15 @@ for name in ("A", "G2", "G3"):
         f2 = lambda v: f"{np.median(v):.2f}" if v else "—"
         groups_txt.append(f"| {g} | {', '.join(x.split('.', 1)[1] for x in ms)} | {f2(inner)} | {f2(outer)} |")
 
-w("| variante | general | alguna | nota de fidelidad (72) | buenas marcadas | diluidos (banco + estudio) |")
+w("| variant | overall | any | fidelity score (72) | flagged clean | diluted (bank + study) |")
 w("|---|---|---|---|---|---|")
 for name, c, dil in summary:
     w(f"| {name} | {c['general']}/{c['n']} | {c['alguna']}/{c['n']} | {c['fid_fidelidad']}/{c['n_fid']} | "
       f"{c['fp']}/{c['n_buenas']} | {len(dil)} |")
 for name, c, dil in summary:
-    w(f"\n- **{name}**, diluidos: " + ("; ".join(f"{a} {b}" for a, b in dil) or "—"))
-w("\n## Coherencia de los grupos de fidelidad")
+    w(f"\n- **{name}**, diluted: " + ("; ".join(f"{a} {b}" for a, b in dil) or "—"))
+w("\n## Coherence of the fidelity groups")
 L += groups_txt
 ra.patch_taxonomy(INSTALADA)
 open(OUT, "w", encoding="utf-8").write("\n".join(L) + "\n")
-print("escrito", OUT)
+print("written", OUT)

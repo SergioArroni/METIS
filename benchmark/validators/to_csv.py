@@ -1,8 +1,8 @@
-"""Copia en CSV de los casos de un dataset (para el entorno de synthcity, con numpy 1).
+"""CSV copy of the cases of a dataset (for the synthcity environment, with numpy 1).
 
-Uso: a_csv.py <dir_casos>/<dataset>
-Cada <nombre>.pkl pasa a <nombre>.csv.gz sin identificadores, con categóricas como texto y numéricas como float,
-la misma limpieza que evalua.py aplica a SDMetrics y SynthEval.
+Usage: to_csv.py <cases_dir>/<dataset>
+Each <name>.pkl becomes <name>.csv.gz without identifiers, with categorical columns as text and numeric ones as
+float, the same cleaning that evaluate_bank.py applies for SDMetrics and SynthEval.
 """
 import json
 import sys

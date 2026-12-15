@@ -1,11 +1,13 @@
-"""E5: los tres validadores sobre las 240 sintéticas del benchmark v2.
+"""SDMetrics, SynthEval and synthcity against METIS on the synthetic tables of the generator benchmark.
 
-Uso: analiza_e5.py <dir_res> <por_semilla_metis.csv> <salida.md>
+Usage: analyze_benchmark.py <res_dir> <metis_per_seed.csv> <out.md>
 
-Por dataset: nota media por generador (5 semillas) de cada validador, el orden que da cada uno,
-la concordancia entre órdenes (Spearman) y dónde quedan las dos referencias: real_data (filas
-reales no vistas, el techo honesto) y bootstrap (remuestreo del entrenamiento, copia filas).
-Copiar se premia si bootstrap queda por encima de real_data.
+res_dir holds the e5_*.jsonl files written by evaluate_benchmark.py; metis_per_seed.csv is the
+por_semilla.csv written by ../models/reaggregate_benchmark.py.
+Per dataset: mean score per generator (5 seeds) of each validator, the ranking each one gives,
+the agreement between rankings (Spearman) and where the two references end up: real_data (unseen
+real rows, the honest ceiling) and bootstrap (resampling of the training part, it copies rows).
+Copying is rewarded if bootstrap ends up above real_data.
 """
 
 from __future__ import annotations
@@ -44,9 +46,9 @@ df = pd.concat(frames, ignore_index=True)
 
 L = []
 w = L.append
-w("# E5: validadores sobre las sintéticas del benchmark v2\n")
+w("# Validators on the synthetic tables of the generator benchmark\n")
 if "sub_real" in df.columns and df["sub_real"].notna().any():
-    w("SynthEval en cardio con entrenamiento, holdout y sintética submuestreados a 10 000 filas (completo no cabe en 30 GB).\n")
+    w("SynthEval on cardio with training part, holdout and synthetic table subsampled to 10,000 rows (the full tables do not fit in 30 GB).\n")
 summary = []
 for ds in sorted(df.dataset.unique()):
     d = df[df.dataset == ds]
@@ -60,12 +62,12 @@ for ds in sorted(df.dataset.unique()):
     gen_cols = [f"{v}:{GENERAL[v]}" for v in SCORES if f"{v}:{GENERAL[v]}" in t.columns]
     t = t.sort_values(gen_cols[0], ascending=False)
     w(f"\n## {ds}\n")
-    w("| generador | " + " | ".join(t.columns) + " |")
+    w("| generator | " + " | ".join(t.columns) + " |")
     w("|---|" + "---|" * len(t.columns))
     for g, r in t.iterrows():
         w(f"| {g} | " + " | ".join("—" if pd.isna(x) else f"{x:.3f}" for x in r) + " |")
-    w("\nPuesto de cada referencia según la nota general (1 = mejor) y Spearman entre órdenes:\n")
-    w("| validador | n generadores | puesto real_data | puesto bootstrap | bootstrap > real_data |")
+    w("\nRank of each reference by the overall score (1 = best) and Spearman between rankings:\n")
+    w("| validator | n generators | real_data rank | bootstrap rank | bootstrap > real_data |")
     w("|---|---|---|---|---|")
     for c in gen_cols:
         s = t[c].dropna()
@@ -73,7 +75,7 @@ for ds in sorted(df.dataset.unique()):
         rb, rr = rk.get("bootstrap"), rk.get("real_data")
         prem = None if rb is None or rr is None else bool(s["bootstrap"] > s["real_data"])
         w(f"| {c} | {len(s)} | {rr if rr is not None else '—'} | {rb if rb is not None else '—'} | "
-          f"{'—' if prem is None else ('sí' if prem else 'no')} |")
+          f"{'—' if prem is None else ('yes' if prem else 'no')} |")
         summary.append((ds, c, rr, rb, prem))
     w("")
     for i, a in enumerate(gen_cols):
@@ -83,10 +85,10 @@ for ds in sorted(df.dataset.unique()):
                 rho, p = spearmanr(both[a], both[b])
                 w(f"- Spearman {a} vs {b}: ρ = {rho:.2f} (p = {p:.3g}, n = {len(both)})")
 
-w("\n## Resumen: ¿se premia copiar? (bootstrap por encima de real_data en la nota general)\n")
-w("| dataset | validador | puesto real_data | puesto bootstrap | premia copiar |")
+w("\n## Summary: is copying rewarded? (bootstrap above real_data in the overall score)\n")
+w("| dataset | validator | real_data rank | bootstrap rank | rewards copying |")
 w("|---|---|---|---|---|")
 for ds, c, rr, rb, prem in summary:
-    w(f"| {ds} | {c} | {rr} | {rb} | {'—' if prem is None else ('sí' if prem else 'no')} |")
+    w(f"| {ds} | {c} | {rr} | {rb} | {'—' if prem is None else ('yes' if prem else 'no')} |")
 OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
-print("escrito", OUT)
+print("written", OUT)

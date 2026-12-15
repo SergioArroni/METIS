@@ -1,16 +1,21 @@
-"""METIS sobre el banco de defectos, configurado como en el benchmark v2.
+"""METIS on the bank of known defects, configured as in the generator benchmark.
 
-Uso: metis_banco.py <dir_casos>/<dataset> <salida.jsonl> [k_desde k_hasta]
+Usage: metis_bank.py <cases_dir>/<dataset> <output.jsonl> [k_from k_to]
 
-- Configuración: la del dataset (metis/configs/config_<ds>.yaml: métricas, calibración); adult no
-  tiene, y usa la de rrhh con su esquema inferido.  Se escribe en ~/validadores/conf/ porque la
-  caché de calibración la identifica por el fichero.
-- Calibración: como el orquestador del benchmark (sota_models/comparison/orchestrator.py), una vez
-  sobre la tabla real completa (full.pkl: A, H y B), cuyos tercios tienen el tamaño de lo que se
-  evalúa, y cada evaluación apunta a esas cotas con calibration.bounds_file.
-- Utilidad: la señal se mide una vez por tabla (Evaluator.measure_utility_signal sobre A y H).
-- Se guardan las notas por familia (calibradas y en bruto), las métricas excluidas por la
-  calibración y el eje de reglas (tasa de filas sintéticas que rompen alguna regla).
+- Configuration: the one of the dataset (metis/configs/config_<ds>.yaml of the package: metrics,
+  calibration); adult has none and uses the one of rrhh with its own schema (a dataset of the study of
+  the types may name another base in meta.json, config_base).  It is written to
+  $METIS_BENCH_WORK/metis/conf (default ./bench_work) because the calibration cache identifies it by
+  the file.
+- Calibration: as in the orchestrator of the benchmark (sota_models/comparison/orchestrator.py), once
+  on the full real table (full.pkl: A, H and B), whose thirds have the size of what is evaluated, and
+  every evaluation points to those bounds with calibration.bounds_file.
+- Utility: the signal is measured once per table (Evaluator.measure_utility_signal on A and H).
+- The scores per dimension (calibrated and raw), the metrics excluded by the calibration and the rules
+  axis (rate of synthetic rows that break some rule) are saved.
+
+Environment switches: FLAT=1 (METIS without types), SCHEMA_LEVEL=inf (schema inferred by METIS) and
+EXTRA_UTILITY=1 (privacy and utility bank), described below.
 """
 
 from __future__ import annotations
@@ -51,8 +56,8 @@ SCHEMA_LEVEL = os.environ.get("SCHEMA_LEVEL")
 base = yaml.safe_load(open(CONFIGS / f"config_{meta.get('config_base') or (DS if DS != 'adult' else 'rrhh')}.yaml", encoding="utf-8"))
 config = {k: base[k] for k in ("data", "metrics", "reproducibility", "calibration", "evaluation") if k in base}
 schema = meta["schema"]
-# Ablación E1b (PLANO=1): sin tipos ricos, como una herramienta que solo distingue numérica y
-# categórica: ordinales a nominal y discretas a continua (sin niveles, paso ni reglas que salgan de ellos).
+# Ablation without types (FLAT=1): no rich types, like a tool that only tells numeric from categorical:
+# ordinal to nominal and discrete to continuous (no levels, step or rules derived from them).
 FLAT = os.environ.get("FLAT") == "1"
 if FLAT:
     def _flat(s):
@@ -76,8 +81,8 @@ config["calibration"] = {**(config.get("calibration") or {}), "split": [1 / 3, 1
 conf_dir = WORK / "metis" / ("conf4" if EXTRA_UTILITY else "conf")
 conf_dir.mkdir(parents=True, exist_ok=True)
 conf_path = conf_dir / f"config_{TAG}.yaml"
-# Varios procesos del mismo dataset (uno por muestra) comparten el fichero: solo se escribe si cambia,
-# para que ninguno lea una escritura a medias (la caché de calibración lo identifica por su contenido).
+# Several processes of the same dataset (one per sample) share the file: it is only written when it changes,
+# so that none reads a half-written file (the calibration cache identifies it by its content).
 conf_text = yaml.safe_dump(config, allow_unicode=True, sort_keys=False)
 if not conf_path.exists() or conf_path.read_text(encoding="utf-8") != conf_text:
     conf_path.write_text(conf_text, encoding="utf-8")
@@ -94,18 +99,18 @@ key = generate_cache_key(data_fingerprint=compute_data_fingerprint(full),
                          config_fingerprint=compute_config_fingerprint(str(conf_path)), n_iterations=n_it,
                          sample_size=int(len(full) * pct / 100.0), base_seed=seed0)
 bounds = CacheManager(dataset_name=CACHE_NAME).find_cache_path(key)
-assert bounds, "no se encuentra la calibración recién hecha"
+assert bounds, "the calibration just made is not found"
 config["calibration"] = {**cal, "bounds_file": str(bounds)}
 if EXTRA_UTILITY:
     config["metrics"] = list(config["metrics"]) + ["utility.tts", "utility.trts", "utility.ttrs"]
-print(DS, "calibración", bounds.name, round(time.perf_counter() - t0), "s", flush=True)
+print(DS, "calibration", bounds.name, round(time.perf_counter() - t0), "s", flush=True)
 
 ev = Evaluator()
 signal = ev.measure_utility_signal(A, config, holdout=H)
-print(DS, "señal de utilidad", {k: v for k, v in (signal or {}).items() if not isinstance(v, (list, dict))}, flush=True)
+print(DS, "utility signal", {k: v for k, v in (signal or {}).items() if not isinstance(v, (list, dict))}, flush=True)
 
 def jerarquia(h):
-    """Nota de cada categoría y subcategoría: «familia.categoría[.subcategoría]» -> nota."""
+    """Score of each category and subcategory: "dimension.category[.subcategory]" -> score."""
     out = {}
     for fam, fnode in h.items():
         for cat, cnode in ((fnode or {}).get("categories") or {}).items():
@@ -146,4 +151,4 @@ for k in range(K_FROM, K_TO):
                     "error": err, "segundos": round(time.perf_counter() - t0, 1)})
         with OUT.open("a") as fh:
             fh.write(json.dumps(rec, default=float) + "\n")
-    print("metis", DS, "muestra", k, "hecha", flush=True)
+    print("metis", DS, "sample", k, "done", flush=True)

@@ -1,11 +1,12 @@
-"""Agregación por pisos con media, mediana, SSD y FSD (FSD ≡ media en METIS: control).
+"""Aggregation by levels with the mean, the median and SSD.
 
-Uso: pisos_familia.py <dir jsonl> <familia> <defectos_excluidos,...> [piso1/piso2 fijos]
+Usage: family_floors.py <jsonl dir> <family> <excluded_defects,...> [fixed level1/level2]
 
-Reagrega la familia desde el valor de cada métrica guardado en los estudios.  Para fidelidad se
-fijan los pisos 1 y 2 en media (decisión del 2026-10-20) y se prueba el piso 3; para privacidad se
-prueban todas las combinaciones de los pisos 1 y 2 (el 3 tiene una sola categoría aplicable).
-Por defecto: z = (media buenas − media defecto) / sd(buenas); detectado si z ≥ 3.
+Re-aggregates the family from the value of each metric stored by the studies.  For fidelity,
+levels 1 and 2 are fixed to the mean and level 3 is tested; for privacy, every combination of
+levels 1 and 2 is tested (level 3 has a single applicable category).
+Per defect: z = (mean of the clean tables − mean of the defect) / sd(clean tables); detected if z ≥ 3.
+Writes pisos_<family>.csv in the jsonl directory.
 """
 
 import itertools
@@ -60,9 +61,9 @@ for r in rows:
 df = pd.DataFrame([{k: v for k, v in r.items() if k != "metricas"} for r in rows])
 ref = f"{FAM}_score" if f"{FAM}_score" in df else FAM
 if "median/median/ssd" in keys and FAM in df:
-    print("control mediana/mediana/ssd vs METIS:", float((df["median/median/ssd"] - df[FAM]).abs().max()))
+    print("control median/median/ssd vs METIS:", float((df["median/median/ssd"] - df[FAM]).abs().max()))
 if FIXED and "mean/mean/ssd" in keys and FAM in df:
-    print("control media/media/ssd vs METIS (v2):", float((df["mean/mean/ssd"] - df[FAM]).abs().max()))
+    print("control mean/mean/ssd vs METIS:", float((df["mean/mean/ssd"] - df[FAM]).abs().max()))
 
 out = []
 grp = ["dataset", "tratamiento"] if "tratamiento" in df else ["dataset"]
@@ -79,12 +80,12 @@ res = pd.DataFrame(out)
 pd.set_option("display.width", 250, "display.max_rows", 300, "display.max_columns", 40)
 noise = df[df.defecto == "bueno"].groupby(grp)[keys].std().median()
 level = df[df.defecto == "bueno"][keys].mean()
-print(f"\ncasos: {len(res)}")
+print(f"\ncases: {len(res)}")
 print(pd.DataFrame({
-    "detectados_z>=3": (res[keys] >= 3).mean().round(3),
-    "no_detectados_z<2": (res[keys] < 2).sum(),
-    "z_mediano": res[keys].median().round(1),
-    "ruido_buenas_sd": noise.round(4),
-    "nota_media_buenas": level.round(3),
+    "detected_z>=3": (res[keys] >= 3).mean().round(3),
+    "not_detected_z<2": (res[keys] < 2).sum(),
+    "median_z": res[keys].median().round(1),
+    "clean_noise_sd": noise.round(4),
+    "clean_mean_score": level.round(3),
 }))
 res.to_csv(d / f"pisos_{FAM}.csv", index=False)

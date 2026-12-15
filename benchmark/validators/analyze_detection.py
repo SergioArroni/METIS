@@ -1,15 +1,16 @@
-"""Análisis del banco de defectos rediseñado (E1-E4, validez, ablaciones).
+"""Analysis of the bank of known defects (heterogeneity, doses, calibration, localization, validity
+rules and ablations): the detection tables of the comparison of validators.
 
-Uso: analiza2.py <dir_res> <salida.md>
+Usage: analyze_detection.py <res_dir> <out.md>
 
-Entradas (en dir_res): metis.jsonl, metis_plano_<ds>.jsonl, sdm2_<ds>.jsonl (SDMetrics con
-diagnóstico), syntheval.jsonl.
+Inputs (in res_dir): metis.jsonl, metis_plano_<ds>.jsonl, sdm2_<ds>.jsonl (SDMetrics with
+diagnostic), syntheval.jsonl.
 
-Detección: z = (media de las 5 buenas - nota del caso) / sd de las buenas (suelo 0,005), mediana
-sobre las 5 muestras; detectado si z >= 3.  Cada validador se mide con:
-  general  su nota general (METIS composite, SDMetrics Quality, SynthEval media de todo)
-  familia  su nota de la familia del defecto (None si no publica ninguna)
-  alguna   el máximo z entre todas las notas agregadas que publica (lo más generoso para cada uno)
+Detection: z = (mean of the 5 clean tables - score of the case) / sd of the clean tables (floor
+0.005), median over the 5 samples; detected if z >= 3.  Each validator is measured with:
+  general  its overall score (METIS composite, SDMetrics Quality, SynthEval mean of everything)
+  family   its score of the dimension of the defect (None if it publishes none)
+  any      the maximum z over all the aggregate scores it publishes (the most favourable for each one)
 """
 
 from __future__ import annotations
@@ -41,8 +42,8 @@ def load(pattern, tag=None):
 
 rows = load("metis.jsonl") + load("metis_plano_*.jsonl") + load("sdm2_*.jsonl", "sdmetrics") + load("syntheval.jsonl")
 
-# E2b: METIS reducido a las métricas que usa SDMetrics (Column Shapes: KS y TVD; Column Pair Trends:
-# correlación y contingencia) y la media plana de todas sus métricas de fidelidad.
+# Metric ablation: METIS reduced to the metrics that SDMetrics uses (Column Shapes: KS and TVD; Column
+# Pair Trends: correlation and contingency) and the flat mean of all its fidelity metrics.
 SDM_LIKE = ["fidelity.ks", "fidelity.tvd", "fidelity.pearson", "fidelity.cramers_v"]
 extra = []
 for r in rows:
@@ -59,7 +60,7 @@ for r in rows:
                   "fidelity": np.mean(fid) if fid else np.nan})
 rows += extra
 
-# SynthEval por grupos de métricas (n_val, 1 = mejor) para E4.
+# SynthEval by groups of metrics (n_val, 1 = best) for the localization.
 SE_GROUPS = {
     "marginal": ["m:ks_tvd_stat", "m:frac_ks_sigs", "m:avg_h_dist"],
     "conditional": ["m:corr_mat_diff", "m:mutual_inf_diff", "m:pca_eigval_diff", "m:pca_eigvec_ang"],
@@ -99,7 +100,7 @@ ALL_SCORES = {"metis": ["composite", "fidelity", "utility", "privacy", "validez"
 
 
 def zscores(val, ds, col):
-    """{defecto: (z mediana, caída mediana)} para una nota de un validador en un dataset."""
+    """{defect: (median z, median drop)} for one score of one validator on one dataset."""
     d = df[(df.validador == val) & (df.dataset == ds)]
     if col not in d.columns:
         return {}
@@ -117,7 +118,7 @@ def zscores(val, ds, col):
 
 DATASETS = sorted(df.dataset.unique())
 FAM_OF = df.drop_duplicates("defecto").set_index("defecto")["familia_defecto"].to_dict()
-Z = {}  # (val, ds, modo) -> {defecto: (z, caída)}
+Z = {}  # (val, ds, mode) -> {defect: (z, drop)}
 for v in VALS:
     for ds in DATASETS:
         Z[(v, ds, "general")] = zscores(v, ds, GENERAL[v])
@@ -127,13 +128,13 @@ for v in VALS:
             for name, zz in zc.items():
                 if FAMILY[v].get(FAM_OF.get(name)) == col:
                     fam[name] = zz
-        Z[(v, ds, "familia")] = fam
+        Z[(v, ds, "family")] = fam
         anyz = {}
         for col in ALL_SCORES[v]:
             for name, zz in zscores(v, ds, col).items():
                 if name not in anyz or zz[0] > anyz[name][0]:
                     anyz[name] = zz
-        Z[(v, ds, "alguna")] = anyz
+        Z[(v, ds, "any")] = anyz
 
 L = []
 w = L.append
@@ -143,8 +144,8 @@ def fmt(x, nd=1):
     return "—" if x is None or (isinstance(x, float) and not np.isfinite(x)) else f"{x:.{nd}f}"
 
 
-def det_table(defects, vals, modes=("general", "familia", "alguna")):
-    w("| dataset | defecto | " + " | ".join(f"{v} {m}" for v in vals for m in modes) + " |")
+def det_table(defects, vals, modes=("general", "family", "any")):
+    w("| dataset | defect | " + " | ".join(f"{v} {m}" for v in vals for m in modes) + " |")
     w("|---|---|" + "---|" * (len(vals) * len(modes)))
     for ds in DATASETS:
         for name in defects:
@@ -160,8 +161,8 @@ def det_table(defects, vals, modes=("general", "familia", "alguna")):
                 w(f"| {ds} | {name} | " + " | ".join(cells) + " |")
 
 
-def det_count(vals, defects=None, modes=("general", "familia", "alguna")):
-    w("| validador | " + " | ".join(modes) + " |")
+def det_count(vals, defects=None, modes=("general", "family", "any")):
+    w("| validator | " + " | ".join(modes) + " |")
     w("|---|" + "---|" * len(modes))
     for v in vals:
         cells = []
@@ -177,12 +178,12 @@ def det_count(vals, defects=None, modes=("general", "familia", "alguna")):
 
 
 ALL_DEFECTS = sorted(d for d in df.defecto.unique() if d != "bueno")
-w("# Banco de defectos: comparación de validadores\n")
-w(f"z = (media de las 5 buenas − nota) / sd de las buenas (suelo {SD_FLOOR}); mediana de 5 muestras; "
-  f"**negrita** = detectado (z ≥ {Z_DET:g}). «alguna» = el mayor z entre todas las notas agregadas que publica el validador.\n")
+w("# Bank of known defects: comparison of validators\n")
+w(f"z = (mean of the 5 clean tables − score) / sd of the clean tables (floor {SD_FLOOR}); median of 5 samples; "
+  f"**bold** = detected (z ≥ {Z_DET:g}). \"any\" = the largest z over all the aggregate scores the validator publishes.\n")
 
-w("## 0. Ruido de las tablas buenas (media ± sd de la nota general)\n")
-w("| validador | " + " | ".join(DATASETS) + " |")
+w("## 0. Noise of the clean tables (mean ± sd of the overall score)\n")
+w("| validator | " + " | ".join(DATASETS) + " |")
 w("|---|" + "---|" * len(DATASETS))
 for v in VALS:
     cells = []
@@ -191,39 +192,39 @@ for v in VALS:
         cells.append(f"{g.mean():.3f} ± {g.std(ddof=1):.3f}" if len(g) else "—")
     w(f"| {v} | " + " | ".join(cells) + " |")
 
-w("\n## 1. Recuento de detecciones (casos dataset × defecto detectados / evaluados)\n")
-w("### Todos los defectos\n")
+w("\n## 1. Count of detections (dataset × defect cases detected / evaluated)\n")
+w("### All defects\n")
 det_count(VALS)
 for fam in ("fidelity", "utility", "privacy", "validez"):
     names = {d for d in ALL_DEFECTS if FAM_OF.get(d) == fam}
-    w(f"\n### Familia {fam}\n")
+    w(f"\n### Family {fam}\n")
     det_count(VALS, names)
 
-w("\n## 2. Detalle por defecto (validadores principales)\n")
+w("\n## 2. Detail per defect (main validators)\n")
 det_table(ALL_DEFECTS, MAIN)
 
-# E1 ------------------------------------------------------------------------------------------
-w("\n## 3. E1 Heterogeneidad\n")
-w("### 3a. Distancia ordinal: misma masa movida (20 %), nivel vecino frente a lejano\n")
-w("Caída mediana de la nota (general y de fidelidad) y cociente lejos/cerca. Sin orden, el cociente debería rondar 1.\n")
-w("| dataset | validador | nota | caída cerca | caída lejos | lejos/cerca | z cerca | z lejos |")
+# Heterogeneity ------------------------------------------------------------------------------
+w("\n## 3. Heterogeneity\n")
+w("### 3a. Ordinal distance: same mass moved (20 %), neighbouring level against a distant one\n")
+w("Median drop of the score (overall and fidelity) and far/near ratio. Without order, the ratio should be around 1.\n")
+w("| dataset | validator | score | near drop | far drop | far/near | near z | far z |")
 w("|---|---|---|---|---|---|---|---|")
 for ds in DATASETS:
     for v in VALS:
-        for m in ("general", "familia"):
+        for m in ("general", "family"):
             c, f = Z[(v, ds, m)].get("ordinal_cerca_20"), Z[(v, ds, m)].get("ordinal_lejos_20")
             if c and f:
                 ratio = f[1] / c[1] if abs(c[1]) > 1e-9 else np.nan
                 w(f"| {ds} | {v} | {m} | {c[1]:.4f} | {f[1]:.4f} | {fmt(ratio, 2)} | {c[0]:.1f} | {f[0]:.1f} |")
-w("\n### 3b. Relaciones rotas por tipo y ordinales\n")
+w("\n### 3b. Relations broken by type, and ordinals\n")
 HET = ["num_cat_rota", "num_num_rota", "cat_cat_rota", "relaciones_rotas", "ordinal_orden_roto", "ordinal_desplazada",
        "ordinal_cerca_20", "ordinal_lejos_20"]
 det_table(HET, MAIN)
-w("\n### 3c. Validez (METIS: reglas del esquema declarado; SDMetrics: Data Validity inferida de la tabla real)\n")
+w("\n### 3c. Validity rules (METIS: rules of the declared schema; SDMetrics: Data Validity inferred from the real table)\n")
 VALID = ["discreta_fuera_reticula", "nivel_inventado", "fuera_de_rango"]
-det_table(VALID, ["metis", "sdmetrics"], ("familia",))
-w("\nValor medio de la nota de validez (1 = sin violaciones):\n")
-w("| dataset | defecto | METIS validez | SDMetrics data_validity |")
+det_table(VALID, ["metis", "sdmetrics"], ("family",))
+w("\nMean value of the validity score (1 = no violations):\n")
+w("| dataset | defect | METIS validity | SDMetrics data_validity |")
 w("|---|---|---|---|")
 for ds in DATASETS:
     for name in ["bueno"] + VALID:
@@ -233,46 +234,46 @@ for ds in DATASETS:
             w(f"| {ds} | {name} | {fmt(a['validez'].astype(float).mean(), 3) if len(a) else '—'} | "
               f"{fmt(b['data_validity'].astype(float).mean(), 3) if len(b) else '—'} |")
 
-w("\n### 3d. E1b Ablación sin tipos (METIS completo frente a METIS con ordinal→nominal y discreta→continua)\n")
-det_table(HET + VALID, ["metis", "metis_plano"], ("general", "familia"))
+w("\n### 3d. Ablation without types (full METIS against METIS with ordinal→nominal and discrete→continuous)\n")
+det_table(HET + VALID, ["metis", "metis_plano"], ("general", "family"))
 w("\n")
-det_count(["metis", "metis_plano"], set(HET + VALID), ("general", "familia"))
+det_count(["metis", "metis_plano"], set(HET + VALID), ("general", "family"))
 
-# E2 ------------------------------------------------------------------------------------------
-w("\n## 4. E2 Dosis\n")
+# Doses --------------------------------------------------------------------------------------
+w("\n## 4. Doses\n")
 LADDERS = {
-    "desplazamiento (sd)": [("desplazar_005", 0.05), ("desplazar_010", 0.10), ("desplazar_025", 0.25)],
-    "copias exactas": [("copias_1", 0.01), ("copias_2", 0.02), ("copias_5", 0.05), ("copias_10", 0.10),
+    "shift (sd)": [("desplazar_005", 0.05), ("desplazar_010", 0.10), ("desplazar_025", 0.25)],
+    "exact copies": [("copias_1", 0.01), ("copias_2", 0.02), ("copias_5", 0.05), ("copias_10", 0.10),
                        ("copias_25", 0.25), ("copias_100", 1.0)],
-    "etiquetas ruidosas": [("etiquetas_ruidosas_10", 0.10), ("etiquetas_ruidosas_50", 0.50)],
+    "noisy labels": [("etiquetas_ruidosas_10", 0.10), ("etiquetas_ruidosas_50", 0.50)],
 }
 for title, ladder in LADDERS.items():
-    w(f"\n### {title}: z por dosis (modo «alguna»); dosis mínima detectada y monotonía de la caída\n")
-    w("| dataset | validador | " + " | ".join(n for n, _ in ladder) + " | mínima | monótona |")
+    w(f"\n### {title}: z per dose (\"any\" mode); smallest detected dose and monotonicity of the drop\n")
+    w("| dataset | validator | " + " | ".join(n for n, _ in ladder) + " | smallest | monotonic |")
     w("|---|---|" + "---|" * (len(ladder) + 2))
     for ds in DATASETS:
         for v in MAIN:
-            zz = [Z[(v, ds, "alguna")].get(n) for n, _ in ladder]
+            zz = [Z[(v, ds, "any")].get(n) for n, _ in ladder]
             if not any(zz):
                 continue
             mins = [d for (n, d), z in zip(ladder, zz) if z and z[0] >= Z_DET]
             drops = [z[1] for z in zz if z]
             mono = all(b >= a - 1e-9 for a, b in zip(drops, drops[1:]))
             w(f"| {ds} | {v} | " + " | ".join("—" if not z else (f"**{z[0]:.1f}**" if z[0] >= Z_DET else f"{z[0]:.1f}") for z in zz)
-              + f" | {mins[0] if mins else 'ninguna'} | {'sí' if mono else 'no'} |")
-w("\n### Resto de E2 (dosis única)\n")
+              + f" | {mins[0] if mins else 'none'} | {'yes' if mono else 'no'} |")
+w("\n### Other doses (single dose)\n")
 det_table(["colas_extremas", "categorias_raras_perdidas", "ausentes_mcar"], MAIN)
 
-w("\n### 4b. E2b Ablación de métricas: METIS con solo KS, TVD, Pearson y Cramér (las de SDMetrics) y METIS con la media plana de sus métricas de fidelidad\n")
+w("\n### 4b. Metric ablation: METIS with only KS, TVD, Pearson and Cramér (those of SDMetrics) and METIS with the flat mean of its fidelity metrics\n")
 fid = {d for d in ALL_DEFECTS if FAM_OF.get(d) == "fidelity"}
 det_count(["metis", "metis_sdm_metricas", "metis_media_plana", "sdmetrics"], fid, ("general",))
 
-# E3 ------------------------------------------------------------------------------------------
-w("\n## 5. E3 Calibración: ¿un umbral fijado en un dataset sirve en los demás?\n")
-w("Umbral = media − 3·sd de las buenas del dataset de origen; se aplica a las notas de cada otro dataset. "
-  "FP = fracción de buenas marcadas; TP = fracción de casos de fidelidad marcados (por caso, no por mediana). "
-  "Media sobre los 12 pares origen→destino.\n")
-w("| validador | nota | FP | TP | dispersión entre datasets de la media de las buenas |")
+# Calibration --------------------------------------------------------------------------------
+w("\n## 5. Calibration: does a threshold set on one dataset work on the others?\n")
+w("Threshold = mean − 3·sd of the clean tables of the source dataset; it is applied to the scores of every other dataset. "
+  "FP = fraction of clean tables flagged; TP = fraction of fidelity cases flagged (per case, not per median). "
+  "Mean over the 12 source→target pairs.\n")
+w("| validator | score | FP | TP | spread across datasets of the mean of the clean tables |")
 w("|---|---|---|---|---|")
 E3 = [("metis", "fidelity"), ("metis", "fidelity_raw"), ("metis", "composite"), ("metis_plano", "fidelity"),
       ("metis_media_plana", "fidelity"), ("sdmetrics", "quality"), ("syntheval", "u"), ("syntheval", "all")]
@@ -297,10 +298,10 @@ for v, col in E3:
                 fps.append((g < t).mean())
                 tps.append((b < t).mean())
     w(f"| {v} | {col} | {fmt(np.mean(fps), 2)} | {fmt(np.mean(tps), 2)} | "
-      f"{fmt(np.std(means), 3)} (de {fmt(min(means), 3)} a {fmt(max(means), 3)}) |")
+      f"{fmt(np.std(means), 3)} (from {fmt(min(means), 3)} to {fmt(max(means), 3)}) |")
 
-# E4 ------------------------------------------------------------------------------------------
-w("\n## 6. E4 Localización: ¿el nodo que más cae (en z) es el esperado?\n")
+# Localization -------------------------------------------------------------------------------
+w("\n## 6. Localization: is the node that drops the most (in z) the expected one?\n")
 EXPECT = {}
 for n in ["desplazar_numericas", "escala_numericas", "colas_cortadas", "desplazar_005", "desplazar_010", "desplazar_025",
           "colas_extremas", "categorias_aplanadas", "categorias_raras_perdidas", "ruido_uniforme", "ordinal_desplazada",
@@ -320,10 +321,10 @@ NODES = {
     "syntheval": {g: f"g:{g}" for g in SE_GROUPS},
 }
 NODES["metis_plano"] = NODES["metis"]
-w("Niveles comparables: METIS (marginal, condicional, global, privacidad, utilidad); SDMetrics (Column Shapes, "
-  "Column Pair Trends, DCR); SynthEval (sus métricas agrupadas en los mismos cinco). Se cuentan solo los casos con "
-  "algún nodo en z ≥ 3; «posibles» = el nodo esperado existe en esa herramienta.\n")
-w("| validador | aciertos top-1 | casos con detección | casos posibles (todos) |")
+w("Comparable levels: METIS (marginal, conditional, global, privacy, utility); SDMetrics (Column Shapes, "
+  "Column Pair Trends, DCR); SynthEval (its metrics grouped in the same five). Only the cases with "
+  "some node at z ≥ 3 are counted; \"possible\" = the expected node exists in that tool.\n")
+w("| validator | top-1 hits | cases with detection | possible cases (all) |")
 w("|---|---|---|---|")
 loc_detail = []
 for v, nodes in NODES.items():
@@ -344,14 +345,14 @@ for v, nodes in NODES.items():
             hit += top == exp
             loc_detail.append((v, ds, name, exp, top, zs[top]))
     w(f"| {v} | {hit}/{det} | {det} | {poss} |")
-w("\n### Fallos de localización\n")
-w("| validador | dataset | defecto | esperado | top-1 | z top-1 |")
+w("\n### Localization failures\n")
+w("| validator | dataset | defect | expected | top-1 | top-1 z |")
 w("|---|---|---|---|---|---|")
 for v, ds, name, exp, top, z in loc_detail:
     if top != exp:
         w(f"| {v} | {ds} | {name} | {exp} | {top} | {z:.1f} |")
-w("\n### Subcategoría de dependencia en METIS (num_num / num_cat / cat_cat)\n")
-w("| validador | dataset | defecto | esperado | top-1 | z por subnodo |")
+w("\n### Dependence subcategory in METIS (num_num / num_cat / cat_cat)\n")
+w("| validator | dataset | defect | expected | top-1 | z per subnode |")
 w("|---|---|---|---|---|---|")
 for v in ("metis", "metis_plano"):
     for ds in DATASETS:
@@ -363,11 +364,11 @@ for v in ("metis", "metis_plano"):
                 w(f"| {v} | {ds} | {name} | {exp} | {'**' + top + '**' if top == exp else top} | "
                   + ", ".join(f"{s} {z:.1f}" for s, z in zs.items()) + " |")
 
-w("\n## 7. ¿Se premia copiar? (copias_100: z negativo = la nota sube)\n")
+w("\n## 7. Is copying rewarded? (copias_100: negative z = the score goes up)\n")
 w("| dataset | " + " | ".join(f"{v} general" for v in MAIN) + " |")
 w("|---|" + "---|" * len(MAIN))
 for ds in DATASETS:
     w(f"| {ds} | " + " | ".join(fmt((Z[(v, ds, 'general')].get('copias_100') or (np.nan,))[0]) for v in MAIN) + " |")
 
 OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
-print("escrito", OUT, len(L), "líneas")
+print("written", OUT, len(L), "lines")

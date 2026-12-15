@@ -1,12 +1,13 @@
-"""¿Qué regla en los pisos 1 (métricas → subcategoría) y 2 (subcategorías → categoría)?
+"""Which rule at levels 1 (metrics → subcategory) and 2 (subcategories → category)?
 
-Uso: pisos_agregacion.py <dir con los jsonl del estudio de ordinales>
+Usage: aggregation_floors.py <dir with the jsonl files of the ordinal study>
 
-Reagrega la familia de fidelidad desde el valor de cada métrica (guardado en el estudio) con
-mediana, media o SSD en cada piso (el piso 3, categorías → familia, sigue SSD).  Control:
-mediana/mediana reproduce la nota de METIS.  Para cada combinación: proporción de defectos que
-la nota de fidelidad detecta (z ≥ 3), cuántos no (z < 2) y el ruido de las sintéticas buenas.
-casi_copia queda fuera: es un defecto de privacidad, no de fidelidad.
+Re-aggregates the fidelity family from the value of each metric (stored by the study) with the
+median, the mean or SSD at each level (level 3, categories → family, stays SSD).  Control: the
+median/median combination (column "mediana/mediana") reproduces the METIS score.  For each
+combination: share of defects that the fidelity score detects (z ≥ 3), how many it does not
+(z < 2) and the noise of the clean synthetic tables.  casi_copia is left out: it is a privacy
+defect, not a fidelity one.  Writes pisos.csv in the same directory.
 """
 
 import itertools
@@ -56,7 +57,7 @@ for l1, l2 in combos:
     for r in rows:
         r[key] = familia(r["metricas"], l1, l2)
 df = pd.DataFrame([{k: v for k, v in r.items() if k != "metricas"} for r in rows])
-print("control mediana/mediana vs METIS: |dif| máx =", float((df["mediana/mediana"] - df["fidelity"]).abs().max()))
+print("control median/median vs METIS: max |diff| =", float((df["mediana/mediana"] - df["fidelity"]).abs().max()))
 
 out = []
 for (ds, tr), g in df.groupby(["dataset", "tratamiento"]):
@@ -72,21 +73,21 @@ res = pd.DataFrame(out)
 keys = [f"{a}/{b}" for a, b in combos]
 noise = df[df.defecto == "bueno"].groupby(["dataset", "tratamiento"])[keys].std().median()
 summary = pd.DataFrame({
-    "detectados_z>=3": (res[keys] >= 3).mean().round(3),
-    "no_detectados_z<2": (res[keys] < 2).sum(),
-    "z_mediano": res[keys].median().round(1),
-    "ruido_buenas_sd": noise.round(4),
+    "detected_z>=3": (res[keys] >= 3).mean().round(3),
+    "not_detected_z<2": (res[keys] < 2).sum(),
+    "median_z": res[keys].median().round(1),
+    "clean_noise_sd": noise.round(4),
 })
 pd.set_option("display.width", 200, "display.max_rows", 200)
-print(f"\ncasos: {len(res)} (3 datasets x 10 tratamientos x 8 defectos de fidelidad)")
-print("piso1/piso2 (piso 3 = SSD siempre)")
+print(f"\ncases: {len(res)} (3 datasets x 10 treatments x 8 fidelity defects)")
+print("level1/level2 (level 3 = SSD always)")
 print(summary)
 
-print("\n=== tratamiento actual (doble_vista): z de la familia por defecto ===")
+print("\n=== current treatment (doble_vista): z of the family per defect ===")
 dv = res[res.tratamiento == "doble_vista"].set_index(["defecto", "dataset"])
 print(dv[["mediana/mediana", "mediana/media", "media/media", "media/ssd", "ssd/ssd"]].round(1).sort_index())
 
-print("\n=== ¿algún defecto empeora mucho al cambiar de mediana/mediana? (media/media − actual < −3) ===")
+print("\n=== does any defect get much worse when moving away from median/median? (mean/mean − current < −3) ===")
 d = res.assign(cambio=res["media/media"] - res["mediana/mediana"])
 print(d[d.cambio < -3][["dataset", "tratamiento", "defecto", "mediana/mediana", "media/media"]].round(1).to_string())
 res.to_csv(Path(sys.argv[1]) / "pisos.csv", index=False)

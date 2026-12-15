@@ -1,36 +1,36 @@
-"""Ordinales en METIS, segunda ronda: híbridos, espaciado aprendido y costes de la doble vista.
+"""Representation of ordinal columns in METIS: hybrids, learned spacing and costs of the double view.
 
-Uso: estudio_ordinales.py <dataset> <salida.jsonl> [n_buenos]
+Usage: ordinal_study.py <dataset> <output.jsonl> [n_good] [k_from]
 
-Mismo montaje que estudio_tipos.py (A referencia, H holdout, B reserva; las buenas son
-remuestreos de B del tamaño de A; a cada buena se le aplica cada defecto).  Tratamientos de las
-columnas ordinales:
+Setup: A is the reference, H the holdout and B a reserve, each a third of the real table; the clean
+tables are resamples of B of the size of A, and each defect is applied to each clean table.
+Treatments of the ordinal columns:
 
-  doble_vista  nivel (categórica) + rango i/(K-1) (numérica)            — lo actual
-  nominal      solo el nivel
-  rango        solo i/(K-1), como continua
-  ridit        solo el ridit de A (Bross 1958), como continua
-  warp         solo el espaciado aprendido (abajo), como continua
-  doble_ridit  nivel + ridit en la vista numérica
-  doble_warp   nivel + espaciado aprendido en la vista numérica
-  doble_off    doble_vista, pero un nivel fuera de la lista queda «__off__» en la categórica
-               en vez de hueco (la propuesta para los niveles inventados)
-  doble_ridit01  nivel + ridit reescalado a [0, 1] (Podani 1999: misma forma, mismo peso que el rango)
-  doble_probit   nivel + puntuaciones normales del umbral latente (Olsson 1979), en [0, 1]
+  doble_vista  level (categorical) + rank i/(K-1) (numeric)             (the current one)
+  nominal      only the level
+  rango        only i/(K-1), as continuous
+  ridit        only the ridit of A (Bross 1958), as continuous
+  warp         only the learned spacing (below), as continuous
+  doble_ridit  level + ridit in the numeric view
+  doble_warp   level + learned spacing in the numeric view
+  doble_off    doble_vista, but a level outside the list becomes "__off__" in the categorical view
+               instead of a missing value (the proposal for invented levels)
+  doble_ridit01  level + ridit rescaled to [0, 1] (Podani 1999: same shape, same weight as the rank)
+  doble_probit   level + normal scores of the latent threshold (Olsson 1979), in [0, 1]
 
-Espaciado aprendido: el «ordinal warping» de Picheny, Vakili y Artemev (2019) coloca el nivel k en
-s_k = δ_1 + … + δ_k con incrementos δ > 0 aprendidos.  Allí se aprenden con un GP sobre un
-objetivo; aquí no hay objetivo, así que se aprenden como en el escalado óptimo monótono
-(Young, de Leeuw y Takane 1976; CATPCA): mínimos cuadrados alternos que buscan las puntuaciones
-monótonas de la ordinal más explicables linealmente por el resto de la tabla A.  δ_k ≥ 2 % del
-recorrido (estrictamente positivos, como en el paper) y escala final [0, 1].
+Learned spacing: the "ordinal warping" of Picheny, Vakili and Artemev (2019) places level k at
+s_k = δ_1 + … + δ_k with learned increments δ > 0.  There they are learned with a GP on a target;
+here there is no target, so they are learned as in monotone optimal scaling (Young, de Leeuw and
+Takane 1976; CATPCA): alternating least squares that look for the monotone scores of the ordinal
+that are best explained linearly by the rest of table A.  δ_k ≥ 2% of the range (strictly positive,
+as in that paper) and final scale [0, 1].
 
-Defectos nuevos: correlacion_inventada (la marginal de la ordinal intacta, pero ordenada según la
-numérica que menos relación tiene con ella en A: una asociación que la real no tiene) y
-rotura_en_otras (las ordinales intactas y el resto de columnas barajadas: ¿diluye la doble vista,
-que pesa más las ordinales en los pares, los defectos de las demás variables?).
+Additional defects: correlacion_inventada (the marginal of the ordinal intact, but sorted by the
+numeric column least related to it in A: an association the real table does not have) and
+rotura_en_otras (the ordinals intact and the other columns shuffled: does the double view, which
+weighs the ordinals more in the pairs, dilute the defects of the other variables?).
 
-Además de las notas por subcategoría guarda el valor de cada métrica (para reagregar).
+Besides the scores per subcategory it stores the value of each metric (to re-aggregate).
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ DS, OUT = sys.argv[1], Path(sys.argv[2])
 DATA = Path(os.environ.get("METIS_BENCH_DATA", "data/real"))
 CONFIGS = Path(metis.__file__).resolve().parent / "configs"
 N_GOOD = int(sys.argv[3]) if len(sys.argv) > 3 else 8
-K_FROM = int(sys.argv[4]) if len(sys.argv) > 4 else 0  # repartir muestras entre procesos
+K_FROM = int(sys.argv[4]) if len(sys.argv) > 4 else 0  # to split the samples between processes
 MAX_ROWS = 6000
 METRICS = ["fidelity", "privacy.dcr", "privacy.mia", "privacy.nnaa", "privacy.record_linkage"]
 ADULT_EDU = ["Preschool", "1st-4th", "5th-6th", "7th-8th", "9th", "10th", "11th", "12th", "HS-grad",
@@ -88,7 +88,7 @@ def typ(spec):
 
 
 cols = [c for c, sp in schema.items() if typ(sp) == "ordinal" and c in real.columns]
-assert cols, f"{DS} no tiene ordinales"
+assert cols, f"{DS} has no ordinal columns"
 norm = _caster.SimpleCaster._normalize_str
 
 
@@ -101,7 +101,7 @@ def positions(df, c):
     return df[c].astype(str).map(pos)
 
 
-# ── vistas numéricas alternativas, aprendidas una vez sobre A ────────────
+# ── alternative numeric views, learned once on A ──────────────────────────
 
 
 def ridit_scores(c):
@@ -110,8 +110,8 @@ def ridit_scores(c):
 
 
 def _design(c):
-    """El resto de A como matriz numérica: numéricas estandarizadas, rangos de las otras
-    ordinales y one-hot (hasta 20 categorías) de las nominales."""
+    """The rest of A as a numeric matrix: standardized numeric columns, ranks of the other
+    ordinals and one-hot encoding (up to 20 categories) of the nominal columns."""
     parts = []
     for o, sp in schema.items():
         if o == c or o not in A.columns:
@@ -136,7 +136,7 @@ def _design(c):
 
 
 def warp_scores(c, iters=20):
-    """Escalado óptimo monótono de la ordinal *c* (ALS con restricción de orden)."""
+    """Monotone optimal scaling of the ordinal *c* (ALS with an order constraint)."""
     k = len(levels(c))
     pos = positions(A, c)
     ok = pos.notna().to_numpy()
@@ -157,7 +157,7 @@ def warp_scores(c, iters=20):
         y = y if incr else -y
         span = y[-1] - y[0]
         if not np.isfinite(span) or span <= 1e-12:
-            return list(np.arange(k) / (k - 1))  # sin relación aprendible: el rango
+            return list(np.arange(k) / (k - 1))  # no learnable relation: the rank
         d = np.maximum(np.diff(y), 0.02 * span)
         s = np.concatenate([[0.0], np.cumsum(d)])
     return list(s / s[-1])
@@ -170,8 +170,8 @@ def _to01(sc):
 
 
 def probit_scores(c):
-    """Puntuaciones normales del umbral latente: τ_k = Φ⁻¹(F(k)) y s_k = E[Z | τ_{k−1} < Z ≤ τ_k]
-    = (φ(τ_{k−1}) − φ(τ_k)) / p_k (Olsson 1979, primera etapa); un nivel vacío toma τ_k."""
+    """Normal scores of the latent threshold: τ_k = Φ⁻¹(F(k)) and s_k = E[Z | τ_{k−1} < Z ≤ τ_k]
+    = (φ(τ_{k−1}) − φ(τ_k)) / p_k (Olsson 1979, first stage); an empty level takes τ_k."""
     from scipy.stats import norm as N
 
     k = len(levels(c))
@@ -183,11 +183,11 @@ def probit_scores(c):
 
 
 RIDIT = {c: ridit_scores(c) for c in cols}
-RIDIT01 = {c: _to01(RIDIT[c]) for c in cols}  # Podani: sin cambiar el peso de la ordinal
+RIDIT01 = {c: _to01(RIDIT[c]) for c in cols}  # Podani: without changing the weight of the ordinal
 PROBIT = {c: probit_scores(c) for c in cols}
 WARP = {c: warp_scores(c) for c in cols}
 
-# ── parches de la vista numérica y del nivel fuera de lista ──────────────
+# ── patches of the numeric view and of the level outside the list ────────
 
 NUMVIEW: dict[str, dict[str, float]] = {}
 OFF = {"on": False}
@@ -226,7 +226,7 @@ def as_numeric(df, scores):
 
 
 def treat(df, name):
-    """(tabla, esquema) con las ordinales bajo el tratamiento *name*; fija los parches."""
+    """(table, schema) with the ordinals under treatment *name*; sets the patches."""
     sch = dict(schema)
     NUMVIEW.clear()
     OFF["on"] = name == "doble_off"
@@ -248,7 +248,7 @@ def treat(df, name):
     return as_numeric(df, sc), sch
 
 
-# ── defectos ─────────────────────────────────────────────────────────────
+# ── defects ──────────────────────────────────────────────────────────────
 
 
 def _ord_map(df, c, fn):
@@ -305,7 +305,7 @@ def defects(good, rng):
         x[c] = rng.permutation(x[c].to_numpy())
     d["relacion_rota"] = x
     x = good.copy()
-    for c in cols:  # la marginal intacta, ordenada según una numérica sin relación en A
+    for c in cols:  # the marginal intact, sorted by a numeric column unrelated to it in A
         o = WEAK[c]
         if o is None:
             continue
@@ -320,8 +320,8 @@ def defects(good, rng):
     for c in cols:
         x = _ord_map(x, c, lambda i, k: i + 1 if i + 1 < k else i - 1)
     d["casi_copia"] = x
-    x = good.copy()  # al final: no cambia lo que el rng da a los defectos anteriores
-    for o, sp in schema.items():  # las ordinales intactas; se rompen las relaciones del resto
+    x = good.copy()  # last: it does not change what the rng gives to the previous defects
+    for o, sp in schema.items():  # the ordinals intact; the relations of the rest are broken
         if o in x.columns and o not in cols and typ(sp) in ("continuous", "discrete", "nominal"):
             x[o] = rng.permutation(x[o].to_numpy())
     d["rotura_en_otras"] = x
@@ -342,9 +342,9 @@ if OUT.exists():
         r = json.loads(line)
         done.add((r["tratamiento"], r["muestra"], r["defecto"]))
 
-# Sin caché de la real: su clave es (tabla, config) y no ve los parches de la vista numérica, así
-# que los tratamientos doble_* (misma tabla, mismo esquema) reutilizaban una real preparada con la
-# vista de otro tratamiento.  La primera ejecución de este estudio cayó en eso.
+# No cache of the real table: its key is (table, config) and it does not see the patches of the numeric
+# view, so the doble_* treatments (same table, same schema) would reuse a real table prepared with the
+# view of another treatment.
 ev = Evaluator(cache_reference=False)
 for k in range(K_FROM, N_GOOD):
     rng = np.random.default_rng(100 + k)
@@ -372,4 +372,4 @@ for k in range(K_FROM, N_GOOD):
             rec["metricas"] = {r.id: (r.value if r.value == r.value else None) for r in s.results}
             with OUT.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(rec) + "\n")
-    print(DS, "muestra", k, "hecha", flush=True)
+    print(DS, "sample", k, "done", flush=True)

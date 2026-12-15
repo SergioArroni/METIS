@@ -1,11 +1,12 @@
-"""¿Pierden las vistas los matices locales?  METIS v3 sobre defectos de alta cardinalidad, categorías raras
-y colas pesadas (gen_matices.py), frente a las buenas del banco 2.
+"""Do the views lose local nuances?  METIS on defects of high cardinality, rare categories and heavy tails
+(make_cases_nuances.py), against the clean tables of the bank.
 
-Uso: analiza_matices.py <res_banco2/metis.jsonl> <res_matices/*.jsonl glob> <dir_casos_matices> <dir_cache> <salida.md>
+Usage: analyze_nuances.py <bank_res/metis.jsonl> <nuances_res/*.jsonl glob> <nuances_cases_dir> <cache_dir> <out.md>
 
-Por defecto: z (mediana de 5 muestras, frente a las 5 buenas) del compuesto, la fidelidad, la nota más
-favorable (compuesto, familias y validez), la subcategoría que más cae y la métrica que más cae; y la z
-del aviso fuera de la nota (§24: métrica calibrada K desviaciones bajo otra muestra real, K = 4).
+Per defect: z (median over 5 samples, against the 5 clean tables) of the composite, the fidelity, the most
+favourable score (composite, families and validity), the subcategory that drops most and the metric that
+drops most; and the z of the warning outside the score (a calibrated metric K deviations below another real
+sample, K = 4; see analyze_warning.py).
 """
 
 from __future__ import annotations
@@ -70,10 +71,10 @@ def best(d, cols):
     return out
 
 
-L = [__doc__.split("Uso:")[0].strip(), ""]
+L = [__doc__.split("Usage:")[0].strip(), ""]
 w = L.append
 f1 = lambda z: "—" if z is None or not np.isfinite(z) else (f"**{z:.1f}**" if z >= ZD else f"{z:.1f}")
-w("| dataset | columnas afectadas | defecto | compuesto | fidelidad | más favorable | subcategoría (z) | métrica (z) | aviso z (métrica) |")
+w("| dataset | affected columns | defect | composite | fidelity | most favourable | subcategory (z) | metric (z) | warning z (metric) |")
 w("|---|---|---|---|---|---|---|---|---|")
 for ds in sorted(DF.dataset.unique()):
     d = DF[DF.dataset == ds]
@@ -100,7 +101,7 @@ for ds in sorted(DF.dataset.unique()):
         w(f"| {ds} | {cols} | {n} | {f1(zc.get(n))} | {f1(zf.get(n))} | {f1(zn.get(n))} | "
           f"{f1(zs.get(n, (np.nan,))[0])} ({zs.get(n, (0, '—'))[1]}) | {f1(zm.get(n, (np.nan,))[0])} ({zm.get(n, (0, '—'))[1]}) | "
           f"{'**' + format(wz, '.1f') + '**' if wz >= KW else format(wz, '.1f')} ({wm}) |")
-w("\nColumnas: alta cardinalidad = nominal (niveles); raras = nominal (niveles raros o masa rara); "
-  "cola pesada = numérica (curtosis en exceso).  Negrita: z ≥ 3 (notas y métricas) o z ≥ 4 (aviso).")
+w("\nColumns: high cardinality = nominal (levels); rare = nominal (rare levels or rare mass); "
+  "heavy tail = numeric (excess kurtosis).  Bold: z ≥ 3 (scores and metrics) or z ≥ 4 (warning).")
 OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
-print("escrito", OUT)
+print("written", OUT)

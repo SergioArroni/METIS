@@ -1,17 +1,23 @@
-"""Benchmark de la Sección 7 con METIS v2 actual (discriminador, log-loss, taxonomía §25), sobre las mismas
-sintéticas y particiones del benchmark (~/metis-v2b-runs), sin volver a entrenar generadores.
+"""Generator benchmark (Sections 6.1 and 6.2) evaluated with METIS on the saved synthetic tables and splits,
+without training the generators again.
 
-Uso: evalua_bench_metis.py cal <dataset>                  calibra una vez sobre la tabla real completa
-     evalua_bench_metis.py eval <dataset> <salida.jsonl> [i/n]   evalúa los 12 × 5 casos (o la parte i de n)
+Usage: evaluate_metis.py cal <dataset>                          calibrates once on the full real table
+       evaluate_metis.py eval <dataset> <output.jsonl> [i/n]    evaluates the 12 x 5 cases (or part i of n)
 
-- Configuración: data, evaluation, reproducibility y calibration de la ejecución original
-  (full/<ds>/cart/config.yaml); métricas de metis/configs/config_<ds>.yaml.  Se escribe en ~/bench2/conf.
-- Calibración: como el orquestador (sota_models/comparison/orchestrator.py), una vez sobre la tabla real
-  limpia completa (entrenamiento + holdout + no vista de la semilla 42); la caché se guarda en
-  ~/bench2/cache para poder reagregar sin evaluar.
-- Evaluación: real = entrenamiento de la semilla, holdout = su holdout, sintética = la guardada.  Se
-  añaden TTS, TRTS y TTRS (no entran en la nota del paper; se quitan al reagregar) para medir la
-  coherencia de la utilidad.
+Paths (environment variables):
+  METIS_BENCH_RUNS  output of the generator benchmark (default $METIS_BENCH_WORK/runs), with
+                    full/<ds>/<generator>/config.yaml and splits/manifest.json and splits/<ds>/seed<s>_{train,holdout,unseen}.csv
+  METIS_BENCH_WORK  work directory (default ./bench_work); configurations and calibration cache go to
+                    $METIS_BENCH_WORK/benchmark/{conf,cache}
+
+- Configuration: data, evaluation, reproducibility and calibration of the original run
+  (full/<ds>/cart/config.yaml); metrics from metis/configs/config_<ds>.yaml of the package.
+- Calibration: as in the orchestrator (sota_models/comparison/orchestrator.py), once on the full clean real
+  table (training + holdout + unseen part of seed 42); the cache is kept so that the results can be
+  re-aggregated without evaluating again.
+- Evaluation: real = training part of the seed, holdout = its holdout, synthetic = the saved one.  TTS, TRTS
+  and TTRS are added (they are not part of the score of the paper and are dropped when re-aggregating) to
+  measure the consistency of the utility.
 """
 
 from __future__ import annotations
@@ -71,13 +77,13 @@ if MODE == "cal":
     t0 = time.perf_counter()
     cm.get_or_calibrate(real_data=real, config_path=str(conf_path), n_iterations=n_it, sample_percentage=pct,
                         base_seed=seed0, n_jobs=cal.get("n_jobs", 1), tune_aggregators=cal.get("tune_aggregators", True))
-    print(DS, "calibrado", cm.find_cache_path(key), round(time.perf_counter() - t0), "s", flush=True)
+    print(DS, "calibrated", cm.find_cache_path(key), round(time.perf_counter() - t0), "s", flush=True)
     sys.exit(0)
 
 OUT = Path(sys.argv[3])
 I, N = (int(v) for v in (sys.argv[4] if len(sys.argv) > 4 else "0/1").split("/"))
 bounds = cm.find_cache_path(key)
-assert bounds, "falta la calibración: ejecutar primero el modo cal"
+assert bounds, "calibration missing: run the cal mode first"
 eval_cfg = copy.deepcopy(config)
 eval_cfg["metrics"] = list(metrics) + EXTRA_UTILITY
 eval_cfg["calibration"] = {**cal, "bounds_file": str(bounds)}

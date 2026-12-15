@@ -1,26 +1,28 @@
-"""Banco de defectos para comparar validadores (METIS, SDMetrics, SynthEval, synthcity).
+"""Bank of known defects to compare validators (METIS, SDMetrics, SynthEval, synthcity).
 
-Uso: gen_casos.py <dataset> <dir_salida> [n_buenos]
+Usage: make_cases.py <dataset> <output_dir> [n_clean]
 
-La tabla real (hasta 8000 filas) se parte con semilla 0 en cuartos: A, la «real» que vio el
-generador (1/4); H, holdout (1/4); B, reserva (1/2).  Las buenas son submuestras de B del tamaño de
-A, en bruto, sin reemplazo: filas reales sin duplicar y ninguna de A (con reemplazo, el 36 % de las
-filas salían repetidas y eso bajaba la utilidad de una tabla perfecta, 29 oct).  La calibración de
-METIS usa A + H + |A| filas de B, cuyos tercios tienen el tamaño de A.  A cada buena se le aplica
-cada defecto, y cada defecto tiene la familia que debería bajar:
+The real CSV files are read from METIS_BENCH_DATA (default data/real) and the schemas from the
+configurations of the METIS package.  The real table (up to 8000 rows) is split with seed 0 into
+quarters: A, the "real" table the generator saw (1/4); H, holdout (1/4); B, reserve (1/2).  The clean
+tables are samples of B of the size of A, raw, without replacement: real rows, none duplicated and none
+from A (with replacement, 36 % of the rows came out repeated, which lowered the utility of a perfect
+table).  The calibration of METIS uses A + H + |A| rows of B, whose thirds have the size of A.  Each
+defect is applied to each clean table, and each defect has the dimension it should lower:
 
-  fidelidad   desplazar_numericas (+0,5 sd), escala_numericas (dispersión ×1,5), colas_cortadas
-              (numéricas recortadas a sus percentiles 10–90), categorias_aplanadas (cada categórica
-              uniforme sobre sus niveles), relaciones_rotas (cada columna barajada por separado:
-              marginales intactas, ninguna dependencia), mitad_rota (la mitad de las columnas
-              barajadas), ruido_uniforme (cada columna uniforme en su rango o sus niveles)
-  utilidad    objetivo_barajado (solo el objetivo barajado: su marginal intacta, su relación con el
-              resto perdida), etiquetas_ruidosas (30 % del objetivo sustituido al azar)
-  privacidad  copias_10, copias_25 (esa fracción de filas sustituida por copias exactas de A),
-              copias_100 (A entera, reordenada), casi_copias_25 (copias con
-              numéricas + 5 % de su sd y cada categórica cambiada con probabilidad 0,1)
+  fidelity    desplazar_numericas (+0.5 sd), escala_numericas (spread x1.5), colas_cortadas
+              (numeric columns clipped to their 10th-90th percentiles), categorias_aplanadas (each
+              categorical column uniform over its levels), relaciones_rotas (each column shuffled on
+              its own: marginals intact, no dependence), mitad_rota (half of the columns shuffled),
+              ruido_uniforme (each column uniform over its range or its levels)
+  utility     objetivo_barajado (only the target shuffled: its marginal intact, its relation with the
+              rest lost), etiquetas_ruidosas (30 % of the target replaced at random)
+  privacy     copias_10, copias_25 (that fraction of rows replaced by exact copies of A),
+              copias_100 (all of A, reordered), casi_copias_25 (copies with numeric columns + 5 % of
+              their sd and each categorical column changed with probability 0.1)
 
-Escribe <dir_salida>/<dataset>/{A,H}.pkl, meta.json y k<k>__<defecto>.pkl.
+Writes <output_dir>/<dataset>/{A,H}.pkl, meta.json and k<k>__<defect>.pkl.  The other make_cases_*
+scripts import this module to rebuild the same split.
 """
 
 from __future__ import annotations
@@ -72,18 +74,18 @@ def _strat(df):
 
 
 def muestra_buena(B, n, k):
-    """n filas de B estratificadas por el objetivo, como la parte no vista del benchmark (11 nov)."""
+    """n rows of B stratified by the target, like the unseen part of the generator benchmark."""
     idx, _ = train_test_split(B.index, train_size=n, random_state=k, stratify=_strat(B))
     return B.loc[idx]
 
 
-# Cuartos estratificados por el objetivo con el reparto del benchmark (11 nov): A y H de q filas, B el resto.
+# Quarters stratified by the target, with the split of the generator benchmark: A and H of q rows, B the rest.
 q = len(real) // 4
 A, rest = train_test_split(real, train_size=q, random_state=0, stratify=_strat(real))
 H, B = train_test_split(rest, train_size=q, random_state=0, stratify=_strat(rest))
 A, H, B = (x.reset_index(drop=True) for x in (A, H, B))
-# METIS calibra sobre la tabla entera con partes de |A| filas en tercios (calibration.split), el tamaño de lo
-# que se evalúa: entrenamiento A, holdout H y sintética de |A| filas.
+# METIS calibrates on the whole table with parts of |A| rows in thirds (calibration.split), the size of what
+# is evaluated: training A, holdout H and a synthetic table of |A| rows.
 CALIB = pd.concat([A, H, B], ignore_index=True)
 
 
@@ -194,4 +196,4 @@ if __name__ == "__main__":
         for name, df in {"bueno": good, **defects(good, rng)}.items():
             assert list(df.columns) == list(A.columns), name
             df.to_pickle(OUT / f"k{k}__{name}.pkl")
-    print(DS, len(A), "filas por cuarto,", N_GOOD * len(FAMILY), "casos")
+    print(DS, len(A), "rows per quarter,", N_GOOD * len(FAMILY), "cases")

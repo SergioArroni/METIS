@@ -1,24 +1,24 @@
-"""Defectos que solo rompen lo que declara el tipo de una columna (estudio de los tipos, 17 nov).
+"""Defects that only break what the type of a column declares (study of the types).
 
-Uso: gen_tipos.py <dataset> <dir_casos2> <dir_salida> [cod]
+Usage: make_type_cases.py <dataset> <bank_cases_dir> <output_dir> [cod]
 
-Reconstruye la partición de gen_casos.py y escribe en <dir_salida>/<dataset>[_cod] las cinco buenas y, sobre cada una:
+Rebuilds the split of make_cases.py and writes to <output_dir>/<dataset>[_cod] the five clean tables and, on each:
 
-  ord_d<d>      el mismo 20 % de filas de cada ordinal pasa a un nivel a distancia d (las mismas filas y el mismo
-                sentido en todas las distancias, salvo que el sentido se salga del rango)
-  disc_pares    cada discreta se redondea hacia abajo a un múltiplo par de su paso (sigue en la retícula)
-  disc_suave    cada discreta recibe -1, 0 o +1 pasos al azar, recortada a su rango (sigue en la retícula)
+  ord_d<d>      the same 20% of the rows of each ordinal moves to a level at distance d (the same rows and the same
+                direction at every distance, unless the direction leaves the range)
+  disc_pares    each discrete column is rounded down to an even multiple of its step (it stays on the grid)
+  disc_suave    each discrete column gets -1, 0 or +1 steps at random, clipped to its range (it stays on the grid)
 
-Con «cod», las nominales de texto con entre 3 y 50 niveles se recodifican con enteros en orden alfabético, como hace
-un codificador de etiquetas, y los defectos son
+With "cod", the text nominal columns with between 3 and 50 levels are recoded as integers in alphabetical order, as a
+label encoder does, and the defects are
 
-  nom_vecino_20  20 % de las filas de cada nominal codificada pasa al código vecino
-  nom_lejano_20  el mismo 20 % pasa al código más lejano a distancia >= K/2
+  nom_vecino_20  20% of the rows of each recoded nominal column move to the neighbouring code
+  nom_lejano_20  the same 20% move to the farthest code, at distance >= K/2
 
-Criterio fijado antes de ejecutar: los tipos influyen si la caída de la fidelidad con el esquema completo es al
-menos el doble que con otro esquema, con el mismo signo en las cinco muestras, en dos o más pares defecto-tabla,
-sin que aumente el ruido de las buenas; o, en la tabla recodificada, si el esquema de formato da caídas distintas
-para vecino y lejano (razón >= 2 en las cinco muestras) y el completo no.
+Criterion fixed before running: the types matter if the drop of fidelity with the full schema is at least twice
+the drop with another schema, with the same sign in the five samples, in two or more defect-table pairs, without
+a higher noise of the clean tables; or, in the recoded table, if the format schema gives different drops for the
+neighbouring and the farthest code (ratio >= 2 in the five samples) and the full schema does not.
 """
 from __future__ import annotations
 
@@ -140,10 +140,10 @@ for k in range(5):
             ch = {c: round(float((df[c].astype(str) != good[c].astype(str)).mean()), 3) for c in df.columns}
             ch = {c: v for c, v in ch.items() if v > 0}
             if k == 0:
-                print(NAME, name, "columnas cambiadas", ch, flush=True)
+                print(NAME, name, "changed columns", ch, flush=True)
         df.to_pickle(OUT / f"k{k}__{name}.pkl")
         family[name] = None if name == "bueno" else "fidelity"
 meta.update({"dataset": NAME, "config_base": "rrhh" if DS == "adult" else DS, "family": family, "n_good": 5,
              "codificadas": NOMC, "distancias": DIST})
 json.dump(meta, open(OUT / "meta.json", "w"), indent=1, default=str)
-print(NAME, "ordinales", ORD, "K máx", K, "distancias", DIST, "discretas", len(DIS), "codificadas", NOMC, len(family), "casos por muestra")
+print(NAME, "ordinals", ORD, "max K", K, "distances", DIST, "discrete", len(DIS), "recoded", NOMC, len(family), "cases per sample")

@@ -1,14 +1,14 @@
-"""¿Cómo agregar la privacidad?  Fugas inyectadas con el valor de cada métrica guardado.
+"""How to aggregate privacy?  Injected leaks, with the value of each metric stored.
 
-Uso: estudio_privacidad.py <dataset> <salida.jsonl> [n_buenos]
+Usage: privacy_study.py <dataset> <output.jsonl> [n_good] [k_from]
 
-Montaje de los estudios de tipos: A (la «real» que vio el generador), H (holdout) y B (reserva),
-tercios de hasta 2000 filas.  Las buenas son remuestreos de B del tamaño de A (ninguna fila de A).
-Defectos de privacidad sobre cada buena: una fracción de sus filas sustituida por copias exactas
-de filas de A (1, 5, 10, 25, 100 %) o por casi copias (10, 25 %: numéricas + ruido de 5 % de su
-desviación típica, discretas redondeadas, y cada categórica cambiada con probabilidad 0,1).
-Control sin fuga: las columnas de la buena barajadas por separado (más privada, no menos).
-Se evalúa la familia de privacidad completa con H como holdout; se guarda cada métrica.
+Same setup as ordinal_study.py: A (the "real" table the generator saw), H (holdout) and B (reserve),
+thirds of up to 2,000 rows.  The clean tables are resamples of B of the size of A (no row of A).
+Privacy defects on each clean table: a fraction of its rows replaced by exact copies of rows of A
+(1, 5, 10, 25, 100%) or by near copies (10, 25%: numeric columns + noise of 5% of their standard
+deviation, discrete ones rounded, and each categorical one changed with probability 0.1).
+Control without leak: the columns of the clean table shuffled independently (more private, not less).
+The whole privacy family is evaluated with H as holdout; each metric is stored.
 """
 
 from __future__ import annotations
@@ -107,7 +107,7 @@ if OUT.exists():
         done.add((r["muestra"], r["defecto"]))
 
 ev = Evaluator()
-# El objetivo es el atributo sensible por defecto (inference_attack, l_diversity, t_closeness).
+# The target is the default sensitive attribute (inference_attack, l_diversity, t_closeness).
 TARGET = {"rrhh": "Attrition", "cardio": "cardio", "telco": "Churn", "adult": "Target"}[DS]
 conf = {"data": {"schema": schema, "target": TARGET, "task_type": "classification",
                  "constraints": {"from_schema": False}},
@@ -125,4 +125,4 @@ for k in range(K_FROM, N_GOOD):
                "metricas": {r.id: (r.value if r.value == r.value else None) for r in s.results}}
         with OUT.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec) + "\n")
-    print(DS, "muestra", k, "hecha", flush=True)
+    print(DS, "sample", k, "done", flush=True)

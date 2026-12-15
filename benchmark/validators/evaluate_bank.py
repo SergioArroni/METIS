@@ -1,16 +1,16 @@
-"""Evalúa el banco de defectos con un validador.
+"""Evaluates the bank of known defects with one validator.
 
-Uso: evalua.py <metis|sdmetrics|syntheval|synthcity> <dir_casos>/<dataset> <salida.jsonl> [k_desde k_hasta]
+Usage: evaluate_bank.py <metis|sdmetrics|syntheval|synthcity> <cases_dir>/<dataset> <out.jsonl> [k_from k_to]
 
-Cada validador puntúa cada caso con las puntuaciones que él mismo publica, sin reescalarlas:
+Each validator scores each case with the scores it publishes itself, without rescaling them:
 
-  metis      fidelity, utility, privacy y composite (holdout H, objetivo de la tabla)
-  sdmetrics  quality (QualityReport: Column Shapes + Column Pair Trends, la nota de SDV) y
-             dcr_overfitting (DCROverfittingProtection, con H como validación)
-  syntheval  preset full_eval: media de n_val por dimensión (utility, privacy) y de todas
-  synthcity  ver la rama correspondiente
+  metis      fidelity, utility, privacy and composite (holdout H, target of the table)
+  sdmetrics  quality (QualityReport: Column Shapes + Column Pair Trends, the SDV score) and
+             dcr_overfitting (DCROverfittingProtection, with H as validation data)
+  syntheval  full_eval preset: mean of n_val per dimension (utility, privacy) and over all metrics
+  synthcity  see the corresponding branch
 
-Reanudable: cada caso se añade a la salida en cuanto termina.
+Resumable: each case is appended to the output as soon as it finishes.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ meta = json.load(open(CASES / "meta.json"))
 K_FROM = int(sys.argv[4]) if len(sys.argv) > 4 else 0
 K_TO = int(sys.argv[5]) if len(sys.argv) > 5 else meta["n_good"]
 target, cat_cols = meta["target"], meta["cat_cols"]
-# Los identificadores no describen la población: METIS los excluye y los demás no deben verlos.
+# Identifiers do not describe the population: METIS excludes them and the other validators must not see them.
 IDS = [c for c, s in meta["schema"].items() if (s if isinstance(s, str) else s.get("type")) == "id"]
 schema = {c: s for c, s in meta["schema"].items() if c not in IDS}
 
@@ -46,7 +46,7 @@ A, H = load("A"), load("H")
 
 
 def clean(df):
-    """Tipos explícitos para los validadores que los infieren: numéricas a float, categóricas a str."""
+    """Explicit types for the validators that infer them: numerical columns to float, categorical ones to str."""
     out = df.copy()
     for c in out.columns:
         if c in cat_cols:
@@ -109,9 +109,9 @@ elif VAL == "syntheval":
         return out
 
 elif VAL == "synthcity":
-    # synthcity no publica una nota agregada: cada métrica sale con su dirección (maximize/minimize).
-    # Se guarda cada métrica y, como con SynthEval, la media por categoría y en conjunto de las que
-    # están en [0, 1], orientadas para que más sea mejor (1 - v si la dirección es minimize).
+    # synthcity publishes no aggregate score: each metric comes with its direction (maximize/minimize).
+    # Each metric is stored and, as with SynthEval, the mean per category and overall of those in
+    # [0, 1], oriented so that higher is better (1 - v if the direction is minimize).
     import os
 
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
@@ -129,7 +129,7 @@ elif VAL == "synthcity":
     }
 
     def _num(df):
-        # categóricas como texto: synthcity las codifica por su cuenta; huecos numéricos a la mediana
+        # categorical columns as text: synthcity encodes them itself; numerical missing values to the median
         out = clean(df)
         return out.fillna(out.median(numeric_only=True))
 
@@ -157,7 +157,7 @@ elif VAL == "synthcity":
         return out
 
 else:
-    raise SystemExit(f"validador desconocido: {VAL}")
+    raise SystemExit(f"unknown validator: {VAL}")
 
 done = set()
 if OUT.exists():
@@ -181,4 +181,4 @@ for k in range(K_FROM, K_TO):
                     "segundos": round(time.perf_counter() - t0, 1)})
         with OUT.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(rec, default=float) + "\n")
-    print(VAL, meta["dataset"], "muestra", k, "hecha", flush=True)
+    print(VAL, meta["dataset"], "sample", k, "done", flush=True)

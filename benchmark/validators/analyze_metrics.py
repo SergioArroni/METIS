@@ -1,29 +1,31 @@
-"""¿Es útil cada métrica de METIS y tiene sentido agregarla con las de su grupo?  METIS v3, banco 2
-más los defectos del estudio (140 defectos, 20 tablas buenas, 4 datasets).
+"""Is each metric of METIS useful, and does it make sense to aggregate it with those of its group?  The bank
+plus the defects of the study of alternative metrics (140 defects, 20 clean tables, 4 datasets).
 
-Grupo L1 de una métrica: su subcategoría, o su categoría si la categoría no tiene subcategorías
-(global, detection, mechanism_based, probabilistic).  Es el primer nivel en que METIS promedia.
+Usage: analyze_metrics.py <res_dir> <res_estudio_dir> <out.md>
 
-Por métrica (regla fijada antes de ver los resultados, 3 nov):
-  detecta      defectos con z ≥ 3 (frente a las 5 buenas del dataset, mediana de las 5 muestras)
-  única        defectos que solo ella detecta entre todas las métricas de METIS
-  única grupo  defectos que detecta y ningún otro miembro de su grupo
-  FP           tablas buenas marcadas (z ≥ 3 frente a las otras cuatro)
-  ρ grupo      mediana de su ρ de Spearman con los demás miembros del grupo (mediana entre datasets,
-               sobre todas las tablas del dataset)
-  mejor fuera  el grupo ajeno con mayor ρ medio con ella, y ese ρ
-  max ρ        la métrica más parecida (cualquier grupo) y su ρ
-Veredicto:
-  sin señal    no detecta nada (puede seguir sirviendo de control, pero no aporta al banco)
-  ruidosa      marca alguna tabla buena
-  redundante   ρ ≥ 0,9 con otra métrica y ninguna detección única
-  mal ubicada  el mejor grupo ajeno supera su ρ de grupo en más de 0,1
-  útil         el resto
-Por grupo:
-  ρ interno    mediana de los ρ entre pares del grupo; ρ externo, de sus miembros con el resto
-  vistos       defectos que detecta algún miembro; nota, cuántos de ellos detecta la nota del grupo
-               (la dilución en el primer nivel)
-  coherente    ρ interno ≥ 0,5 y mayor que el externo
+L1 group of a metric: its subcategory, or its category if the category has no subcategories
+(global, detection, mechanism_based, probabilistic).  It is the first level at which METIS averages.
+
+Per metric (rule fixed before looking at the results):
+  detects      defects with z ≥ 3 (against the 5 clean tables of the dataset, median over the 5 samples)
+  unique       defects that only this metric detects among all the metrics of METIS
+  unique group defects that it detects and no other member of its group does
+  FP           flagged clean tables (z ≥ 3 against the other four)
+  ρ group      median of its Spearman ρ with the other members of the group (median over datasets,
+               over all the tables of the dataset)
+  best outside the other group with the highest mean ρ with it, and that ρ
+  max ρ        the most similar metric (any group) and its ρ
+Verdict:
+  no signal    detects nothing (it may still serve as a control, but adds nothing to the bank)
+  noisy        flags some clean table
+  redundant    ρ ≥ 0.9 with another metric and no unique detection
+  misplaced    the best other group exceeds its group ρ by more than 0.1
+  useful       the rest
+Per group:
+  internal ρ   median of the ρ between pairs of the group; external ρ, of its members with the rest
+  seen         defects that some member detects; score, how many of them the score of the group detects
+               (the dilution at the first level)
+  coherent     internal ρ ≥ 0.5 and higher than the external one
 """
 
 from __future__ import annotations
@@ -108,7 +110,7 @@ def goods_fp(col):
 DET = {m: detected(f"m:{m}") for m in METRICS}
 FP = {m: goods_fp(f"m:{m}") for m in METRICS}
 
-# ρ de Spearman por dataset, mediana entre datasets (al menos 2 con datos).
+# Spearman ρ per dataset, median over datasets (at least 2 with data).
 _rho = {}
 for ds in DATASETS:
     d = DF[DF.dataset == ds]
@@ -134,8 +136,8 @@ L = [__doc__.strip(), ""]
 w = L.append
 f2 = lambda x: "—" if x is None or not np.isfinite(x) else f"{x:.2f}"
 VERD = {}
-w("## Por métrica\n")
-w("| grupo | métrica | detecta | única | única grupo | FP | ρ grupo | mejor fuera (ρ) | max ρ (métrica) | veredicto |")
+w("## Per metric\n")
+w("| group | metric | detects | unique | unique group | FP | ρ group | best outside (ρ) | max ρ (metric) | verdict |")
 w("|---|---|---|---|---|---|---|---|---|---|")
 for g in sorted(GROUPS):
     for m in sorted(GROUPS[g]):
@@ -151,22 +153,22 @@ for g in sorted(GROUPS):
         mo = max(cand, key=lambda o: abs(cand[o])) if cand else None
         fp, ng = FP[m]
         if not DET[m]:
-            v = "sin señal"
+            v = "no signal"
         elif fp:
-            v = "ruidosa"
+            v = "noisy"
         elif mo and abs(cand[mo]) >= 0.9 and not uniq:
-            v = "redundante"
+            v = "redundant"
         elif sib and bo and np.isfinite(rg) and outs[bo] > rg + 0.1:
-            v = "mal ubicada"
+            v = "misplaced"
         else:
-            v = "útil"
+            v = "useful"
         VERD[m] = v
         w(f"| {g} | {m.split('.', 1)[1]} | {len(DET[m])} | {len(uniq)} | {len(uniq_g) if sib else '—'} | {fp}/{ng} | "
           f"{f2(rg) if sib else '—'} | {(bo + ' (' + f2(outs[bo]) + ')') if bo else '—'} | "
           f"{(mo.split('.', 1)[1] + ' (' + f2(cand[mo]) + ')') if mo else '—'} | {v} |")
 
-w("\n## Por grupo (primer nivel de agregación)\n")
-w("| grupo | métricas | ρ interno | ρ externo | vistos por algún miembro | vistos por la nota del grupo | coherente |")
+w("\n## Per group (first level of aggregation)\n")
+w("| group | metrics | internal ρ | external ρ | seen by some member | seen by the score of the group | coherent |")
 w("|---|---|---|---|---|---|---|")
 for g in sorted(GROUPS):
     ms = GROUPS[g]
@@ -177,11 +179,11 @@ for g in sorted(GROUPS):
     seen = set().union(*(DET[m] for m in ms))
     hcol = f"h:{g}"
     note = detected(hcol) if hcol in DF else set()
-    coh = "—" if len(ms) < 2 else ("sí" if np.isfinite(ri) and ri >= 0.5 and ri > ro else "no")
+    coh = "—" if len(ms) < 2 else ("yes" if np.isfinite(ri) and ri >= 0.5 and ri > ro else "no")
     w(f"| {g} | {len(ms)} | {f2(ri)} | {f2(ro)} | {len(seen)} | "
       f"{len(note & seen) if hcol in DF else '—'} | {coh} |")
 
-w("\n## ρ entre los miembros de cada grupo\n")
+w("\n## ρ between the members of each group\n")
 for g in sorted(GROUPS):
     ms = sorted(GROUPS[g])
     if len(ms) < 2:
@@ -193,11 +195,11 @@ for g in sorted(GROUPS):
     for a, sa in zip(ms, short):
         w(f"| {sa} | " + " | ".join("1" if a == b else f2(rho(a, b)) for b in ms) + " |")
 
-w("\n## Resumen de veredictos\n")
-for v in ("útil", "redundante", "mal ubicada", "ruidosa", "sin señal"):
+w("\n## Summary of verdicts\n")
+for v in ("useful", "redundant", "misplaced", "noisy", "no signal"):
     ms = [m for m in METRICS if VERD[m] == v]
     w(f"- **{v}** ({len(ms)}): " + (", ".join(ms) or "—"))
-w(f"\nMétricas sin valores en el banco (no configuradas o no aplicables): "
-  + (", ".join(sorted(set(c[2:] for c in DF.columns if c.startswith('m:')) - set(METRICS))) or "ninguna"))
+w(f"\nMetrics without values in the bank (not configured or not applicable): "
+  + (", ".join(sorted(set(c[2:] for c in DF.columns if c.startswith('m:')) - set(METRICS))) or "none"))
 OUT.write_text("\n".join(L) + "\n", encoding="utf-8")
-print("escrito", OUT)
+print("written", OUT)

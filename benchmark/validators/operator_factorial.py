@@ -1,17 +1,17 @@
-"""Prueba completa de operadores de agregación: mediana, media y ssd con λ = 0,5, 1, 2, 3, 4 y 5 en cada nivel.
+"""Full test of the aggregation operators: median, mean and ssd with λ = 0.5, 1, 2, 3, 4 and 5 at each level.
 
-Uso: factorial_lambda.py <dir_v3> <dir_cache_bancos> <dir_res_bench2> <dir_cache_bench2> <salida_dir> [n_procesos]
+Usage: operator_factorial.py <metis_work_dir> <bank_cache_dir> <benchmark_res_dir> <benchmark_cache_dir> <out_dir> [n_processes]
 
-8^4 = 4096 combinaciones (L1, L2, L3, L4), la misma en las tres dimensiones, reagregando sin volver a evaluar
-desde los valores por métrica guardados y las mismas calibraciones:
-  banco      128 defectos del banco de validadores + los del estudio de métricas (res_tax3, res_estudio_tax3),
-             detección z >= 3 frente a las 5 buenas (mediana de 5 muestras), con el compuesto y con la nota de la
-             dimensión del defecto; buenas marcadas; ruido de las buenas
-  pu         banco de privacidad y utilidad (pu/res): privacidad y utilidad con la nota de su dimensión
-  bench      benchmark (240 tablas): ρ de Spearman del orden de generadores por compuesto mediano con el de METIS,
-             si coinciden los dos primeros, real_data y uniform_noise, y fracción de tablas cuyo compuesto es
-             su peor dimensión
-  colapso    una tabla con 1 en dos dimensiones y 0 en la otra frente a otra con 0,5 en las tres
+<metis_work_dir> is $METIS_BENCH_WORK/metis.  8^4 = 4096 combinations (L1, L2, L3, L4), the same in the three
+dimensions, re-aggregated without evaluating again, from the stored values of each metric and the same calibrations:
+  bank       128 defects of the bank of known defects + those of the study of metrics (res_tax3, res_estudio_tax3),
+             detection z >= 3 against the 5 clean tables (median over 5 samples), with the composite and with the
+             score of the dimension of the defect; flagged clean tables; noise of the clean tables
+  pu         privacy and utility bank (pu/res): privacy and utility with the score of their dimension
+  bench      generator benchmark (240 tables): Spearman ρ between the order of the generators by median composite
+             and the order with METIS, whether the first two coincide, real_data and uniform_noise, and the fraction
+             of tables whose composite is their worst dimension
+  collapse   a table with 1 in two dimensions and 0 in the other against another with 0.5 in all three
 """
 from __future__ import annotations
 
@@ -78,7 +78,7 @@ B_BENCH = {ds: bounds(BCACHE, "bench2", ds) for ds in {r["dataset"] for r in BEN
 
 
 class Agg(Aggregator):
-    """ssd@λ: ssd con su propio λ en ese nivel."""
+    """ssd@λ: ssd with its own λ at that level."""
 
     def _build_aggregator(self, name):
         if name.startswith("ssd@"):
@@ -192,19 +192,19 @@ if __name__ == "__main__":
             "rho_min", "top2_igual", "real_data", "uniform_noise", "peor_dim", "colapso_ok", "_ctrl_bank"]
     df = pd.DataFrame(results)[cols].sort_values(["banco_general", "banco_fidelity_dim"], ascending=False)
     df.to_csv(OUT / "factorial.csv", index=False)
-    L = [__doc__.split("Uso:")[0].strip(), "",
-         f"Control: con {'/'.join(DEFAULT)} la reagregación reproduce el compuesto guardado del banco con un error "
-         f"máximo de {base['_ctrl_bank']:.2e}.", "",
-         "| L1/L2/L3/L4 | banco general | fidelidad (su nota) | privacidad | utilidad | buenas marcadas | ruido buenas | "
-         "pu privacidad | pu utilidad | pu buenas | ρ mín. bench | top-2 igual | real_data mín. | ruido máx. | "
-         "compuesto = peor dim. | colapso evitado |",
+    L = [__doc__.split("Usage:")[0].strip(), "",
+         f"Check: with {'/'.join(DEFAULT)} the re-aggregation reproduces the stored composite of the bank with a "
+         f"maximum error of {base['_ctrl_bank']:.2e}.", "",
+         "| L1/L2/L3/L4 | bank overall | fidelity (its score) | privacy | utility | flagged clean | clean noise | "
+         "pu privacy | pu utility | pu clean | min. ρ bench | same top 2 | min. real_data | max. noise | "
+         "composite = worst dim. | collapse avoided |",
          "|" + "---|" * 16]
     for _, r in df.iterrows():
         L.append(f"| {r.combo}{' **(METIS)**' if r.combo == '/'.join(DEFAULT) else ''} | {r.banco_general}/{r.banco_n} | "
                  f"{r.banco_fidelity_dim}/{r.banco_fidelity_n} | {r.banco_privacy_dim}/{r.banco_privacy_n} | "
                  f"{r.banco_utility_dim}/{r.banco_utility_n} | {r.banco_fp}/{r.banco_n_buenas} | {r.banco_ruido:.4f} | "
                  f"{r.pu_privacy_dim}/{r.pu_privacy_n} | {r.pu_utility_dim}/{r.pu_utility_n} | {r.pu_fp}/{r.pu_n_buenas} | "
-                 f"{r.rho_min:.3f} | {'sí' if r.top2_igual else 'no'} | {r.real_data:.3f} | {r.uniform_noise:.3f} | "
-                 f"{r.peor_dim:.0%} | {'sí' if r.colapso_ok else 'no'} |")
+                 f"{r.rho_min:.3f} | {'yes' if r.top2_igual else 'no'} | {r.real_data:.3f} | {r.uniform_noise:.3f} | "
+                 f"{r.peor_dim:.0%} | {'yes' if r.colapso_ok else 'no'} |")
     (OUT / "factorial.md").write_text("\n".join(L) + "\n", encoding="utf-8")
-    print("escrito", OUT / "factorial.md")
+    print("written", OUT / "factorial.md")

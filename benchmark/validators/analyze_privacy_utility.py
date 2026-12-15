@@ -1,14 +1,14 @@
-"""¿Miden lo mismo las métricas de cada subcategoría de privacidad y de utilidad?  Y ¿qué detecta cada una?
+"""Do the metrics of each subcategory of privacy and utility measure the same thing?  And what does each one detect?
 
-Uso: analiza_pu.py <dir_res_pu> <dir_res_bench2> <dir_cache_banco4> <salida.md>
+Usage: analyze_privacy_utility.py <privacy_utility_res_dir> <benchmark_res_dir> <privacy_utility_cache_dir> <out.md>
 
-Dos fuentes: el banco de privacidad y utilidad (buenas + 11 defectos de privacidad y 8 de utilidad por tabla, con
-TTS, TRTS y TTRS además de TSTR y log-loss) y las 240 sintéticas del benchmark (12 generadores).
-  ρ        de Spearman entre métricas sobre todas las tablas de un dataset, mediana entre datasets
-  grupos   ρ interno (pares del grupo) y externo (sus métricas con las de la misma familia fuera del grupo)
-  detección  defectos detectados (z >= 3 frente a las 5 buenas, mediana de 5 muestras) por cada métrica y
-           por la nota de su familia (reagregada con la taxonomía instalada, solo TSTR y log-loss en utilidad);
-           buenas marcadas (z >= 3 frente a las otras cuatro)
+Two sources: the privacy and utility bank (clean tables + 11 privacy defects and 8 utility defects per table, with
+TTS, TRTS and TTRS besides TSTR and log-loss) and the 240 synthetic tables of the generator benchmark (12 generators).
+  ρ          Spearman ρ between metrics over all the tables of a dataset, median over datasets
+  groups     internal ρ (pairs of the group) and external ρ (its metrics with those of the same family outside the group)
+  detection  defects detected (z >= 3 against the 5 clean tables, median over 5 samples) by each metric and
+             by the score of its family (re-aggregated with the installed taxonomy, only TSTR and log-loss in utility);
+             flagged clean tables (z >= 3 against the other four)
 """
 from __future__ import annotations
 
@@ -78,13 +78,13 @@ def rho_table(df):
     return {k: float(np.median(v)) for k, v in acc.items() if len(v) >= 2}
 
 
-L = [__doc__.split("Uso:")[0].strip(), ""]
+L = [__doc__.split("Usage:")[0].strip(), ""]
 w = L.append
 f2 = lambda v: f"{np.median(v):.2f}" if v else "—"
-for name, df in (("banco de privacidad y utilidad", A), ("benchmark (240 sintéticas)", Bn)):
+for name, df in (("privacy and utility bank", A), ("generator benchmark (240 synthetic tables)", Bn)):
     R = rho_table(df)
-    w(f"\n## Coherencia de los grupos: {name}\n")
-    w("| grupo | métricas | ρ interno | ρ externo (misma familia) |")
+    w(f"\n## Coherence of the groups: {name}\n")
+    w("| group | metrics | internal ρ | external ρ (same family) |")
     w("|---|---|---|---|")
     for g, ms in GROUPS.items():
         fam = g.split(".")[0]
@@ -92,7 +92,7 @@ for name, df in (("banco de privacidad y utilidad", A), ("benchmark (240 sintét
         inner = [R[frozenset(p)] for p in combinations(ms, 2) if frozenset(p) in R]
         outer = [R[frozenset((a, o))] for a in ms for o in others if frozenset((a, o)) in R]
         w(f"| {g} | {', '.join(m.split('.')[1] for m in ms)} | {f2(inner)} | {f2(outer)} |")
-    w("\nρ entre pares:\n")
+    w("\nρ between pairs:\n")
     for fam in ("privacy", "utility"):
         ms = [m for m in METRICS if m.startswith(fam)]
         w("| | " + " | ".join(m.split(".")[1] for m in ms) + " |")
@@ -101,7 +101,7 @@ for name, df in (("banco de privacidad y utilidad", A), ("benchmark (240 sintét
             w(f"| {a.split('.')[1]} | " + " | ".join("1" if a == b else (f"{R[frozenset((a, b))]:.2f}" if frozenset((a, b)) in R else "—") for b in ms) + " |")
         w("")
 
-# detección en el banco de privacidad y utilidad
+# detection in the privacy and utility bank
 BOUNDS = {}
 for ds in sorted(A.dataset.unique()):
     files = [f for f in sorted(CACHE.glob(f"bounds_banco4_{ds}_*.json"), key=lambda p: p.stat().st_mtime) if "_plano_" not in f.name]
@@ -111,15 +111,15 @@ for r in PUR:
     rr = {**r, "metricas": {k: v for k, v in (r.get("metricas") or {}).items() if k not in EXTRA}}
     a = ra.aggregate(rr, BOUNDS[r["dataset"]])
     notes.append({"dataset": r["dataset"], "muestra": r["muestra"], "defecto": r["defecto"],
-                  "nota_privacidad": a["privacy"], "nota_utilidad": a["utility"], "compuesto": a["composite"]})
+                  "privacy_score": a["privacy"], "utility_score": a["utility"], "composite": a["composite"]})
 A = A.merge(pd.DataFrame(notes), on=["dataset", "muestra", "defecto"])
 FAM = {(r["dataset"], r["defecto"]): r.get("familia_defecto") for r in PUR if r["defecto"] != "bueno"}
-cols = METRICS + ["nota_privacidad", "nota_utilidad", "compuesto"]
+cols = METRICS + ["privacy_score", "utility_score", "composite"]
 Z = {c: ra.z_table(A, c) for c in cols}
-w("\n## Detección en el banco de privacidad y utilidad (z ≥ 3)\n")
+w("\n## Detection in the privacy and utility bank (z ≥ 3)\n")
 defs = sorted(set(A.defecto) - {"bueno"})
 fams = {d: next((FAM[k] for k in FAM if k[1] == d), "") for d in defs}
-w("| defecto | familia | " + " | ".join(c.split(".")[-1] for c in cols) + " |")
+w("| defect | family | " + " | ".join(c.split(".")[-1] for c in cols) + " |")
 w("|---|---|" + "---|" * len(cols))
 for d in sorted(defs, key=lambda d: (fams[d], d)):
     cells = []
@@ -128,9 +128,9 @@ for d in sorted(defs, key=lambda d: (fams[d], d)):
         tot = sum((ds, d) in Z[c] for ds in sorted(A.dataset.unique()))
         cells.append(f"{n}/{tot}")
     w(f"| {d} | {fams[d]} | " + " | ".join(cells) + " |")
-w("\nBuenas marcadas (z ≥ 3 frente a las otras cuatro):\n")
+w("\nFlagged clean tables (z ≥ 3 against the other four):\n")
 for c in cols:
     fp, n = ra.goods_fp(A, [c])
     w(f"- {c}: {fp}/{n}")
 open(OUT, "w", encoding="utf-8").write("\n".join(L) + "\n")
-print("escrito", OUT)
+print("written", OUT)

@@ -1,6 +1,7 @@
-"""Filas LaTeX de las tablas del benchmark (Tabla 2, tabla en bruto y tablas por métrica) con la taxonomía instalada.
+"""LaTeX rows of the tables of the generator benchmark (calibrated scores, raw scores and per-metric tables) with the
+installed taxonomy.
 
-Uso: filas_latex.py <bench_tax3/por_semilla.csv> <dir_res_bench2> <salida.json>
+Usage: latex_rows.py <por_semilla.csv of reaggregate_benchmark.py> <benchmark_results_dir> <output.json>
 """
 import glob
 import json
@@ -12,7 +13,7 @@ import pandas as pd
 from metis.domain.taxonomy import expand_metric_ids
 
 CSV, RES, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
-DS = [("telco", "Telco"), ("cardio", "Cardio"), ("rrhh", "RRHH"), ("airbnb", "Airbnb"), ("adult", "Adult")]
+DS = [("telco", "Telco"), ("cardio", "Cardio"), ("rrhh", "HR"), ("airbnb", "Airbnb"), ("adult", "Adult")]
 GEN = ["real_data", "uniform_noise", "bootstrap", "smotenc", "delete_zero", "delete_mean", "bn", "cart",
        "gaussian_copula", "ctgan", "tvae", "dpctgan"]
 tex = lambda s: s.replace("_", r"\_")
@@ -55,4 +56,4 @@ for ds, _ in DS:
             rows.append(f"    \\texttt{{{tex(m)}}} & " + " & ".join(vals) + r" \\")
         out["metricas"][f"{ds}_{fam}"] = rows
 json.dump(out, open(OUT, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
-print("escrito", OUT, {k: len(v) for k, v in out["metricas"].items()})
+print("written", OUT, {k: len(v) for k, v in out["metricas"].items()})

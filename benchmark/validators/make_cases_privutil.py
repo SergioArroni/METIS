@@ -1,23 +1,23 @@
-"""Defectos de privacidad y utilidad más variados que copiar filas, para medir la coherencia de sus métricas.
+"""Privacy and utility defects more varied than copying rows, to measure the consistency of their metrics.
 
-Uso: gen_privutil.py <dir_casos2>/<dataset> <dir_salida>
+Usage: make_cases_privutil.py <cases_dir>/<dataset> <output_dir>
 
-Reutiliza A, H, full y las buenas del banco 2 (enlaces) y copia sus defectos de privacidad y utilidad
-(copias exactas, casi copias, objetivo barajado, etiquetas cambiadas).  Añade sobre cada buena:
+Reuses A, H, full and the clean tables of the bank of known defects (links) and links its privacy and
+utility defects (exact copies, near copies, shuffled target, changed labels).  Adds on each clean table:
 
-  Privacidad
-    raras_copiadas_2     un 2 % de las filas sustituido por las filas de A con la combinación de categóricas
-                         más rara (las más expuestas a reidentificación)
-    casi_copias_002 / 010 / 030   un 10 % de las filas sustituido por filas de A con las numéricas movidas
-                         0,02, 0,10 o 0,30 desviaciones típicas (categóricas intactas)
-    cuasi_copiadas_10    un 10 % de las filas toma de filas de A todas las categóricas y el objetivo; las
-                         numéricas se quedan (copia parcial: cuasi-identificadores y atributo sensible)
-  Utilidad
-    predictora_barajada  la variable más informativa sobre el objetivo en A (información mutua) se baraja
-    tres_predictoras_barajadas   ídem con las tres más informativas
-    objetivo_por_regla   el objetivo se rehace con un umbral sobre la variable más informativa, con la misma
-                         prevalencia: señal fuerte, pero no la de la tabla real
-    minoritaria_reducida el 80 % de las filas de la clase minoritaria pasa a filas de la mayoritaria
+  Privacy
+    raras_copiadas_2     2 % of the rows replaced by the rows of A with the rarest combination of
+                         categorical values (the most exposed to re-identification)
+    casi_copias_002 / 010 / 030   10 % of the rows replaced by rows of A with the numeric columns moved
+                         0.02, 0.10 or 0.30 standard deviations (categorical columns intact)
+    cuasi_copiadas_10    10 % of the rows take all the categorical columns and the target from rows of A;
+                         the numeric columns stay (partial copy: quasi-identifiers and sensitive attribute)
+  Utility
+    predictora_barajada  the most informative variable about the target in A (mutual information) is shuffled
+    tres_predictoras_barajadas   the same with the three most informative ones
+    objetivo_por_regla   the target is rebuilt with a threshold on the most informative variable, with the
+                         same prevalence: a strong signal, but not the one of the real table
+    minoritaria_reducida 80 % of the rows of the minority class become rows of the majority class
 """
 
 from __future__ import annotations
@@ -47,10 +47,10 @@ CAT = [c for c, s in schema.items() if typ(s) in ("nominal", "ordinal") and c !=
 NUM = [c for c, s in schema.items() if typ(s) in ("continuous", "discrete") and c != T and c in A.columns]
 DISC = {c for c, s in schema.items() if typ(s) == "discrete"}
 
-# rareza de cada fila de A: producto de las frecuencias de sus categóricas
+# rarity of each row of A: product of the frequencies of its categorical values
 logf = sum(np.log(A[c].astype(str).map(A[c].astype(str).value_counts(normalize=True))) for c in CAT) if CAT else pd.Series(0, index=A.index)
 RARE_ROWS = A.loc[np.argsort(logf.to_numpy())].reset_index(drop=True)
-# información mutua de cada variable con el objetivo en A
+# mutual information of each variable with the target in A
 X = pd.DataFrame({c: (pd.to_numeric(A[c], errors="coerce").fillna(pd.to_numeric(A[c], errors="coerce").median())
                       if c in NUM else A[c].astype(str).astype("category").cat.codes) for c in NUM + CAT})
 mi = mutual_info_classif(X, A[T].astype(str), discrete_features=[c in CAT for c in X.columns], random_state=0)
@@ -135,4 +135,4 @@ for f in ("A.pkl", "H.pkl", "full.pkl"):
         os.symlink(SRC / f, OUT / f)
 json.dump({**meta, "family": family, "privutil": {"top": TOP, "minoritaria": MINOR}},
           open(OUT / "meta.json", "w"), indent=1, default=str)
-print(DS, "top", TOP, "minoritaria", MINOR, len(family), "casos por muestra")
+print(DS, "top", TOP, "minority", MINOR, len(family), "cases per sample")

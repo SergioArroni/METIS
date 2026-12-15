@@ -1,20 +1,21 @@
-"""Defectos para medir los «matices locales» que la representación por vistas podría perder (§3.2 del paper).
+"""Defects to measure the "local nuances" that a representation by views could lose.
 
-Uso: gen_matices.py <dir_casos2>/<dataset> <dir_salida>
+Usage: make_cases_nuances.py <cases_dir>/<dataset> <output_dir>
 
-Reutiliza A, H, full y las buenas del banco 2 (enlaces) y escribe defectos nuevos sobre cada buena:
+Reuses A, H, full and the clean tables of the bank of known defects (links) and writes new defects on
+each clean table:
 
-  Alta cardinalidad (nominales con >= 8 niveles en A; los 5 más frecuentes son la «cabeza»):
-    card_cola_fusionada   los niveles de la cola pasan todos al más frecuente de la cola
-    card_cola_permutada   los niveles de la cola se reetiquetan con una permutación entre ellos
-  Categorías raras (nominales; rara = frecuencia < umbral en A):
-    raras_1               las raras al 1 % pasan a la moda, en todas las nominales
-    raras_5_una           las raras al 5 % pasan a la moda, solo en la nominal con más masa rara
-    raras_infladas        la frecuencia de cada rara al 5 % se duplica con filas de la moda
-  Colas pesadas (la numérica con mayor curtosis en A, al menos 20 valores distintos):
-    cola_p99_una          valores por encima del p99 recortados al p99
-    cola_p95_una          ídem con el p95
-    cola_estirada_una     valores por encima del p99 alejados al triple de su distancia a la mediana
+  High cardinality (nominal columns with >= 8 levels in A; the 5 most frequent are the "head"):
+    card_cola_fusionada   the levels of the tail all become the most frequent level of the tail
+    card_cola_permutada   the levels of the tail are relabelled with a permutation among them
+  Rare categories (nominal columns; rare = frequency below a threshold in A):
+    raras_1               levels rarer than 1 % become the mode, in every nominal column
+    raras_5_una           levels rarer than 5 % become the mode, only in the nominal column with the most rare mass
+    raras_infladas        the frequency of each level rarer than 5 % is doubled with rows of the mode
+  Heavy tails (the numeric column with the highest kurtosis in A, at least 20 distinct values):
+    cola_p99_una          values above the 99th percentile clipped to it
+    cola_p95_una          the same with the 95th percentile
+    cola_estirada_una     values above the 99th percentile moved to three times their distance to the median
 """
 
 from __future__ import annotations

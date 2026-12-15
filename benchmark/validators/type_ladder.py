@@ -1,4 +1,10 @@
-"""Escalera de la tipología: detecciones del banco por nivel (0 formato, 1 plano, 2 sin ordinales, 3 METIS)."""
+"""Type ladder: detections of the bank per level of the type schema (0 format, 1 flat, 2 no ordinals, 3 METIS).
+
+Usage: type_ladder.py <dir>
+
+<dir> holds the METIS results on the bank with each schema: metis_n0.jsonl, metis_plano_todos.jsonl,
+metis_n2.jsonl and metis.jsonl (for instance the res_tax3 directory written by reaggregate_bank.py).
+"""
 import json
 import sys
 from collections import defaultdict
@@ -20,7 +26,7 @@ def load(f):
 
 
 def stats(by, nota):
-    """{(ds, defecto): caída mediana}, {ds: sd de las buenas}"""
+    """{(ds, defect): median drop}, {ds: sd of the clean tables}"""
     drop, sd = {}, {}
     for ds, d in by.items():
         g = [d[(k, "bueno")].get(nota) for k in range(5)]
@@ -43,7 +49,7 @@ for l in open(W + "metis.jsonl"):
     fam[(r["dataset"], r["defecto"])] = r.get("familia_defecto")
 cases = sorted(S["3"]["composite"][0])
 dss = sorted({c[0] for c in cases})
-print("casos", len(cases))
+print("cases", len(cases))
 
 
 def z(lv, nota, c, sdfix=None):
@@ -64,36 +70,36 @@ def det(lv, sdfix=None, alguna=False):
     return out
 
 
-print("\nsd de las buenas (nota compuesta) por dataset y nivel")
+print("\nsd of the clean tables (composite score) per dataset and level")
 for ds in dss:
     print(f"  {ds:7}", "  ".join(f"n{lv} {S[lv]['composite'][1][ds]:.4f}" for lv in LV))
 sdmin = {ds: min(S[lv]["composite"][1][ds] for lv in LV) for ds in dss}
 sdmax = {ds: max(S[lv]["composite"][1][ds] for lv in LV) for ds in dss}
 sd3 = {ds: S["3"]["composite"][1][ds] for ds in dss}
 D = {}
-print("\nnivel  general  alguna  general(ruido mínimo)  general(ruido máximo)  general(ruido del nivel 3)")
+print("\nlevel  overall  any  overall(min noise)  overall(max noise)  overall(noise of level 3)")
 for lv in LV:
     D[lv] = det(lv)
     print(f"  n{lv}   {len(D[lv]):4}    {len(det(lv, alguna=True)):4}        {len(det(lv, sdmin)):4}"
           f"                 {len(det(lv, sdmax)):4}                 {len(det(lv, sd3)):4}")
-print("\ngeneral por familia de defecto")
+print("\noverall per defect family")
 for f in sorted({v for v in fam.values() if v}):
     cs = [c for c in cases if fam.get(c) == f]
     print(f"  {f:10} {len(cs):3}  " + "  ".join(f"n{lv} {sum(c in D[lv] for c in cs):3}" for lv in LV)
-          + "   | ruido mínimo " + "  ".join(f"n{lv} {sum(c in det(lv, sdmin) for c in cs):3}" for lv in LV))
-print("\ngeneral por dataset")
+          + "   | min noise " + "  ".join(f"n{lv} {sum(c in det(lv, sdmin) for c in cs):3}" for lv in LV))
+print("\noverall per dataset")
 for ds in dss:
     cs = [c for c in cases if c[0] == ds]
     print(f"  {ds:7} {len(cs):3}  " + "  ".join(f"n{lv} {sum(c in D[lv] for c in cs):3}" for lv in LV))
-print("\ncaída mediana de la nota compuesta (media sobre casos) por nivel")
+print("\nmedian drop of the composite score (mean over cases) per level")
 for lv in LV:
     print(f"  n{lv} {np.mean([S[lv]['composite'][0][c] for c in cases]):.4f}")
-print("\ncasos cuyo veredicto cambia entre niveles (z general por nivel)")
+print("\ncases whose verdict changes between levels (overall z per level)")
 for c in cases:
     v = [c in D[lv] for lv in LV]
     if len(set(v)) > 1:
         print(f"  {c[0]:7} {c[1]:30}", "  ".join(f"{z(lv, 'composite', c):7.1f}" for lv in LV))
-print("\ndefectos de ordinales y discretas: z general y caída por nivel")
+print("\ndefects of ordinal and discrete columns: overall z and drop per level")
 for c in cases:
     if any(t in c[1] for t in ("ordinal", "discret", "nivel", "paso", "redonde", "entero")):
         print(f"  {c[0]:7} {c[1]:30}", "  ".join(f"{z(lv, 'composite', c):6.1f}/{S[lv]['composite'][0][c]:.3f}" for lv in LV))

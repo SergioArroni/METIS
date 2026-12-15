@@ -1,24 +1,24 @@
-"""Casos de E1 (heterogeneidad) y E2 (dosis) para el banco de validadores.
+"""Ordinal distance and dose ladders for the bank of known defects.
 
-Uso: gen_casos_e12.py <dataset> <dir_casos>
+Usage: make_cases_dose.py <dataset> <cases_dir>
 
-Reconstruye la partición de gen_casos.py y añade a cada buena (familia que debería bajar):
+Rebuilds the split of make_cases.py and adds to each clean table (dimension it should lower):
 
-E1, distancia ordinal con la misma masa movida (fidelidad):
-  ordinal_cerca_20  20 % de las filas de cada ordinal pasa al nivel vecino
-  ordinal_lejos_20  el mismo 20 % pasa al nivel más lejano a distancia ≥ K/2
-  Una herramienta que trata la ordinal como categoría ve casi lo mismo en los dos; con orden, el
-  segundo es mucho peor.
+Ordinal distance with the same mass moved (fidelity):
+  ordinal_cerca_20  20 % of the rows of each ordinal column move to the neighbouring level
+  ordinal_lejos_20  the same 20 % move to the farthest level, at distance >= K/2
+  A tool that treats the ordinal column as a category sees almost the same in both; with order, the
+  second one is much worse.
 
-E2, dosis (la mínima que cada validador detecta):
-  desplazar_005/010/025     numéricas + 0,05 / 0,10 / 0,25 sd                    (fidelidad)
-  colas_extremas            numéricas recortadas a sus percentiles 1–99            (fidelidad)
-  categorias_raras_perdidas los niveles con < 5 % de frecuencia en A pasan a la moda (fidelidad)
-  ausentes_mcar             los huecos de cada columna redistribuidos al azar con la misma tasa:
-                            marginales intactas, patrón conjunto roto (solo si A tiene huecos
-                            en al menos dos columnas)                              (fidelidad)
-  copias_1/2/5              esa fracción de filas sustituida por copias exactas de A (privacidad)
-  etiquetas_ruidosas_10/50  ese porcentaje del objetivo sustituido al azar          (utilidad)
+Doses (the smallest one that each validator detects):
+  desplazar_005/010/025     numeric columns + 0.05 / 0.10 / 0.25 sd                    (fidelity)
+  colas_extremas            numeric columns clipped to their 1st-99th percentiles       (fidelity)
+  categorias_raras_perdidas levels with < 5 % frequency in A replaced by the mode       (fidelity)
+  ausentes_mcar             the missing values of each column redistributed at random with the same
+                            rate: marginals intact, joint pattern broken (only if A has missing
+                            values in at least two columns)                             (fidelity)
+  copias_1/2/5              that fraction of rows replaced by exact copies of A         (privacy)
+  etiquetas_ruidosas_10/50  that percentage of the target replaced at random            (utility)
 """
 
 from __future__ import annotations
@@ -123,4 +123,4 @@ for k in range(meta["n_good"]):
         df.to_pickle(CASES / f"k{k}__{name}.pkl")
         meta["family"][name] = FAM.get(name.split("_")[0], "fidelity")
 json.dump(meta, open(CASES / "meta.json", "w"), indent=1, default=str)
-print(DS, len(meta["family"]), "casos por buena:", ", ".join(n for n in meta["family"] if n not in ("bueno",)))
+print(DS, len(meta["family"]), "cases per clean table:", ", ".join(n for n in meta["family"] if n not in ("bueno",)))

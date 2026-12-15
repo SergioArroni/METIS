@@ -1,23 +1,25 @@
-"""Defectos para el estudio de métricas nuevas, sobre las buenas del banco 2.
+"""Defects for the study of alternative metrics, on the clean tables of the bank of known defects.
 
-Uso: gen_estudio.py <dataset> <dir_casos2> <dir_estudio>
+Usage: make_cases_alt_metrics.py <dataset> <cases_dir> <alt_cases_dir>
 
-Cada uno pone a prueba una métrica candidata en lo que ninguna actual debería ver bien:
+Each one tests a candidate metric on something that no current metric should see well:
 
-  trios_rotos       se elige en A el trío de categóricas (≤ 8 niveles) con más interacción de
-                    orden 3 (G² del modelo sin término triple, ajustado por IPF, entre filas); en
-                    cada buena, la columna Z del trío (la menos ligada al resto de columnas) se
-                    vuelve a sortear de q(Z | X, Y), el modelo de la buena con sus tres tablas de
-                    pares intactas y sin interacción triple.  Los pares del trío se conservan; los
-                    de Z con columnas de fuera del trío pueden moverse algo (se mide y se guarda).
-  colapso_modos     k-medias (k = 5) sobre A codificada; las filas de la buena del grupo con masa
-                    más cercana al 20 % se sustituyen por filas reales de la reserva B que no están
-                    en la buena ni en ese grupo (sin reemplazo): falta una región, sin duplicados.
-  filas_imposibles  el 10 % de las filas: cada columna toma el valor de otra fila al azar, por
-                    separado.  Cada valor es plausible solo; la combinación, no.  Marginales intactas.
+  trios_rotos       the trio of categorical columns (<= 8 levels) with the strongest third-order
+                    interaction in A is chosen (G² of the model without the triple term, fitted by IPF,
+                    divided by the rows); in each clean table, the column Z of the trio (the one least
+                    tied to the other columns) is drawn again from q(Z | X, Y), the model of the clean
+                    table with its three pairwise tables intact and no triple interaction.  The pairs of
+                    the trio are kept; those of Z with columns outside the trio may move a little (it is
+                    measured and saved).
+  colapso_modos     k-means (k = 5) on the encoded A; the rows of the clean table in the cluster whose
+                    mass is closest to 20 % are replaced by real rows of the reserve B that are neither in
+                    the clean table nor in that cluster (without replacement): a region is missing, with
+                    no duplicates.
+  filas_imposibles  10 % of the rows: each column takes the value of another random row, separately.
+                    Each value is plausible on its own; the combination is not.  Marginals intact.
 
-Escribe <dir_estudio>/<dataset>/: enlaces a A, H, B y full del banco 2, las buenas, los tres
-defectos por buena y meta.json (familias: bueno + los tres).
+Writes <alt_cases_dir>/<dataset>/: links to A, H, B and full of the bank, the clean tables, the three
+defects per clean table and meta.json (families: bueno + the three).
 """
 
 from __future__ import annotations
@@ -51,9 +53,9 @@ for f in ("A.pkl", "H.pkl", "B.pkl", "full.pkl"):
         os.symlink(SRC / f, DST / f)
 
 
-# ------------------------------------------------------------------ trío
+# ------------------------------------------------------------------ trio
 def ipf(n, iters=100):
-    """Modelo sin interacción triple con las tres tablas de pares de *n* (array 3-D)."""
+    """Model without triple interaction with the three pairwise tables of *n* (3-D array)."""
     m = np.ones_like(n, dtype=float)
     for _ in range(iters):
         for ax in (2, 1, 0):
@@ -112,13 +114,13 @@ def trios_rotos(good, rng):
         if q.sum() <= 0:
             continue
         x.iat[i, x.columns.get_loc(Z)] = LEVELS[Z][rng.choice(len(q), p=q / q.sum())]
-    # Los valores vuelven al tipo de la columna original cuando es numérica (cardio: 0/1).
+    # The values go back to the type of the original column when it is numeric (cardio: 0/1).
     if pd.api.types.is_numeric_dtype(good[Z]):
         x[Z] = pd.to_numeric(x[Z])
     return x
 
 
-# ------------------------------------------------------------------ colapso
+# ------------------------------------------------------------------ mode collapse
 def encode(df, ref):
     cols = []
     for c in NUM:
@@ -151,7 +153,7 @@ def colapso(good, k, rng):
     return x, len(hit) / len(good)
 
 
-# ------------------------------------------------------------------ filas imposibles
+# ------------------------------------------------------------------ impossible rows
 def imposibles(good, rng, frac=0.1):
     x = good.copy()
     rows = rng.choice(len(x), int(round(frac * len(x))), replace=False)

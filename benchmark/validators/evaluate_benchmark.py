@@ -1,18 +1,20 @@
-"""Evalúa las sintéticas del benchmark v2 de METIS con SDMetrics o SynthEval.
+"""Evaluates the synthetic tables of the generator benchmark with SDMetrics, SynthEval or synthcity.
 
-Uso: evalua_bench.py <sdmetrics|syntheval> <dataset> <salida.jsonl> [max_sinteticas]
+Usage: evaluate_benchmark.py <sdmetrics|syntheval|synthcity> <dataset> <out.jsonl> [max_synthetic_rows]
 
-Mismas particiones que METIS (~/metis-v2b-runs/partes/<ds>/seed<s>_{train,holdout}.csv) y las
-mismas sintéticas (las rutas de full/<ds>/<gen>/benchmark_results.json).  El entrenamiento y el
-holdout van completos: submuestrearlos ocultaría las filas de origen de las copias.  Si se da
-max_sinteticas, la sintética se submuestrea a ese número de filas (semilla de la ejecución), que
-no quita filas copiadas, solo las diluye por igual.
+Same splits as METIS ($METIS_BENCH_RUNS/splits/<ds>/seed<s>_{train,holdout}.csv, described by
+splits/manifest.json) and the same synthetic tables (the paths in full/<ds>/<gen>/benchmark_results.json).
+The training part and the holdout are used whole: subsampling them would hide the source rows of the
+copies.  If max_synthetic_rows is given, the synthetic table is subsampled to that number of rows (seed
+of the run), which removes no copied rows, it only dilutes them evenly.
 
-Variables de entorno:
-  SHARD=i/n      solo las ejecuciones i, i+n, i+2n... (para repartir un dataset entre núcleos)
-  SUB_REAL=filas entrenamiento y holdout submuestreados a ese tamaño (semilla de la ejecución).
-                 Solo para SynthEval en cardio: con las 42 000 filas completas pasa de 28 GB y el
-                 sistema lo mata.  Es una desviación del protocolo y se marca en cada registro.
+Environment variables:
+  METIS_BENCH_RUNS  output of the generator benchmark (default $METIS_BENCH_WORK/runs, with
+                    METIS_BENCH_WORK defaulting to ./bench_work)
+  SHARD=i/n         only the runs i, i+n, i+2n... (to spread a dataset over several cores)
+  SUB_REAL=rows     training part and holdout subsampled to that size (seed of the run).  Only for
+                    SynthEval on cardio: with the full 42,000 rows it goes over 28 GB and the system
+                    kills it.  It is a deviation from the protocol and it is recorded in every record.
 """
 
 from __future__ import annotations
@@ -104,8 +106,8 @@ elif VAL == "syntheval":
         return out
 
 if VAL == "synthcity":
-    # Mismas métricas y misma agregación que en el banco (evalua.py): media por categoría y en conjunto
-    # de las métricas en [0, 1], orientadas para que más sea mejor.
+    # Same metrics and same aggregation as in the bank (evaluate_bank.py): mean per category and overall
+    # of the metrics in [0, 1], oriented so that higher is better.
     os.environ.setdefault("CUDA_VISIBLE_DEVICES", "")
     from synthcity.metrics import Metrics
     from synthcity.plugins.core.dataloader import GenericDataLoader
