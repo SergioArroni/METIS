@@ -4,9 +4,6 @@ that chooses between continuous and discrete numeric.
 The decision uses TWO axes: first whether the lattice really exists, then how many values fit
 in it. Continuising is not an improvement but a concession to size: it is paid when listing the
 domain is not worth it, so a short domain is enumerated even if its range is huge.
-
-Ported from Hefesto's ``hefesto/core/typing/clasificacion.py`` (static path only; the
-user-declared path is not ported). Decisions are identical.
 """
 
 from __future__ import annotations

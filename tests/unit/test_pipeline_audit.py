@@ -140,7 +140,7 @@ def test_a6_float_booleans_and_codes_are_read_not_dropped():
     real_cat, _ = caster.transform(real)
     synth_cat, _ = caster.transform(synth)
 
-    # Booleans are nominal (Phase −1 types, 2026-10-19): read as their canonical
+    # Booleans are nominal: read as their canonical
     # string, never as NaN (a float boolean used to drop the row).
     assert list(real_cat["b"]) == ["1", "0", "true"]
     assert list(synth_cat["b"]) == ["1", "0", "1"]

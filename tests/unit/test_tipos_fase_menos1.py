@@ -1,8 +1,8 @@
-"""The four variable types of Hefesto's Phase −1 as METIS's schema (2026-10-19).
+"""The four variable types of the METIS schema.
 
 nominal, ordinal, continuous (dates with ``datetime: true``) and discrete (a
 closed set of ``levels`` or a lattice of ``step``), plus ``id``; ``schema:
-auto`` infers them with the Phase −1 rules.
+auto`` infers them with the static type inference.
 """
 
 from __future__ import annotations
@@ -80,7 +80,7 @@ def test_impossible_values_are_a_broken_rule_not_a_second_fidelity_penalty():
     assert not any("__lvl" in str(k) for r in a.results for k in (r.details or {}))
 
 
-def test_schema_auto_infers_the_phase_minus_one_types():
+def test_schema_auto_infers_the_four_types():
     rng = np.random.default_rng(0)
     n = 300
     real = pd.DataFrame(

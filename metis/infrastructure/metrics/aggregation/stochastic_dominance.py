@@ -33,9 +33,9 @@ import numpy as np
 # (categories → family, families → composite).  5 until 2026-10-28; 3 since:
 # on ~18 000 scored pairs it is the only value that both keeps a total failure
 # of one family below a table that is mediocre in all of them (needs λ ≥ 1.4
-# with equal weights, ≥ 3 with Hefesto's 3:1 use-case weights) and never lets
+# with equal weights, ≥ 3 with 3:1 use-case weights) and never lets
 # the composite collapse onto the worst family (from λ = 3.5 it does in some
-# pairs, at λ = 5 in one in ten).  Decision §22 of the method decisions.
+# pairs, at λ = 5 in one in ten).
 DEFAULT_RISK_AVERSION = 3.0
 
 

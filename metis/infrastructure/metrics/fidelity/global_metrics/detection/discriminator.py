@@ -8,8 +8,8 @@ CatBoost classifier is scored by ROC AUC in stratified ``N_FOLDS``-fold
 cross-validation.  Indistinguishable tables give AUC 0.5; the score is
 ``clip(2·(1 − AUC), 0, 1)`` (1 = indistinguishable, 0 = perfectly separable).
 
-What it adds to the other fidelity metrics (study of 2026-10-30 over the
-defect bank of the validator comparison, ``doctorado.tex`` §8): every other
+What it adds to the other fidelity metrics (measured on the
+defect bank of the validator comparison): every other
 metric looks at one column, one pair or a distance between rows; a
 classifier sees any combination of columns, whether the record as a whole
 is plausible.  It detected, with no good table flagged, rows whose columns

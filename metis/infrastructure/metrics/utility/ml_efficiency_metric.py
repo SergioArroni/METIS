@@ -1396,7 +1396,7 @@ class LogLossUtilityMetric(BaseStandaloneStrategyMetric, TSTRMetric):
 
     The AUC only ranks the rows: a model trained on synthetic labels with
     30 % noise ranks the real rows almost as well as TTR, so ``utility.tstr``
-    scored it as useful (study of 2026-10-30, ``doctorado.tex`` §8).  The
+    scored it as useful on the defect bank.  The
     log-loss also scores how sure the model is, and that noise makes it
     unsure.  Same absolute scale, anchors and applicability rule as
     ``utility.tstr``, measured on the log-loss of the same fits (no extra

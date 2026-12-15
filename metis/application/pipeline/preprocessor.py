@@ -118,7 +118,7 @@ class DataPreprocessor:
     ) -> ReferenceContext:
         """Steps 0–4 of :meth:`preprocess` for the real table only."""
         schema_cfg = config["data"].get("schema")
-        if schema_cfg == "auto":  # the Phase −1 rules on the real table
+        if schema_cfg == "auto":  # static type inference on the real table
             from metis.infrastructure.typing import infer_schema
 
             schema_cfg = infer_schema(real).schema

@@ -252,7 +252,6 @@ class SimpleCaster:
           kappa on the ranks.
 
         Within one metric each pair of variables is counted once.
-        Decision and evidence: ``docs/auditoria/2026-10-09-decisiones-de-metodo.md``.
         """
         norm_s = s.astype("object").map(self._normalize_str)
         df_cat[col] = norm_s
@@ -294,7 +293,7 @@ class SimpleCaster:
         s_clean = s.astype(str).str.replace(",", ".", regex=False)
         df_num[col] = pd.to_numeric(s_clean, errors="coerce").astype("float")
 
-    # Type → handler-method-name registry (the four types of Phase −1).
+    # Type → handler-method-name registry (the four column types).
     _TYPE_HANDLERS: dict[str, str] = {
         "nominal": "_cast_nominal",
         "ordinal": "_cast_ordinal",

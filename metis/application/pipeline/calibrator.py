@@ -157,7 +157,7 @@ class CalibrationStep:
 
         Examples:
             'data/real/telco.csv' → 'telco'
-            'data/real/hiperam_clean.csv' → 'hiperam_clean'
+            'data/real/adult.csv' → 'adult'
         """
         if not real_path:
             return None

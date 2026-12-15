@@ -141,7 +141,7 @@ class CorrelationMatrixMetric(GlobalFidelityMetric):
         shrinks with n, so two samples of the same real table score 0.67 with
         100 rows and 0.95 with 4000.  The per-metric calibration absorbs it when
         it is measured at the evaluation's size (its upper anchor is real
-        against real at that size); see docs/auditoria §15.
+        against real at that size).
         """
         diff = real_corr - synth_corr
         spectral_norm = np.linalg.norm(diff, 2)

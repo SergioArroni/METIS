@@ -223,7 +223,7 @@ def test_calibration_failure_is_recorded_not_swallowed() -> None:
 
 # ------------------------------------------- weights on any node of the hierarchy
 
-HEFESTO_LEAVES = [
+USE_CASE_LEAVES = [
     "fidelity.global",
     "fidelity.marginal.tails",
     "fidelity.marginal.scales",
@@ -317,9 +317,9 @@ def test_weight_of_a_metric_by_its_full_path_in_global() -> None:
     assert distances["metric_weights"] == {"fidelity.mmd": 3.0}
 
 
-def test_every_hefesto_leaf_is_a_valid_weight_key() -> None:
-    _, nodes = Aggregator._parse_weights(dict.fromkeys(HEFESTO_LEAVES, 2.0))
-    assert len(nodes) == len(HEFESTO_LEAVES)
+def test_every_use_case_leaf_is_a_valid_weight_key() -> None:
+    _, nodes = Aggregator._parse_weights(dict.fromkeys(USE_CASE_LEAVES, 2.0))
+    assert len(nodes) == len(USE_CASE_LEAVES)
     # ``utility.ml_efficiency`` is the category, not the metric of the same name.
     assert nodes[("utility", "ml_efficiency")] == 2.0
 

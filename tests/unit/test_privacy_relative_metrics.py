@@ -135,8 +135,8 @@ def _with_copies(base: pd.DataFrame, real: pd.DataFrame, fraction: float) -> pd.
 
 def test_ten_percent_of_copies_is_detected_by_the_attacks(tables):
     """30 copies among 300 synthetic rows: the averages move by ≈0.1, the
-    audited attacks fall well below 1 (Fase 3 probe, 2026-10-14: 5-10 % of
-    copies kept DCR and record linkage at 1.00)."""
+    audited attacks fall well below 1 (with 5-10 % of copies the
+    unaudited DCR and record linkage stayed at 1.00)."""
     ctx = {"seed": 0, "target": "y", "holdout": tables["holdout"]}
     leaky = _with_copies(tables["independent"], tables["real"], 0.10)
     for metric_cls in (MembershipInferenceMetric, RecordLinkageMetric):

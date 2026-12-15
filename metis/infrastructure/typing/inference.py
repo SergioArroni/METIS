@@ -1,4 +1,4 @@
-"""Static column-type inference (Hefesto's Phase -1, static mode), producing a METIS schema.
+"""Static column-type inference, producing a METIS schema.
 
 Given a table, it sets aside what is not one of the four modelable tabular variables
 (identifier, constant, timestamp, free text, non-tabular blob) and types the rest as nominal,
@@ -14,8 +14,7 @@ Mapping to METIS types:
 - discrete numeric -> ``discrete`` with ``levels`` (enumerated domain) or ``step`` (lattice), or
   ``log_step`` for a lattice regular in orders of magnitude.
 
-Ported from Hefesto's ``hefesto/core/typing/typing_inference.py``; decisions are identical.
-Values are handled as strings with ``""`` as empty, as Hefesto reads them from CSV.
+Values are handled as strings with ``""`` as empty, as they are read from a CSV file.
 """
 
 from __future__ import annotations

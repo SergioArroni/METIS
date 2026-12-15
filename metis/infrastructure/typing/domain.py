@@ -8,11 +8,9 @@ equal the most frequent gap. It separates a real lattice (a height in cm: gaps o
 that only exists in arithmetic (1, 10, 100, 1000: the gcd of the distances is 9, yet there is no
 value at 19).
 
-Caveat, measured in Hefesto (critique ``2026-09-22-tipificacion-dos-ejes``): regularity **grows
+Caveat: regularity **grows
 with sample size** even when the domain is continuous, because it measures how densely the
 recording grid has been sampled, not whether that grid is the domain.
-
-Ported from Hefesto's Phase -1 (``hefesto/core/typing/dominio.py``); decisions are identical.
 """
 
 from __future__ import annotations
@@ -227,8 +225,7 @@ def log_ratio(domain: Domain) -> float | None:
     """The common ratio of a log lattice: ``exp`` of the median log-gap between contiguous
     values, or ``None`` when the log scale is undefined (non-positive values, < 3 values).
 
-    Not part of Hefesto's measurement (its generator rebuilds the grid with
-    ``geomspace(min, max, n_observed)``); exposed so the schema can carry ``log_step``.
+    Not used to decide the type; exposed so the schema can carry ``log_step``.
     """
     ordered = [Decimal(v) for v in domain.values]
     if len(ordered) < _MIN_VALUES_FOR_REGULARITY or ordered[0] <= 0:

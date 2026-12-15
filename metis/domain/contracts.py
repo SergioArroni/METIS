@@ -16,13 +16,13 @@ if TYPE_CHECKING:
 # type Schema Contracts for Heterogeneous Data
 # =============================================================================
 
-# The closed set of variable types of Hefesto's Phase −1 (rules I-IV: nominal,
+# The closed set of variable types (rules I-IV: nominal,
 # ordinal, continuous numeric, discrete numeric), plus ``id`` for the columns
 # excluded from evaluation (question Q0: identifiers, non-tabular blobs).
 # ``metis.infrastructure.typing.infer_schema`` infers them.
 SUPPORTED_TYPES = {"nominal", "ordinal", "continuous", "discrete", "id"}
 
-# Types of METIS 1.x and the Phase −1 type each one became (2026-10-19).
+# Former type names and the type each one maps to.
 _RENAMED_TYPES = {
     "categorical": "nominal",
     "boolean": "nominal",
@@ -55,8 +55,8 @@ class ColumnTypeSpec:
     def __post_init__(self) -> None:
         if self.type in _RENAMED_TYPES:
             raise ValueError(
-                f"Type '{self.type}' no longer exists: METIS uses the four types of "
-                f"Phase −1 {sorted(SUPPORTED_TYPES - {'id'})} (and 'id'); use "
+                f"Type '{self.type}' no longer exists: METIS uses the four types "
+                f"{sorted(SUPPORTED_TYPES - {'id'})} (and 'id'); use "
                 f"'{_RENAMED_TYPES[self.type]}'"
             )
         if self.type not in SUPPORTED_TYPES:

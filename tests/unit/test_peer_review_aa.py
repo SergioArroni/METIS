@@ -1,4 +1,4 @@
-"""Findings reported from Hefesto's SPIKE-0072/0076 (48,000 scored pairs).
+"""Regressions found by scoring 48,000 table pairs.
 
 * not-applicable metrics were indistinguishable from failed ones;
 * privacy without a holdout gave a silent NaN for MIA;

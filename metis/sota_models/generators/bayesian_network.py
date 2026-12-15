@@ -46,7 +46,7 @@ def _ensure_isolated_cpds(model, data: pd.DataFrame) -> None:
     """Give every node without a CPD its marginal (BDeu-smoothed) distribution.
 
     pgmpy 1.0 ``fit`` creates no CPD for a node without edges, and sampling
-    then fails with "No CPD associated with <node>" (the AWS install); pgmpy
+    then fails with "No CPD associated with <node>"; pgmpy
     1.1 does create it.  The CPD is the one BayesianEstimator would give a
     parentless node: counts plus ``ess / K`` pseudo-counts per state.
     """

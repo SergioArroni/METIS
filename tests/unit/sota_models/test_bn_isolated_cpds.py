@@ -1,5 +1,5 @@
 """pgmpy 1.0 creates no CPD for a node without edges; sampling then failed with
-"No CPD associated with <node>" on the AWS install (pgmpy 1.1 does create it)."""
+"No CPD associated with <node>" (pgmpy 1.1 does create it)."""
 
 import numpy as np
 import pandas as pd
