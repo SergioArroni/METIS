@@ -339,3 +339,43 @@ def test_force_with_several_runs_calibrates_once(tmp_path, monkeypatch):
     assert calls == [True]  # once, forced, for the three runs
     assert summary.artifacts["n_runs"] == 3
 
+
+def test_benchmark_calibration_honours_force_cache_dir_and_split(tmp_path, monkeypatch):
+    from metis.application.pipeline import calibrator as calibrator_mod
+    from metis.calibrate import CalibrationBounds
+
+    sota = pytest.importorskip("metis.sota_models.comparison.orchestrator")
+    inits, calls = [], []
+
+    class _Manager:
+        def __init__(self, *a, **k):
+            inits.append(k)
+
+        def get_or_calibrate(self, real_data, **kwargs):
+            calls.append(kwargs)
+            bounds = CalibrationBounds()
+            bounds.set_bounds("fidelity.ks", 0.1, 0.9)
+            bounds.set_metadata("cache_key", "k")
+            return bounds
+
+        def find_cache_path(self, key):
+            return None
+
+    monkeypatch.setattr(calibrator_mod, "CacheManager", _Manager)
+    _mixed(150, 0).to_csv(tmp_path / "real.csv", index=False)
+    cfg = _base_cfg(tmp_path)
+    cfg["data"]["real"] = str(tmp_path / "real.csv")
+    cfg["calibration"].update(force=True, base_seed=5)
+    cfg["benchmark"] = {
+        "output_dir": str(tmp_path / "out"),
+        "n_runs": 1,
+        "split": [0.5, 0.25, 0.25],
+        "generators": [{"name": "real_data", "params": {}}],
+    }
+    sota.BenchmarkOrchestrator(_write_cfg(tmp_path, cfg)).run_benchmark()
+
+    first = calls[0]
+    assert inits[0]["cache_dir"] == str(tmp_path / "cache")
+    assert first["force_recalibrate"] is True and first["base_seed"] == 5
+    # The benchmark section stays in the calibration's config: its split is the calibration's.
+    assert first["config"]["benchmark"]["split"] == [0.5, 0.25, 0.25]
