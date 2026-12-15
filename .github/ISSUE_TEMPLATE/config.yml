@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://sergioarroni.github.io/METIS/docs/
+    about: Guides, concepts and the reference of every metric and config option.

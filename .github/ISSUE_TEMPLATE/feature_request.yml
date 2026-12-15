@@ -1,0 +1,18 @@
+name: Feature request
+description: Propose a new metric, option or improvement
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What you are trying to evaluate and why METIS does not cover it today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What METIS should do. For a new metric, include its definition and a reference.
+    validations:
+      required: true
