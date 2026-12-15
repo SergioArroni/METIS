@@ -9,7 +9,7 @@ After calibration, METIS combines the metric values level by level along the [ta
 | L3 | categories → dimension | `ssd` |
 | L4 | dimensions → composite | `ssd` |
 
-The operators are **fixed** in METIS 2.0 (`metis/application/aggregator.py`):
+The operators are **fixed** in METIS (`metis/application/aggregator.py`):
 
 - **Mean at L1 and L2.** A subcategory holds metrics that measure the same thing. A median of a few of them would ignore a defect that only some of them see.
 - **SSD at L3 and L4.** Dimensions and categories measure different things. A failure in one of them must not be averaged away.
@@ -78,5 +78,3 @@ aggregation:
 | `composite_score_calibrated` | `false` if the calibration of some metric raised an error |
 | `composite_weights` | Dimension weights, when given |
 
-!!! note "Legacy aggregator files"
-    `calibration.aggregators_file` still loads an aggregator file tuned by METIS 1.x, which overrides the operators above. METIS 2.0 no longer produces these files, and `calibration.tune_aggregators` is ignored.

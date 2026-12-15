@@ -1,6 +1,6 @@
 # Domain rules
 
-Some defects are not distributional. A diastolic pressure above the systolic one, 2.5 children, or a pregnancy count for someone who cannot be pregnant are all examples. METIS 2.0 checks such **domain rules** on every synthetic row and reports them on their own axis. This axis is **transversal**: it never enters the fidelity, utility or privacy scores, and the evaluation always goes on.
+Some defects are not distributional. A diastolic pressure above the systolic one, 2.5 children, or a pregnancy count for someone who cannot be pregnant are all examples. METIS checks such **domain rules** on every synthetic row and reports them on their own axis. This axis is **transversal**: it never enters the fidelity, utility or privacy scores, and the evaluation always goes on.
 
 The code is in `metis/infrastructure/constraints/` (`validation.py`, `rules.py`).
 

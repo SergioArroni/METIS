@@ -1,6 +1,6 @@
 # Installation
 
-METIS 2.0 is published on PyPI as **`metis-val`**. The import name and the command are both `metis`.
+METIS is published on PyPI as **`metis-val`**. The import name and the command are both `metis`.
 
 ## Requirements
 

@@ -1,6 +1,6 @@
 # Métricas
 
-Todas las métricas de METIS 2.0, agrupadas como en la [taxonomía](../concepts/taxonomy.md). Son 47: 32 de fidelidad, 6 de utilidad y 9 de privacidad. Todos los valores están armonizados a [0, 1], con 1 como mejor valor (consulta [Armonización](../concepts/harmonization.md)). Los argumentos del constructor van en `evaluation.metric_params`.
+Todas las métricas de METIS, agrupadas como en la [taxonomía](../concepts/taxonomy.md). Son 47: 32 de fidelidad, 6 de utilidad y 9 de privacidad. Todos los valores están armonizados a [0, 1], con 1 como mejor valor (consulta [Armonización](../concepts/harmonization.md)). Los argumentos del constructor van en `evaluation.metric_params`.
 
 Las definiciones exactas, donde METIS se aparta de la fórmula habitual, están en el [PDF de definiciones de las métricas](https://github.com/SergioArroni/METIS/blob/main/docs/metric-definitions/metric_definitions_es.pdf) ([inglés](https://github.com/SergioArroni/METIS/blob/main/docs/metric-definitions/metric_definitions.pdf)).
 
@@ -91,8 +91,6 @@ La referencia es siempre TTR (real → real), que se calcula una vez y comparten
 | `n_runs` | 1 | Modelos por partición |
 | `thread_count` | valor por defecto de CatBoost | Hilos de CatBoost (`-1` o ≥ 1) |
 | `cache_ttr` | `true` | Guarda los ajustes de TTR en una caché de todo el proceso, que reutilizan las evaluaciones posteriores contra la misma tabla real |
-
-`n_trials` (la antigua búsqueda de hiperparámetros) se acepta y se ignora.
 
 ## Privacidad { #privacy }
 

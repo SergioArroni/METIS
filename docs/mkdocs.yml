@@ -3,7 +3,7 @@
 #   pip install mkdocs-material mkdocs-minify-plugin mkdocs-static-i18n
 site_name: METIS
 site_url: https://sergioarroni.github.io/METIS/docs/
-site_description: METIS 2.0 documentation. Evaluate synthetic tabular data in fidelity, utility and privacy.
+site_description: METIS documentation. Evaluate synthetic tabular data in fidelity, utility and privacy.
 site_author: Sergio Arroni
 
 repo_name: SergioArroni/METIS
@@ -63,7 +63,7 @@ plugins:
         - locale: es
           name: Español
           build: true
-          site_description: Documentación de METIS 2.0. Evalúa datos tabulares sintéticos en fidelidad, utilidad y privacidad.
+          site_description: Documentación de METIS. Evalúa datos tabulares sintéticos en fidelidad, utilidad y privacidad.
           nav_translations:
             Overview: Inicio
             Getting started: Primeros pasos
@@ -88,7 +88,6 @@ plugins:
             Configuration (YAML): Configuración (YAML)
             CLI: CLI
             Python SDK: SDK de Python
-            Changelog: Cambios
   - minify:
       minify_html: true
 
@@ -138,4 +137,3 @@ nav:
       - Configuration (YAML): reference/configuration.md
       - CLI: reference/cli.md
       - Python SDK: reference/sdk.md
-  - Changelog: changelog.md

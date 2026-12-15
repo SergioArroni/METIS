@@ -1,4 +1,4 @@
-# METIS 2.0
+# METIS
 
 METIS evaluates **synthetic tabular data** against the real table it imitates. It measures three dimensions, **fidelity**, **utility** and **privacy**. It also reports whether the synthetic rows respect the **domain rules** you declare.
 
@@ -21,7 +21,7 @@ metis evaluate  --config config.yaml        # scores and reports
 | `calibration_warnings` | `summary.json`, CLI output | Metrics far below what another real sample scores |
 | `constraints` | `summary.json` | Share of synthetic rows that break each domain rule, with a 95 % interval |
 
-## How METIS 2.0 scores
+## How METIS scores
 
 1. **Typing.** Every column is one of five types: `nominal`, `ordinal`, `continuous`, `discrete` or `id`. See [Types and schema](concepts/types-and-schema.md).
 2. **Harmonization.** Each metric maps its raw value to [0, 1], with 1 as the best value. See [Harmonization](concepts/harmonization.md).
@@ -47,6 +47,5 @@ The full list is in [Metrics](reference/metrics.md).
 - [Installation](getting-started/installation.md)
 - [Quickstart](getting-started/quickstart.md): from a CSV to a report in five commands
 - [Configuration](getting-started/configuration.md): a walk through a complete YAML
-- [Changelog](changelog.md): what changed in METIS 2.0
 
 The method is described in the METIS paper (in preparation). The source code is at [github.com/SergioArroni/METIS](https://github.com/SergioArroni/METIS) under the MIT license.

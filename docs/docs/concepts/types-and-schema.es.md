@@ -1,6 +1,6 @@
 # Tipos y esquema
 
-Cada columna de la tabla real recibe un tipo en `data.schema`. El tipo decide qué métricas ven la columna y cómo la leen. También decide qué reglas de dominio deriva METIS de ella. METIS 2.0 tiene exactamente **cinco** tipos (`metis/domain/contracts.py`):
+Cada columna de la tabla real recibe un tipo en `data.schema`. El tipo decide qué métricas ven la columna y cómo la leen. También decide qué reglas de dominio deriva METIS de ella. METIS tiene exactamente **cinco** tipos (`metis/domain/contracts.py`):
 
 | Tipo | Significado | Claves | Se lee como |
 |---|---|---|---|
@@ -83,18 +83,3 @@ inferred.notes    # {columna: [motivos y dudas]}
 ### `schema: auto`
 
 `data.schema: auto` aplica la misma inferencia a la tabla real en tiempo de ejecución. El esquema inferido y sus notas se publican en los artefactos de la ejecución (`inferred_schema`). Úsalo solo para explorar, porque nunca puede producir un ordinal.
-
-## Migrar desde METIS 1.x
-
-Los tipos de 1.x lanzan un error que nombra su sustituto:
-
-| Tipo de 1.x | METIS 2.0 |
-|---|---|
-| `categorical` | `nominal` |
-| `boolean` | `nominal` |
-| `text` | `nominal` |
-| `code_numeric` | `nominal` |
-| `datetime` | `continuous` con `datetime: true` |
-| `geospatial` | `continuous` |
-
-La clave `ranges` de una columna discreta también se rechaza. Usa `levels` para sus valores o `step` para su rejilla.

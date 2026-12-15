@@ -1,6 +1,6 @@
 # Configuration reference (YAML)
 
-Every key METIS 2.0 reads, by section. The list of known keys is `KNOWN_CONFIG_KEYS` in `metis/infrastructure/runtime/config.py`. Any other key in these sections produces an `UnknownConfigKeyWarning`, or an error with `Evaluator(strict_config=True)`. `metrics` and `benchmark` are free-form below their top level.
+Every key METIS reads, by section. The list of known keys is `KNOWN_CONFIG_KEYS` in `metis/infrastructure/runtime/config.py`. Any other key in these sections produces an `UnknownConfigKeyWarning`, or an error with `Evaluator(strict_config=True)`. `metrics` and `benchmark` are free-form below their top level.
 
 The string `"None"` is read as no value wherever a path or separator is optional.
 
@@ -51,7 +51,7 @@ See [Domain rules](../concepts/domain-rules.md) for the fields of each rule.
 
 ## `metrics` (required)
 
-A non-empty list of metric ids (`fidelity.ks`) or taxonomy shorthands (`fidelity`, `fidelity.marginal`, `fidelity.marginal.tails`). Unknown ids raise a `ConfigError`. `evaluation.metric_ids` is the 1.x location and is still read when `metrics` is absent. See [Metrics](metrics.md).
+A non-empty list of metric ids (`fidelity.ks`) or taxonomy shorthands (`fidelity`, `fidelity.marginal`, `fidelity.marginal.tails`). Unknown ids raise a `ConfigError`. See [Metrics](metrics.md).
 
 ## `reproducibility`
 
@@ -68,7 +68,6 @@ A non-empty list of metric ids (`fidelity.ks`) or taxonomy shorthands (`fidelity
 | `metric_params` | `{}` | `{metric_id: {argument: value}}`, checked against each constructor |
 | `ml_efficiency_config` | `{}` | Utility options: `strategies`, `n_splits`, `n_runs`, `thread_count`, `cache_ttr` (see [Metrics](metrics.md#utility)) |
 | `cv_splits` | 3 | Recorded in the plan and the reports. The built-in metrics do not use it. |
-| `metric_ids` | none | Legacy location of the metric list |
 
 ## `calibration`
 
@@ -85,8 +84,6 @@ Calibration is on when this section exists and is not empty. See [Calibration](.
 | `bounds_file` | none | Load this bounds file and skip the cache |
 | `enabled` | on | `false` disables calibration |
 | `mode` | none | `default` disables calibration |
-| `aggregators_file` | none | Legacy: a METIS 1.x tuned-aggregator file, which overrides the fixed operators |
-| `tune_aggregators` | `false` | Legacy: accepted and ignored, with a `DeprecationWarning` when `true` |
 
 !!! warning "`calibration.split`"
     The calibration also reads `calibration.split`, three fractions train / holdout / unseen. That key is not in the known-key list, so it warns. Prefer `benchmark.split`, which sets the same fractions for both.

@@ -1,6 +1,6 @@
 # Reglas de dominio
 
-Algunos defectos no son de distribución. Una presión diastólica por encima de la sistólica, 2,5 hijos o un número de embarazos en alguien que no puede quedarse embarazada son ejemplos. METIS 2.0 comprueba esas **reglas de dominio** en cada fila sintética y las informa en un eje propio. Este eje es **transversal**: nunca entra en las notas de fidelidad, utilidad o privacidad, y la evaluación siempre sigue adelante.
+Algunos defectos no son de distribución. Una presión diastólica por encima de la sistólica, 2,5 hijos o un número de embarazos en alguien que no puede quedarse embarazada son ejemplos. METIS comprueba esas **reglas de dominio** en cada fila sintética y las informa en un eje propio. Este eje es **transversal**: nunca entra en las notas de fidelidad, utilidad o privacidad, y la evaluación siempre sigue adelante.
 
 El código está en `metis/infrastructure/constraints/` (`validation.py`, `rules.py`).
 

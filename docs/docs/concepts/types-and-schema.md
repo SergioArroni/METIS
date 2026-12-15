@@ -1,6 +1,6 @@
 # Types and schema
 
-Every column of the real table gets one type in `data.schema`. The type decides which metrics see the column and how they read it. It also decides which domain rules METIS derives from it. METIS 2.0 has exactly **five** types (`metis/domain/contracts.py`):
+Every column of the real table gets one type in `data.schema`. The type decides which metrics see the column and how they read it. It also decides which domain rules METIS derives from it. METIS has exactly **five** types (`metis/domain/contracts.py`):
 
 | Type | Meaning | Keys | Read as |
 |---|---|---|---|
@@ -83,18 +83,3 @@ inferred.notes    # {column: [reasons and doubts]}
 ### `schema: auto`
 
 `data.schema: auto` applies the same inference to the real table at run time. The inferred schema and its notes are published in the run artifacts (`inferred_schema`). Use it for exploration only, because it can never produce an ordinal.
-
-## Migrating from METIS 1.x
-
-The 1.x types raise an error that names their replacement:
-
-| 1.x type | METIS 2.0 |
-|---|---|
-| `categorical` | `nominal` |
-| `boolean` | `nominal` |
-| `text` | `nominal` |
-| `code_numeric` | `nominal` |
-| `datetime` | `continuous` with `datetime: true` |
-| `geospatial` | `continuous` |
-
-The `ranges` key of a discrete column is also rejected. Use `levels` for its values, or `step` for its lattice.

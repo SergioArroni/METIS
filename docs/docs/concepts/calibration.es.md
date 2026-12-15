@@ -78,8 +78,6 @@ Los límites se guardan en caché como JSON en `calibration.cache_dir` (por defe
 
 `calibration.force: true` recalibra sin mirar la caché. `calibration.bounds_file` carga un archivo concreto y se salta la búsqueda.
 
-!!! note "Formato del archivo de límites"
-    METIS 2.0 escribe el formato 3 (anclas por métrica en los cuantiles). Los archivos de formato 2 se reconstruyen al cargarlos a partir de las iteraciones que guardan. Los archivos con la antigua organización por familia se rechazan, así que vuelve a ejecutar la calibración.
 
 ## Cambiar la partición
 

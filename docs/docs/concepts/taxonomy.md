@@ -1,6 +1,6 @@
 # Taxonomy
 
-METIS 2.0 organizes its metrics in a tree with four levels: dimension (also called family), category, subcategory and metric. The tree is defined in `metis/domain/taxonomy.py`. It serves three purposes:
+METIS organizes its metrics in a tree with four levels: dimension (also called family), category, subcategory and metric. The tree is defined in `metis/domain/taxonomy.py`. It serves three purposes:
 
 - **Selection.** Any node can be used as a shorthand in `metrics` (`fidelity.marginal.tails`).
 - **Aggregation.** Each level is aggregated from the level below. See [Aggregation](aggregation.md).

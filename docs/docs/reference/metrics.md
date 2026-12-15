@@ -1,6 +1,6 @@
 # Metrics
 
-Every metric of METIS 2.0, grouped as in the [taxonomy](../concepts/taxonomy.md). There are 47: 32 of fidelity, 6 of utility and 9 of privacy. All values are harmonized to [0, 1] with 1 as the best value (see [Harmonization](../concepts/harmonization.md)). Constructor arguments go in `evaluation.metric_params`.
+Every metric of METIS, grouped as in the [taxonomy](../concepts/taxonomy.md). There are 47: 32 of fidelity, 6 of utility and 9 of privacy. All values are harmonized to [0, 1] with 1 as the best value (see [Harmonization](../concepts/harmonization.md)). Constructor arguments go in `evaluation.metric_params`.
 
 The exact definitions, where METIS departs from the usual formula, are in the [metric definitions PDF](https://github.com/SergioArroni/METIS/blob/main/docs/metric-definitions/metric_definitions.pdf) ([Spanish](https://github.com/SergioArroni/METIS/blob/main/docs/metric-definitions/metric_definitions_es.pdf)).
 
@@ -91,8 +91,6 @@ The baseline is always TTR (real → real), computed once and shared by all stra
 | `n_runs` | 1 | Models per split |
 | `thread_count` | CatBoost default | CatBoost threads (`-1` or ≥ 1) |
 | `cache_ttr` | `true` | Keep TTR fits in a process-wide cache, reused by later evaluations against the same real table |
-
-`n_trials` (the old hyperparameter search) is accepted and ignored.
 
 ## Privacy
 

@@ -1,6 +1,6 @@
 # Instalación
 
-METIS 2.0 está publicado en PyPI como **`metis-val`**. El nombre de importación y el comando son `metis`.
+METIS está publicado en PyPI como **`metis-val`**. El nombre de importación y el comando son `metis`.
 
 ## Requisitos
 

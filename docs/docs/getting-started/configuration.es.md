@@ -117,17 +117,3 @@ evaluation:
     privacy.inference_attack: {sensitive_columns: [cardio]}
     privacy.differential_privacy: {epsilon: 1.0}
 ```
-
-## Migrar una configuración de METIS 1.x
-
-METIS 2.0 rechaza los tipos de columna antiguos y la clave `ranges` con un error explícito:
-
-| 1.x | METIS 2.0 |
-|---|---|
-| `categorical`, `boolean`, `text`, `code_numeric` | `nominal` |
-| `datetime` | `continuous` con `datetime: true` |
-| `geospatial` | `continuous` |
-| `discrete` con `ranges` | `discrete` con `levels` (lista cerrada) o `step` (rejilla) |
-| categorías ordenadas | `ordinal` con `levels`, del primero al último |
-
-`calibration.tune_aggregators` se sigue aceptando, pero se ignora con un `DeprecationWarning`. Los operadores de agregación son fijos en METIS 2.0. Los ficheros de calibración con el formato antiguo por familias se rechazan, así que vuelve a ejecutar la calibración.

@@ -1,4 +1,4 @@
-# METIS 2.0
+# METIS
 
 METIS evalúa **datos tabulares sintéticos** frente a la tabla real que imitan. Mide tres dimensiones: **fidelidad**, **utilidad** y **privacidad**. También informa de si las filas sintéticas respetan las **reglas de dominio** que declares.
 
@@ -21,7 +21,7 @@ metis evaluate  --config config.yaml        # notas e informes
 | `calibration_warnings` | `summary.json`, salida de la CLI | Métricas muy por debajo de lo que obtiene otra muestra real |
 | `constraints` | `summary.json` | Proporción de filas sintéticas que incumplen cada regla de dominio, con un intervalo al 95 % |
 
-## Cómo puntúa METIS 2.0
+## Cómo puntúa METIS
 
 1. **Tipado.** Cada columna tiene uno de cinco tipos: `nominal`, `ordinal`, `continuous`, `discrete` o `id`. Consulta [Tipos y esquema](concepts/types-and-schema.md).
 2. **Armonización.** Cada métrica lleva su valor bruto a [0, 1], con 1 como mejor valor. Consulta [Armonización](concepts/harmonization.md).
@@ -47,6 +47,5 @@ La lista completa está en [Métricas](reference/metrics.md).
 - [Instalación](getting-started/installation.md)
 - [Inicio rápido](getting-started/quickstart.md): de un CSV a un informe en cinco comandos
 - [Configuración](getting-started/configuration.md): recorrido por un YAML completo
-- [Cambios](changelog.md): qué cambió en METIS 2.0
 
 El método se describe en el artículo de METIS (en preparación). El código fuente está en [github.com/SergioArroni/METIS](https://github.com/SergioArroni/METIS) con licencia MIT.

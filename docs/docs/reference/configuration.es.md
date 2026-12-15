@@ -1,6 +1,6 @@
 # Referencia de configuración (YAML)
 
-Todas las claves que lee METIS 2.0, por sección. La lista de claves conocidas es `KNOWN_CONFIG_KEYS` en `metis/infrastructure/runtime/config.py`. Cualquier otra clave en estas secciones produce un `UnknownConfigKeyWarning`, o un error con `Evaluator(strict_config=True)`. `metrics` y `benchmark` tienen forma libre por debajo de su nivel superior.
+Todas las claves que lee METIS, por sección. La lista de claves conocidas es `KNOWN_CONFIG_KEYS` en `metis/infrastructure/runtime/config.py`. Cualquier otra clave en estas secciones produce un `UnknownConfigKeyWarning`, o un error con `Evaluator(strict_config=True)`. `metrics` y `benchmark` tienen forma libre por debajo de su nivel superior.
 
 La cadena `"None"` se lee como ausencia de valor allí donde una ruta o un separador son opcionales.
 
@@ -51,7 +51,7 @@ Consulta [Reglas de dominio](../concepts/domain-rules.md) para los campos de cad
 
 ## `metrics` (obligatoria)
 
-Una lista no vacía de ids de métricas (`fidelity.ks`) o de abreviaturas de la taxonomía (`fidelity`, `fidelity.marginal`, `fidelity.marginal.tails`). Los ids desconocidos lanzan un `ConfigError`. `evaluation.metric_ids` es la ubicación de 1.x y se sigue leyendo cuando falta `metrics`. Consulta [Métricas](metrics.md).
+Una lista no vacía de ids de métricas (`fidelity.ks`) o de abreviaturas de la taxonomía (`fidelity`, `fidelity.marginal`, `fidelity.marginal.tails`). Los ids desconocidos lanzan un `ConfigError`. Consulta [Métricas](metrics.md).
 
 ## `reproducibility`
 
@@ -68,7 +68,6 @@ Una lista no vacía de ids de métricas (`fidelity.ks`) o de abreviaturas de la 
 | `metric_params` | `{}` | `{metric_id: {argument: value}}`, comprobado contra cada constructor |
 | `ml_efficiency_config` | `{}` | Opciones de utilidad: `strategies`, `n_splits`, `n_runs`, `thread_count`, `cache_ttr` (consulta [Métricas](metrics.md#utility)) |
 | `cv_splits` | 3 | Se registra en el plan y en los informes. Las métricas incluidas no lo usan. |
-| `metric_ids` | ninguno | Ubicación antigua de la lista de métricas |
 
 ## `calibration`
 
@@ -85,8 +84,6 @@ La calibración está activa cuando esta sección existe y no está vacía. Cons
 | `bounds_file` | ninguno | Carga este fichero de cotas y se salta la caché |
 | `enabled` | activa | `false` desactiva la calibración |
 | `mode` | ninguno | `default` desactiva la calibración |
-| `aggregators_file` | ninguno | Heredada: un fichero de agregadores ajustados de METIS 1.x, que sustituye a los operadores fijos |
-| `tune_aggregators` | `false` | Heredada: se acepta y se ignora, con un `DeprecationWarning` cuando vale `true` |
 
 !!! warning "`calibration.split`"
     La calibración también lee `calibration.split`, tres fracciones entrenamiento / holdout / no vistas. Esa clave no está en la lista de claves conocidas, así que da un aviso. Es preferible `benchmark.split`, que fija las mismas fracciones para ambos.

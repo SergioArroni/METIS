@@ -78,8 +78,6 @@ Bounds are cached as JSON in `calibration.cache_dir` (default `metis/calibrate/c
 
 `calibration.force: true` recalibrates regardless of the cache. `calibration.bounds_file` loads a given file and skips discovery.
 
-!!! note "Bounds file format"
-    METIS 2.0 writes format 3 (per-metric anchors at the quantiles). Format-2 files are rebuilt from their stored iterations when loaded. Files of the old family-level layout are rejected, so run the calibration again.
 
 ## Changing the split
 

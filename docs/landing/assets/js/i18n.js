@@ -92,7 +92,7 @@ window.METIS_I18N = {
 
     "qs.kicker": "Empezar",
     "qs.title": "De un CSV a tu primera evaluación en cuatro pasos.",
-    "qs.lead": "METIS 2.0 necesita Python 3.14 o posterior.",
+    "qs.lead": "METIS necesita Python 3.14 o posterior.",
     "qs.t1": "1 · Instalar",
     "qs.t2": "2 · Esquema",
     "qs.t3": "3 · Configuración",
@@ -116,7 +116,6 @@ window.METIS_I18N = {
     "ct.ext": "Ampliar METIS",
     "ft.note": "Toma su nombre de la titánide de la sabiduría y el buen consejo. Licencia MIT.",
     "ft.docs": "Documentación",
-    "ft.log": "Cambios",
     "ft.top": "Volver arriba ↑",
 
     "tree.l4": "nota global",

@@ -13,7 +13,7 @@
   let LANG = "en";
   const t = (key, fallback) => (DICT[LANG] && DICT[LANG][key]) || DICT.en[key] || fallback || key;
 
-  // ------------------------------------------------------------------ taxonomy (from metis/domain/taxonomy.py, METIS 2.0)
+  // ------------------------------------------------------------------ taxonomy (from metis/domain/taxonomy.py, METIS)
   const TAXONOMY = {
     fidelity: {
       color: "var(--c-fid)", cls: "f",
