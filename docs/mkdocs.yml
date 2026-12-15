@@ -88,6 +88,34 @@ plugins:
             Configuration (YAML): Configuración (YAML)
             CLI: CLI
             Python SDK: SDK de Python
+        - locale: zh
+          name: 中文
+          build: true
+          site_description: METIS 文档。从保真度、效用和隐私三个方面评估合成表格数据。
+          nav_translations:
+            Overview: 概览
+            Getting started: 入门
+            Installation: 安装
+            Quickstart: 快速开始
+            Configuration: 配置
+            Concepts: 概念
+            Types and schema: 类型与模式
+            Taxonomy: 分类体系
+            Harmonization: 协调
+            Calibration: 校准
+            Aggregation: 聚合
+            Domain rules: 领域规则
+            Architecture: 架构
+            Guides: 指南
+            Evaluate: 评估
+            Calibrate: 校准运行
+            Benchmark: 基准测试
+            Extending METIS: 扩展 METIS
+            Reference: 参考
+            Metrics: 指标
+            Configuration (YAML): 配置（YAML）
+            CLI: 命令行
+            Python SDK: Python SDK
   - minify:
       minify_html: true
 

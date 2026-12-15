@@ -9,7 +9,8 @@
   const fmt = (x) => x.toFixed(2);
 
   // ------------------------------------------------------------------ language
-  const DICT = { en: {}, es: (window.METIS_I18N && window.METIS_I18N.es) || {} };
+  const LANGS = ["en", "es", "zh"];
+  const DICT = { en: {}, es: (window.METIS_I18N && window.METIS_I18N.es) || {}, zh: (window.METIS_I18N && window.METIS_I18N.zh) || {} };
   let LANG = "en";
   const t = (key, fallback) => (DICT[LANG] && DICT[LANG][key]) || DICT.en[key] || fallback || key;
 
@@ -17,16 +18,16 @@
   const TAXONOMY = {
     fidelity: {
       color: "var(--c-fid)", cls: "f",
-      desc: { en: "Does the synthetic table look like the real one?", es: "¿Se parece la tabla sintética a la real?" },
+      desc: { en: "Does the synthetic table look like the real one?", es: "¿Se parece la tabla sintética a la real?", zh: "合成表格与真实表格相似吗？" },
       cats: {
-        global: { desc: { en: "The record as a whole", es: "El registro en su conjunto" }, subs: {
+        global: { desc: { en: "The record as a whole", es: "El registro en su conjunto", zh: "整条记录" }, subs: {
           distances: ["mmd", "energy_distance"],
           detection: ["discriminator"] } },
-        marginal: { desc: { en: "One column at a time", es: "Columna a columna" }, subs: {
+        marginal: { desc: { en: "One column at a time", es: "Columna a columna", zh: "逐列比较" }, subs: {
           tails: ["ks", "wasserstein", "anderson_darling", "hellinger", "kde_ise", "delta_exceedance", "outliers_coverage"],
           scales: ["delta_mean", "delta_median", "delta_iqr", "delta_mad", "cohens_d"],
           coverage: ["tvd", "js", "kl", "psi", "entropy_delta", "gini_delta"] } },
-        conditional: { desc: { en: "Pairs of columns", es: "Pares de columnas" }, subs: {
+        conditional: { desc: { en: "Pairs of columns", es: "Pares de columnas", zh: "列与列之间" }, subs: {
           num_num: ["pearson", "spearman", "dcor", "mi", "correlation_matrix"],
           num_cat: ["eta_squared", "point_biserial", "kruskal_epsilon"],
           cat_cat: ["cramers_v", "theils_u", "chi2_stat"] } },
@@ -34,24 +35,24 @@
     },
     utility: {
       color: "var(--c-uti)", cls: "u",
-      desc: { en: "Can it replace the real table for training a model?", es: "¿Puede sustituir a la tabla real para entrenar un modelo?" },
+      desc: { en: "Can it replace the real table for training a model?", es: "¿Puede sustituir a la tabla real para entrenar un modelo?", zh: "它能代替真实表格来训练模型吗？" },
       cats: {
-        ml_efficiency: { desc: { en: "Models trained on synthetic, tested on real", es: "Modelos entrenados con lo sintético y probados con lo real" }, subs: {
+        ml_efficiency: { desc: { en: "Models trained on synthetic, tested on real", es: "Modelos entrenados con lo sintético y probados con lo real", zh: "用合成数据训练，在真实数据上测试" }, subs: {
           standalone: ["tts", "tstr", "trts", "ttrs"],
           aggregate: ["ml_efficiency"] } },
-        probabilistic: { desc: { en: "How sure the model is of the real labels", es: "Lo seguro que está el modelo de las etiquetas reales" }, subs: {
+        probabilistic: { desc: { en: "How sure the model is of the real labels", es: "Lo seguro que está el modelo de las etiquetas reales", zh: "模型对真实标签有多确定" }, subs: {
           "": ["log_loss"] } },
       },
     },
     privacy: {
       color: "var(--c-pri)", cls: "p",
-      desc: { en: "Does it reveal the people in the training set?", es: "¿Revela a las personas del conjunto de entrenamiento?" },
+      desc: { en: "Does it reveal the people in the training set?", es: "¿Revela a las personas del conjunto de entrenamiento?", zh: "它会暴露训练集中的个人吗？" },
       cats: {
-        dataset_based: { desc: { en: "Measured on the tables, with a real holdout", es: "Medida sobre las tablas, con un holdout real" }, subs: {
+        dataset_based: { desc: { en: "Measured on the tables, with a real holdout", es: "Medida sobre las tablas, con un holdout real", zh: "在表格上测量，使用真实留出集" }, subs: {
           attacks: ["mia", "inference_attack", "record_linkage"],
           syntactic: ["k_anonymity", "l_diversity", "t_closeness"],
           empirical_similarity: ["dcr", "nnaa"] } },
-        mechanism_based: { desc: { en: "From the generation mechanism", es: "Según el mecanismo de generación" }, subs: {
+        mechanism_based: { desc: { en: "From the generation mechanism", es: "Según el mecanismo de generación", zh: "取决于生成机制" }, subs: {
           "": ["differential_privacy"] } },
       },
     },
@@ -316,18 +317,21 @@
     let saved = null;
     try { saved = localStorage.getItem("metis-lang"); } catch { /* private mode */ }
     const wanted = new URLSearchParams(location.search).get("lang");
-    const initial = wanted || saved || ((navigator.language || "").toLowerCase().startsWith("es") ? "es" : "en");
-    applyLanguage(initial === "es" ? "es" : "en", false);
+    const nav = (navigator.language || "").toLowerCase().slice(0, 2);
+    const initial = [wanted, saved, nav].find((l) => LANGS.includes(l)) || "en";
+    applyLanguage(initial, false);
     const btn = $(".lang");
-    if (btn) btn.addEventListener("click", () => {
-      const next = LANG === "es" ? "en" : "es";
+    if (btn) btn.addEventListener("click", (e) => {
+      const picked = e.target.closest("[data-lang]");
+      const next = picked ? picked.dataset.lang : LANGS[(LANGS.indexOf(LANG) + 1) % LANGS.length];
+      if (next === LANG) return;
       applyLanguage(next, true);
       try { localStorage.setItem("metis-lang", next); } catch { /* ignore */ }
     });
   }
   function applyLanguage(lang, rebuild) {
     LANG = lang;
-    document.documentElement.lang = lang;
+    document.documentElement.lang = lang === "zh" ? "zh-Hans" : lang;
     document.title = t("doc.title");
     const codes = [];
     $$("[data-i18n]").forEach((n) => {
@@ -338,10 +342,10 @@
       if (n.matches("pre.code code")) codes.push(n);
     });
     highlight(codes);
-    // docs: English at docs/..., Spanish at docs/es/...
+    // docs: English at docs/..., Spanish at docs/es/..., Chinese at docs/zh/...
     $$("a[data-docs]").forEach((a) => {
       const en = a.dataset.hrefEn;
-      a.setAttribute("href", lang === "es" ? en.replace(/^docs\//, "docs/es/") : en);
+      a.setAttribute("href", lang === "en" ? en : en.replace(/^docs\//, `docs/${lang}/`));
     });
     $$(".lang [data-lang]").forEach((s) => s.classList.toggle("on", s.dataset.lang === lang));
     if (rebuild) { buildTaxonomy(); setupAggregationLabels(); if (window.ScrollTrigger) ScrollTrigger.refresh(); }

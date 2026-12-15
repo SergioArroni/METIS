@@ -338,3 +338,7 @@ pre.bib { background: var(--bg); border: 1px solid var(--line); border-radius: 1
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+/* Chinese: system CJK fonts after the Latin ones */
+:lang(zh) { --font-display: "Clash Display", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif; --font-body: "Satoshi", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif; }
+:lang(zh) .hero-title, :lang(zh) .reveal-title { letter-spacing: 0; line-break: strict; }

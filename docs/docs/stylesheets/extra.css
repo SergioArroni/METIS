@@ -120,3 +120,6 @@ body, input, .md-typeset {
 code, kbd, pre, .md-typeset code {
   font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
 }
+
+/* No release number next to the repository name */
+.md-source__fact--version { display: none; }
