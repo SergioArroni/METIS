@@ -1,85 +1,81 @@
 # Architecture
 
-## Overview
+METIS is a layered package. The domain defines contracts. The application chains pipeline steps that satisfy them. The infrastructure implements metrics, casting, rules and reports. The interface exposes the CLI and the SDK.
 
-METIS follows a **clean architecture** with clear separation of concerns:
-
-```mermaid
-graph TB
-    CLI[CLI / SDK] --> Orchestrator
-    Orchestrator --> Loader
-    Orchestrator --> Preprocessor
-    Orchestrator --> Validator
-    Orchestrator --> Calibrator
-    Orchestrator --> Evaluator
-    Orchestrator --> Aggregator
-    Orchestrator --> Reporter
-
-    subgraph Domain
-        Entities[Entities]
-        Contracts[Contracts / Protocols]
-        Taxonomy[Metric Taxonomy]
-    end
-
-    subgraph Infrastructure
-        Metrics[48 Metrics]
-        IO[Data Loading]
-        Preprocess[SimpleCaster]
-        Reporting[JSON / MD Reporters]
-    end
-
-    Evaluator --> Metrics
-    Loader --> IO
-    Preprocessor --> Preprocess
-    Reporter --> Reporting
+```text
+metis/
+├── domain/          contracts (Protocols), entities, errors, taxonomy
+├── application/     orchestrator, pipeline steps, hierarchical aggregator
+├── infrastructure/
+│   ├── metrics/     fidelity/, utility/, privacy/, aggregation/ (ssd), registry
+│   ├── preprocess/  SimpleCaster: schema → categorical and numeric views
+│   ├── typing/      schema inference (metis infer-schema)
+│   ├── constraints/ domain rules (transversal axis)
+│   ├── reporting/   JSON and Markdown reporters
+│   ├── io/          CSV and Parquet loaders
+│   └── runtime/     config loading and validation, logging, caches
+├── calibrate/       per-metric bounds: strategies, cache, utility signal
+├── shared/          harmonization map, anchors, splits, aggregation functions
+├── sota_models/     generators and the benchmark (comparison/)
+└── interface/       cli.py, sdk.py
 ```
 
-## Layers
+## Pipeline
 
-### Domain Layer (`metis/domain/`)
+`metis.application.orchestrator.Orchestrator` runs one evaluation as a chain of steps. Each step satisfies a Protocol of `metis/domain/contracts.py` and can be replaced (they are injected in the constructor).
 
-Pure business logic with no external dependencies:
+```mermaid
+flowchart LR
+    A[Load] --> B[Preprocess]
+    B --> C[Validate]
+    C --> D[Domain rules]
+    D --> E[Equal sizes]
+    E --> F[Calibrate]
+    F --> G[Evaluate]
+    G --> H[Aggregate]
+    H --> I[Report]
+```
 
-- **Entities** — `EvalPlan`, `MetricResult`, `RunSummary`, `DatasetSpec`, `TransformedData`
-- **Contracts** — Python Protocols defining interfaces (e.g., `Metric`, `MetricRegistry`)
-- **Taxonomy** — Hierarchical metric classification and shortcut expansion
-- **Errors** — Domain-specific exceptions (`ConfigError`, `SchemaError`, `RegistryError`)
+| Step | Class | Does |
+|---|---|---|
+| Load | `pipeline.loader.DataLoader` | Reads `data.real`, `data.synthetic`, `data.holdout` (CSV, or Parquet by extension) |
+| Preprocess | `pipeline.preprocessor.DataPreprocessor` | Resolves `schema: auto`, strips `id` columns, fits the caster on the real table and applies it to the synthetic and holdout tables. Missing values are kept. Unreadable values become missing and are counted. |
+| Validate | `pipeline.validator.DataValidator` | Integrity checks: hard failures raise, soft issues become warnings. The holdout must have the real columns. |
+| Domain rules | `infrastructure.constraints.validate` | Checks every rule on the whole synthetic table (and the real one). The report goes to the artifacts. |
+| Equal sizes | `orchestrator.equal_sizes` | Subsamples the larger of real and synthetic to the size of the smaller. Privacy keeps the whole tables. |
+| Calibrate | `pipeline.calibrator.CalibrationStep` | Loads `bounds_file`, or finds or computes cached bounds |
+| Evaluate | `pipeline.evaluator.MetricEvaluator` | Instantiates each metric with its `metric_params` and feeds it the right view (categorical, numeric or full) and the context (target, holdout, seed, utility signal) |
+| Aggregate | `pipeline.aggregator.ResultAggregator` → `application.aggregator.Aggregator` | Calibration per metric, then L1–L4 |
+| Report | `pipeline.reporter.ReportGenerator` | Every format in `report.formats` |
 
-### Application Layer (`metis/application/`)
+With `evaluation.n_runs > 1` the pipeline runs once per seed (`seed`, `seed + 1`, …). Each run is saved to `<output_dir>/__runs__/run_<i>.json`. The final summary averages each metric over the runs and recomputes the aggregates from those means. Cross-run statistics are added under `multi_run_statistics`.
 
-Orchestration and pipeline composition:
+## Registries
 
-- **Orchestrator** — Thin facade that chains pipeline steps
-- **Pipeline steps** — Each satisfies a Protocol contract:
-    - `DataLoader` → loads CSVs
-    - `DataPreprocessor` → applies SimpleCaster
-    - `DataValidator` → schema/NaN checks
-    - `CalibrationStep` → bound estimation
-    - `MetricEvaluator` → computes metrics
-    - `ResultAggregator` → stochastic dominance aggregation
-    - `ReportGenerator` → renders output
+| Registry | Module | Holds |
+|---|---|---|
+| Metrics | `metis.infrastructure.metrics.registry` | `@register("<dimension>.<name>")` classes |
+| Reporters | `metis.infrastructure.reporting.registry` | `json`, `md` (alias `markdown`) |
+| Generators | `metis.sota_models.generators.registry.GeneratorRegistry` | Benchmark generators by key |
+| Rule functions | `metis.infrastructure.constraints.FUNCTIONS` | Functions available to `derived` rules |
+| Aggregation functions | `metis.shared.aggregation_registry` | `mean`, `median`, `ssd`, `fsd` and others used by the aggregator |
 
-### Infrastructure Layer (`metis/infrastructure/`)
+## Data views
 
-Technical implementations:
+The caster turns the schema into three views of each table:
 
-- **Metrics** — 48 registered metric classes (fidelity/, utility/, privacy/)
-- **IO** — CSV loading, schema alignment
-- **Preprocess** — `SimpleCaster` type transformation
-- **Reporting** — JSON and Markdown reporters
-- **Runtime** — Configuration, logging, caching
+- **`cat`**: `nominal` columns and the levels of `ordinal` columns, as normalized strings;
+- **`num`**: `continuous` and `discrete` columns, the rank `<col>__ord` of each ordinal, and `<col>__ts` (seconds) for each datetime;
+- **`full`**: both views together.
 
-### Interface Layer (`metis/interface/`)
+Every metric declares which view it needs. Ordinals are counted once per pair of variables in each metric. See [Types and schema](types-and-schema.md).
 
-Entry points:
+## Results
 
-- **CLI** — `argparse`-based command-line interface
-- **SDK** — `Evaluator` class and `evaluate_from_config()` function
+Each metric returns a `MetricResult` (`id`, `value`, `details`, `family`, `purpose_tags`, `status`). The `status` is one of:
 
-## Design Principles
+- `ok`: a finite value;
+- `not_applicable`: the metric does not apply to these data or this config, with `details["reason"]`;
+- `error`: it should have worked and failed, with `details["error"]`.
 
-1. **Protocol-based contracts** — Steps are interchangeable via Python Protocols
-2. **Decorator-based registration** — `@register("fidelity.ks")` auto-discovers metrics
-3. **YAML-driven configuration** — Single source of truth
-4. **Empirical calibration** — Data-driven normalization bounds
-5. **Stochastic dominance** — Theoretically grounded aggregation
+A run returns a `RunSummary` with `plan`, `results`, `aggregates` and `artifacts`.

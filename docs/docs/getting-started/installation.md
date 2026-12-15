@@ -1,46 +1,50 @@
 # Installation
 
+METIS 2.0 is published on PyPI as **`metis-val`**. The import name and the command are both `metis`.
+
 ## Requirements
 
-- Python ≥ 3.12
+- Python **3.14** or newer (`requires-python = ">=3.14"`).
+- The core dependencies are installed with the package: numpy, pandas (below 3, because `sdv` and `smartnoise-synth` still cap it), scipy, scikit-learn, PyYAML and CatBoost. CatBoost is the model behind utility and the discriminator. The benchmark generators also need SDV 2, pgmpy, smartnoise-synth and torch.
 
 ## From PyPI
 
 ```bash
-# Core package
 pip install metis-val
+```
 
-# With ML extras (CatBoost, XGBoost, LightGBM)
-pip install "metis-val[ml]"
+### Extras
 
-# Everything (ML + dev tools)
+| Extra | Installs | Use |
+|---|---|---|
+| `ml` | catboost, xgboost, lightgbm | Extra gradient-boosting libraries |
+| `dev` | pytest, pytest-cov, ruff, pre-commit, mypy | Development and tests |
+| `docs` | mkdocs-material, mkdocs-minify-plugin | Building this site |
+| `all` | `dev` + `ml` | Everything except `docs` |
+
+```bash
 pip install "metis-val[all]"
 ```
 
-## From Source
+## From source
 
 ```bash
 git clone https://github.com/SergioArroni/METIS.git
 cd METIS
-
-# With uv (recommended)
-uv pip install -e ".[all]"
-
-# With pip
 pip install -e ".[dev]"
 ```
 
-## Verify Installation
+## Check the installation
 
 ```bash
 metis version
-# METIS 0.1.0
+metis --help
 ```
 
-## Optional Dependencies
+`python -m metis` runs the same command-line interface.
 
-| Extra | Includes | Use case |
-|-------|----------|----------|
-| `ml` | CatBoost, XGBoost, LightGBM | ML efficiency metrics with multiple models |
-| `dev` | pytest, ruff, mypy, pre-commit | Development and testing |
-| `all` | `ml` + `dev` | Full installation |
+!!! note "Building the docs"
+    ```bash
+    pip install "metis-val[docs]"
+    mkdocs serve -f docs/mkdocs.yml
+    ```

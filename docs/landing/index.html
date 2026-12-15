@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>METIS · Synthetic tabular data, validated</title>
+  <meta name="description" content="METIS 2.0 turns heterogeneous metrics into calibrated, comparable scores for the fidelity, utility and privacy of synthetic tabular data, and lets you drill down from one number to the metric that explains it.">
+  <meta property="og:title" content="METIS · Synthetic tabular data, validated">
+  <meta property="og:description" content="Calibrated, explainable evaluation of synthetic tabular data: fidelity, utility and privacy.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0A0C10">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+  <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=clash-display@500,600&f[]=satoshi@400,500,700&display=swap">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.css">
+  <link rel="stylesheet" href="assets/css/style.css">
+  <script>document.documentElement.classList.replace('no-js', 'js');</script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+
+  <!-- ============================================================ header -->
+  <header class="site-header" id="top">
+    <a class="brand" href="./" aria-label="METIS">
+      <img class="brand-mark" src="assets/img/mark.svg" alt="" width="34" height="34">
+      <span>METIS</span>
+      <span class="badge">2.0</span>
+    </a>
+    <nav class="nav" aria-label="Main">
+      <a href="#how" data-i18n="nav.how">How it works</a>
+      <a href="#taxonomy" data-i18n="nav.tax">Taxonomy</a>
+      <a href="#types" data-i18n="nav.types">Types</a>
+      <a href="#quickstart" data-i18n="nav.qs">Quickstart</a>
+      <a href="docs/" data-docs data-i18n="nav.docs">Docs</a>
+      <button class="lang" type="button" aria-label="Language / Idioma"><span data-lang="en">EN</span><span data-lang="es">ES</span></button>
+      <a class="nav-gh" href="https://github.com/SergioArroni/METIS" rel="noopener">
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- ============================================================ hero -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-bg" aria-hidden="true">
+        <svg class="blob" viewBox="0 0 800 800" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <radialGradient id="g1" cx="30%" cy="30%" r="60%"><stop offset="0" stop-color="#6EE7F9" stop-opacity=".35"/><stop offset="1" stop-color="#6EE7F9" stop-opacity="0"/></radialGradient>
+            <radialGradient id="g2" cx="75%" cy="60%" r="55%"><stop offset="0" stop-color="#FF8A65" stop-opacity=".22"/><stop offset="1" stop-color="#FF8A65" stop-opacity="0"/></radialGradient>
+            <radialGradient id="g3" cx="55%" cy="85%" r="45%"><stop offset="0" stop-color="#C4F25A" stop-opacity=".16"/><stop offset="1" stop-color="#C4F25A" stop-opacity="0"/></radialGradient>
+          </defs>
+          <rect width="800" height="800" fill="url(#g1)"/>
+          <rect width="800" height="800" fill="url(#g2)"/>
+          <rect width="800" height="800" fill="url(#g3)"/>
+        </svg>
+        <div class="grid-lines"></div>
+      </div>
+
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="dot"></span> <span data-i18n="hero.eyebrow">Evaluation of synthetic tabular data</span></p>
+          <h1 id="hero-title" class="hero-title" data-i18n="hero.title">Synthetic data, <em>validated.</em></h1>
+          <p class="lead" data-i18n="hero.lead">METIS checks whether a synthetic table looks like the real one (<b class="t-fid">fidelity</b>), works for training models (<b class="t-uti">utility</b>) and protects the people in the original data (<b class="t-pri">privacy</b>). You get a score for each one and an overall score, and you can go down to the metric behind any of them.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="#quickstart" data-i18n="hero.start">Get started</a>
+            <a class="btn btn-ghost" href="docs/" data-docs data-i18n="hero.docs">Read the docs <span aria-hidden="true">→</span></a>
+          </div>
+          <button class="install-pill" type="button" data-copy="pip install metis-val" aria-label="Copy install command">
+            <span class="prompt">$</span> <code>pip install metis-val</code>
+            <span class="copy-hint" data-i18n="copy">copy</span>
+          </button>
+        </div>
+        <div class="hero-visual" aria-hidden="true">
+          <svg id="hero-tree" viewBox="0 0 660 650"></svg>
+        </div>
+      </div>
+
+      <ul class="stats">
+        <li><span class="stat-num" data-count="3">3</span><span class="stat-label" data-i18n="stat.dims">dimensions kept apart</span></li>
+        <li><span class="stat-num" data-count="4">4</span><span class="stat-label" data-i18n="stat.levels">levels of detail</span></li>
+        <li><span class="stat-num" data-count="2">2</span><span class="stat-label" data-i18n="stat.refs">references taken from your own data</span></li>
+        <li><span class="stat-num" data-count="1">1</span><span class="stat-label" data-i18n="stat.score">overall score you can explain</span></li>
+      </ul>
+    </section>
+
+    <!-- ============================================================ problem -->
+    <section class="section problem" id="problem" aria-labelledby="problem-title">
+      <div class="section-head">
+        <p class="kicker" data-i18n="pb.kicker">The problem</p>
+        <h2 id="problem-title" class="reveal-title" data-i18n="pb.title">A jumble of metrics is not an evaluation.</h2>
+        <p class="section-lead" data-i18n="pb.lead">Applied one by one, metrics give numbers that cannot be read together. Each has its own scale and its own direction, and none of them tells you whether the synthetic table is good enough.</p>
+      </div>
+
+      <div class="cards-3">
+        <article class="card reveal">
+          <div class="card-visual chips" aria-hidden="true">
+            <span class="chip" data-to="0.92">KS <b>0.08</b></span>
+            <span class="chip" data-to="0.61">Wasserstein <b>412.7</b></span>
+            <span class="chip" data-to="0.88">TVD <b>0.12</b></span>
+            <span class="chip" data-to="0.74">DCR <b>3.41</b></span>
+          </div>
+          <h3 data-i18n="pb.c1.t">Scales don't agree</h3>
+          <p data-i18n="pb.c1.p">Some metrics go from 0 to 1 and others have no upper limit. In some, higher is better, in others it is worse. You cannot average them or compare them.</p>
+        </article>
+        <article class="card reveal">
+          <div class="card-visual gauge" aria-hidden="true">
+            <div class="gauge-track"><span class="gauge-mark" style="--x:80%"></span></div>
+            <div class="gauge-q">0.80 <span data-i18n="pb.good">· good?</span></div>
+          </div>
+          <h3 data-i18n="pb.c2.t">Numbers without a reference</h3>
+          <p data-i18n="pb.c2.p">A 0.80 does not mean the same in one metric as in another, and it also depends on how hard the table is. With nothing to compare it to, you cannot tell whether it is good or bad.</p>
+        </article>
+        <article class="card reveal">
+          <div class="card-visual tri" aria-hidden="true">
+            <span class="tri-bar f" style="--h:100%"></span>
+            <span class="tri-bar u" style="--h:98%"></span>
+            <span class="tri-bar p" style="--h:6%"></span>
+            <span class="tri-cap" data-i18n="pb.copy">copy of the training set</span>
+          </div>
+          <h3 data-i18n="pb.c3.t">An average can reward a copy</h3>
+          <p data-i18n="pb.c3.p">If the generator copies the real rows, fidelity and utility come out perfect and privacy is gone. A plain average still gives it a good score. That is why the three dimensions have to be seen separately.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================ how -->
+    <section class="how" id="how" aria-labelledby="how-title">
+      <div class="how-head section-head">
+        <p class="kicker" data-i18n="how.kicker">How it works</p>
+        <h2 id="how-title" class="reveal-title" data-i18n="how.title">Four steps so the metrics can be read together.</h2>
+      </div>
+      <div class="how-progress" aria-hidden="true"><span></span></div>
+      <div class="how-track">
+        <!-- step 1 -->
+        <article class="step" aria-labelledby="s1">
+          <div class="step-num">01</div>
+          <div class="step-body">
+            <h3 id="s1" data-i18n="s1.t">Say what each column is</h3>
+            <p data-i18n="s1.p">You give each column its type: nominal, ordinal, continuous or discrete. The type decides which metrics apply to it. The file format does not count, because the numbers 1 to 7 can be a satisfaction scale, a number of children or seven region codes, and each case is measured differently.</p>
+            <a class="step-link" href="docs/concepts/types-and-schema/" data-docs data-i18n="s1.l">Types and schema →</a>
+          </div>
+          <div class="step-visual views" aria-hidden="true">
+            <div class="cols">
+              <span class="col t-nom">region<small>nominal</small></span>
+              <span class="col t-ord">education<small>ordinal</small></span>
+              <span class="col t-con">weight<small>continuous</small></span>
+              <span class="col t-dis">children<small>discrete</small></span>
+            </div>
+            <svg class="views-lines" viewBox="0 0 400 120" preserveAspectRatio="none">
+              <path d="M50 0 C50 60 100 60 100 120"/>
+              <path d="M150 0 C150 60 100 60 100 120"/>
+              <path d="M150 0 C150 60 300 60 300 120"/>
+              <path d="M250 0 C250 60 300 60 300 120"/>
+              <path d="M350 0 C350 60 300 60 300 120"/>
+            </svg>
+            <div class="view-row">
+              <span class="view cat"><span data-i18n="v.cat">categorical view</span><small data-i18n="v.cat.s">levels · frequencies</small></span>
+              <span class="view num"><span data-i18n="v.num">numeric view</span><small data-i18n="v.num.s">values · distances</small></span>
+            </div>
+          </div>
+        </article>
+
+        <!-- step 2 -->
+        <article class="step" aria-labelledby="s2">
+          <div class="step-num">02</div>
+          <div class="step-body">
+            <h3 id="s2" data-i18n="s2.t">Put them all on the same scale</h3>
+            <p data-i18n="s2.p">Each metric is transformed so that it goes from 0 to 1 and 1 is always the best value. A distance, a correlation and an accuracy can then be read the same way.</p>
+            <a class="step-link" href="docs/concepts/harmonization/" data-docs data-i18n="s2.l">Harmonization →</a>
+          </div>
+          <div class="step-visual harmonize" aria-hidden="true">
+            <div class="h-row"><span class="h-name">KS</span><span class="h-raw">0.08</span><span class="h-bar"><i style="--w:92%"></i></span><span class="h-val">0.92</span></div>
+            <div class="h-row"><span class="h-name">Wasserstein</span><span class="h-raw">412.7</span><span class="h-bar"><i style="--w:61%"></i></span><span class="h-val">0.61</span></div>
+            <div class="h-row"><span class="h-name">Cramér's V Δ</span><span class="h-raw">0.05</span><span class="h-bar"><i style="--w:95%"></i></span><span class="h-val">0.95</span></div>
+            <div class="h-row"><span class="h-name">Discriminator AUC</span><span class="h-raw">0.71</span><span class="h-bar"><i style="--w:58%"></i></span><span class="h-val">0.58</span></div>
+            <p class="h-note" data-i18n="s2.note">Illustrative values</p>
+          </div>
+        </article>
+
+        <!-- step 3 -->
+        <article class="step" aria-labelledby="s3">
+          <div class="step-num">03</div>
+          <div class="step-body">
+            <h3 id="s3" data-i18n="s3.t">Compare against your real data</h3>
+            <p data-i18n="s3.p">The same score is not worth the same on an easy table as on a hard one. So METIS measures two references on your own table. At the top, what a real sample the generator never saw gets. At the bottom, what something clearly bad gets, random noise for fidelity or an exact copy for privacy. Each metric is rescaled between the two, so a 1 means as good as real data.</p>
+            <a class="step-link" href="docs/concepts/calibration/" data-docs data-i18n="s3.l">Calibration →</a>
+          </div>
+          <div class="step-visual calib">
+            <div class="calib-scale" aria-hidden="true">
+              <div class="calib-track">
+                <span class="anchor lo"><b data-i18n="s3.lower">lower</b></span>
+                <span class="anchor hi"><b data-i18n="s3.upper">upper</b></span>
+                <span class="calib-thumb" id="calib-thumb"></span>
+              </div>
+              <p class="calib-legend" data-i18n="s3.legend"><span class="t-pri">lower</span> random noise (fidelity) or an exact copy (privacy) · <span class="t-fid">upper</span> real rows the generator never saw</p>
+            </div>
+            <label class="calib-label" for="calib-input"><span data-i18n="s3.raw">Score before calibration</span> <output id="calib-raw">0.70</output></label>
+            <input id="calib-input" type="range" min="0" max="100" value="70">
+            <div class="calib-out">
+              <span data-i18n="s3.cal">calibrated</span>
+              <output id="calib-out" class="big">0.80</output>
+            </div>
+            <p class="calib-formula" data-i18n="s3.formula"><code>clip((s − lower) / (upper − lower), 0, 1)</code> with lower = 0.30, upper = 0.80 in this example</p>
+          </div>
+        </article>
+
+        <!-- step 4 -->
+        <article class="step" aria-labelledby="s4">
+          <div class="step-num">04</div>
+          <div class="step-body">
+            <h3 id="s4" data-i18n="s4.t">Combine them level by level</h3>
+            <p data-i18n="s4.p">Scores are combined from the bottom up, from metrics to the overall score. Subcategories and categories use the mean, because their metrics measure the same thing. Dimensions and the overall score use a cautious operator, <code>ssd</code>, so a very low part is not hidden by the others. Move the sliders to see it.</p>
+            <a class="step-link" href="docs/concepts/aggregation/" data-docs data-i18n="s4.l">Aggregation →</a>
+          </div>
+          <div class="step-visual agg">
+            <div class="agg-sliders">
+              <label class="t-fid"><span data-i18n="dim.f">Fidelity</span> <output data-for="af">0.95</output><input type="range" min="0" max="100" value="95" id="af"></label>
+              <label class="t-uti"><span data-i18n="dim.u">Utility</span> <output data-for="au">0.95</output><input type="range" min="0" max="100" value="95" id="au"></label>
+              <label class="t-pri"><span data-i18n="dim.p">Privacy</span> <output data-for="ap">0.05</output><input type="range" min="0" max="100" value="5" id="ap"></label>
+            </div>
+            <div class="agg-results">
+              <div class="agg-res"><span data-i18n="s4.mean">plain mean</span><output id="agg-mean" class="big muted">0.65</output></div>
+              <div class="agg-res"><span>METIS · ssd, λ = 3</span><output id="agg-ssd" class="big">0.37</output></div>
+            </div>
+            <p class="calib-formula"><code>ssd = −(1/λ) · log( mean( e<sup>−λx</sup> ) )</code></p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================ taxonomy -->
+    <section class="section taxonomy" id="taxonomy" aria-labelledby="tax-title">
+      <div class="section-head">
+        <p class="kicker" data-i18n="tax.kicker">Taxonomy</p>
+        <h2 id="tax-title" class="reveal-title" data-i18n="tax.title">Every metric has its place.</h2>
+        <p class="section-lead" data-i18n="tax.lead">Metrics are arranged in a tree of dimension, category, subcategory and metric. When a score comes out low, follow the tree down to the metric that explains it.</p>
+      </div>
+      <div class="tax-path reveal" aria-hidden="true">
+        <span data-i18n="tax.composite">overall score</span><i>→</i><span class="t-fid">fidelity</span><i>→</i><span>global</span><i>→</i><span>detection</span><i>→</i><code>fidelity.discriminator</code>
+      </div>
+      <div class="tax-grid" id="tax-grid">
+        <noscript><p>Enable JavaScript to explore the taxonomy, or see the <a href="docs/reference/metrics/">metric reference</a>.</p></noscript>
+      </div>
+    </section>
+
+    <!-- ============================================================ types -->
+    <section class="section types" id="types" aria-labelledby="types-title">
+      <div class="section-head">
+        <p class="kicker" data-i18n="ty.kicker">Types</p>
+        <h2 id="types-title" class="reveal-title" data-i18n="ty.title">A column of numbers is not always numeric.</h2>
+        <p class="section-lead" data-i18n="ty.lead">If region codes arrive as numbers, a model can add them up or average them, even though it makes no sense. METIS treats each column by the type you declare, not by how it is written.</p>
+      </div>
+      <div class="type-grid">
+        <article class="type-card reveal t-nom">
+          <header><span class="type-dot"></span><h3>nominal</h3></header>
+          <p data-i18n="ty.nom">Categories without order, such as sex or region. Booleans and free text are nominal too. Compared by how often each category appears.</p>
+          <pre><code>region: nominal</code></pre>
+          <footer data-i18n="v.cat">categorical view</footer>
+        </article>
+        <article class="type-card reveal t-ord">
+          <header><span class="type-dot"></span><h3>ordinal</h3></header>
+          <p data-i18n="ty.ord">Categories with an order, such as low, medium and high. You list the levels in order, and METIS compares both how often each level appears and its position.</p>
+          <pre><code>education:
+  type: ordinal
+  levels: [primary, secondary, master, phd]</code></pre>
+          <footer data-i18n="v.both">categorical + numeric view</footer>
+        </article>
+        <article class="type-card reveal t-con">
+          <header><span class="type-dot"></span><h3>continuous</h3></header>
+          <p data-i18n="ty.con">Any value within a range, such as weight or blood pressure. Dates are continuous too, measured in seconds.</p>
+          <pre><code>weight: continuous
+signup:
+  type: continuous
+  datetime: true</code></pre>
+          <footer data-i18n="v.num">numeric view</footer>
+        </article>
+        <article class="type-card reveal t-dis">
+          <header><span class="type-dot"></span><h3>discrete</h3></header>
+          <p data-i18n="ty.dis">Counts or values from a closed list, such as the number of children. If a generator produces 2.5 children, the domain rules catch it.</p>
+          <pre><code>children: {type: discrete, step: 1}
+rating:
+  type: discrete
+  levels: [1, 2, 3, 4, 5]</code></pre>
+          <footer data-i18n="v.num">numeric view</footer>
+        </article>
+      </div>
+      <p class="types-note reveal" data-i18n="ty.note">Identifiers and constant or empty columns are marked <code>id</code> and not evaluated. Not sure where to start? <code>metis infer-schema data.csv</code> proposes a schema and notes its doubts next to each column for you to review.</p>
+    </section>
+
+    <!-- ============================================================ rules + warnings -->
+    <section class="section extras" aria-labelledby="extras-title">
+      <div class="section-head">
+        <p class="kicker" data-i18n="ex.kicker">Beyond the score</p>
+        <h2 id="extras-title" class="reveal-title" data-i18n="ex.title">What an average would not tell you.</h2>
+      </div>
+      <div class="cards-2">
+        <article class="card reveal">
+          <h3 data-i18n="ex.rules.t">Domain rules</h3>
+          <p data-i18n="ex.rules.p">Write down what must always hold in your data, such as <code>ap_lo ≤ ap_hi</code> or <code>IF sex = male THEN pregnancies = 0</code>. METIS counts the share of synthetic rows that break each rule, with a 95 % confidence interval. It checks the rules on the real table first, so a badly written rule is not blamed on the generator. Rules are reported separately and do not change the score.</p>
+<pre><code>constraints:
+  tolerance: 0.0
+  rules:
+    - compare: {left: ap_lo, op: "&lt;=", right: ap_hi}
+    - range: {column: age, low: 0, high: 120}</code></pre>
+        </article>
+        <article class="card reveal">
+          <h3 data-i18n="ex.warn.t">Per-metric warnings</h3>
+          <p data-i18n="ex.warn.p">A single broken column can get lost in an average. If a metric comes out clearly worse than a real sample would, METIS raises a warning with its name, outside the score, so it does not go unnoticed.</p>
+          <h3 class="mt" data-i18n="ex.lvl.t">Every level is useful on its own</h3>
+          <p data-i18n="ex.lvl.p">The overall score is a summary. The three dimensions side by side show what is gained and what is lost, and the categories and metrics explain why.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ============================================================ quickstart -->
+    <section class="section quickstart" id="quickstart" aria-labelledby="qs-title">
+      <div class="section-head">
+        <p class="kicker" data-i18n="qs.kicker">Quickstart</p>
+        <h2 id="qs-title" class="reveal-title" data-i18n="qs.title">From a CSV to your first evaluation in four steps.</h2>
+        <p class="section-lead" data-i18n="qs.lead">METIS 2.0 needs Python 3.14 or newer.</p>
+      </div>
+
+      <div class="tabs reveal" data-tabs>
+        <div class="tab-list" role="tablist">
+          <button role="tab" aria-selected="true" aria-controls="tab-install" id="t-install" data-i18n="qs.t1">1 · Install</button>
+          <button role="tab" aria-selected="false" aria-controls="tab-schema" id="t-schema" tabindex="-1" data-i18n="qs.t2">2 · Schema</button>
+          <button role="tab" aria-selected="false" aria-controls="tab-config" id="t-config" tabindex="-1" data-i18n="qs.t3">3 · Config</button>
+          <button role="tab" aria-selected="false" aria-controls="tab-run" id="t-run" tabindex="-1" data-i18n="qs.t4">4 · Run</button>
+          <button role="tab" aria-selected="false" aria-controls="tab-py" id="t-py" tabindex="-1">Python</button>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="tab-install" aria-labelledby="t-install">
+<pre class="code" data-lang="bash"><button class="copy" type="button" data-i18n="copy">copy</button><code data-i18n="code.install"># from PyPI
+pip install metis-val
+
+# with the optional gradient-boosting backends
+pip install "metis-val[ml]"
+
+metis --help</code></pre>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="tab-schema" aria-labelledby="t-schema" hidden>
+<pre class="code" data-lang="bash"><button class="copy" type="button" data-i18n="copy">copy</button><code data-i18n="code.schema"># propose a schema from the real table, then review it
+metis infer-schema data/real/cardio_train.csv
+
+# order cannot be inferred: declare ordinals and their levels yourself</code></pre>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="tab-config" aria-labelledby="t-config" hidden>
+<pre class="code" data-lang="yaml"><button class="copy" type="button" data-i18n="copy">copy</button><code>data:
+  real: "data/real/cardio_train.csv"
+  synthetic: "data/synth/cardio_synth.csv"
+  target: "cardio"
+  task_type: "classification"
+  schema:
+    age: continuous
+    gender: nominal
+    height: {type: discrete, step: 1}
+    weight: continuous
+    cholesterol: {type: ordinal, levels: [1, 2, 3]}
+    smoke: nominal
+    cardio: nominal
+
+metrics:
+  - "fidelity"
+  - "utility.tstr"
+  - "utility.log_loss"
+  - "privacy.dataset_based"
+
+calibration:
+  n_iterations: 10
+
+report:
+  formats: ["json", "md"]
+  output_dir: "reports/evaluation"</code></pre>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="tab-run" aria-labelledby="t-run" hidden>
+<pre class="code" data-lang="bash"><button class="copy" type="button" data-i18n="copy">copy</button><code data-i18n="code.run"># measure the references once per real table (cached)
+metis calibrate --config config.yaml
+
+# score the synthetic table
+metis evaluate --config config.yaml
+
+# compare generators from Python (see the benchmark guide)
+python -c "from metis.sota_models import BenchmarkOrchestrator as B; B('config.yaml').run_benchmark()"</code></pre>
+        </div>
+
+        <div class="tab-panel" role="tabpanel" id="tab-py" aria-labelledby="t-py" hidden>
+<pre class="code" data-lang="python"><button class="copy" type="button" data-i18n="copy">copy</button><code data-i18n="code.py">import pandas as pd
+from metis import Evaluator
+
+real = pd.read_csv("train.csv")        # what the generator saw
+holdout = pd.read_csv("holdout.csv")   # real rows it never saw
+synth = pd.read_csv("synthetic.csv")
+
+evaluator = Evaluator()
+summary = evaluator.evaluate(real, synth, config, holdout=holdout)
+
+# or, from a YAML file
+summary = evaluator.run_from_config("config.yaml")</code></pre>
+        </div>
+      </div>
+
+      <div class="qs-links reveal">
+        <a class="link-card" href="docs/getting-started/quickstart/" data-docs><b data-i18n="ql.1.t">Quickstart guide</b><span data-i18n="ql.1.s">Every step, explained</span></a>
+        <a class="link-card" href="docs/reference/configuration/" data-docs><b data-i18n="ql.2.t">YAML reference</b><span data-i18n="ql.2.s">All sections and keys</span></a>
+        <a class="link-card" href="docs/reference/metrics/" data-docs><b data-i18n="ql.3.t">Metric reference</b><span data-i18n="ql.3.s">Every metric, where it sits in the tree</span></a>
+        <a class="link-card" href="docs/guides/benchmark/" data-docs><b data-i18n="ql.4.t">Benchmark guide</b><span data-i18n="ql.4.s">Compare generators across seeds, with statistical tests</span></a>
+      </div>
+    </section>
+
+    <!-- ============================================================ cite -->
+    <section class="section cite" id="cite" aria-labelledby="cite-title">
+      <div class="cite-inner reveal">
+        <div>
+          <p class="kicker" data-i18n="ct.kicker">Open source · MIT</p>
+          <h2 id="cite-title" data-i18n="ct.title">Use it, extend it, cite it.</h2>
+          <p class="section-lead" data-i18n="ct.lead">Add your own metric with one decorator, or your own generator to the benchmark. If METIS helps your work, please cite the software.</p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="https://github.com/SergioArroni/METIS" rel="noopener">GitHub</a>
+            <a class="btn btn-ghost" href="https://pypi.org/project/metis-val/" rel="noopener">PyPI</a>
+            <a class="btn btn-ghost" href="docs/guides/extending/" data-docs data-i18n="ct.ext">Extending METIS</a>
+          </div>
+        </div>
+<pre class="code bib" data-lang="bibtex"><button class="copy" type="button" data-i18n="copy">copy</button><code>@software{metis2026,
+  author  = {Arroni, Sergio},
+  title   = {{METIS}: calibrated evaluation of
+             synthetic tabular data},
+  version = {2.0.0},
+  year    = {2026},
+  url     = {https://github.com/SergioArroni/METIS}
+}</code></pre>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="foot-brand">
+      <img class="brand-mark" src="assets/img/mark.svg" alt="" width="28" height="28">
+      <span>METIS 2.0</span>
+    </div>
+    <p class="foot-note" data-i18n="ft.note">Named after the Titaness of wisdom and good counsel. MIT licensed.</p>
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="docs/" data-docs data-i18n="ft.docs">Documentation</a>
+      <a href="docs/changelog/" data-docs data-i18n="ft.log">Changelog</a>
+      <a href="https://github.com/SergioArroni/METIS" rel="noopener">GitHub</a>
+      <a href="https://pypi.org/project/metis-val/" rel="noopener">PyPI</a>
+      <a href="#top" data-i18n="ft.top">Back to top ↑</a>
+    </nav>
+  </footer>
+
+  <div class="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/lenis@1.3.4/dist/lenis.min.js" defer></script>
+  <script src="assets/js/i18n.js" defer></script>
+  <script src="assets/js/main.js" defer></script>
+</body>
+</html>

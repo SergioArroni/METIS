@@ -27,15 +27,21 @@ jobs:
           version: "latest"
 
       - name: Set up Python
-        run: uv python install 3.12
+        run: uv python install 3.14
 
       - name: Install documentation dependencies
         run: |
           uv venv
-          uv pip install mkdocs-material mkdocs-minify-plugin
+          uv pip install mkdocs-material mkdocs-minify-plugin mkdocs-static-i18n
 
       - name: Build documentation
-        run: uv run mkdocs build -f docs/mkdocs.yml -d ../site
+        # MkDocs reference under /docs/, hand-built landing page at the root
+        run: uv run mkdocs build --strict -f docs/mkdocs.yml -d ../site/docs
+
+      - name: Add landing page
+        run: |
+          cp -r docs/landing/. site/
+          touch site/.nojekyll
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

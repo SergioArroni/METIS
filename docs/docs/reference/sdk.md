@@ -1,104 +1,140 @@
 # Python SDK
 
-## Overview
-
-METIS provides two entry points for programmatic usage:
-
-- `Evaluator` class — full control with method calls
-- `evaluate_from_config()` — one-liner convenience function
-
-## Quick Usage
-
 ```python
 from metis import Evaluator, evaluate_from_config
-
-# One-liner
-summary = evaluate_from_config("config.yaml")
-
-# Full control
-evaluator = Evaluator()
-summary = evaluator.run_from_config("config.yaml")
 ```
 
-## `Evaluator` Class
+Both names are loaded lazily from `metis.interface.sdk`, so `import metis` stays light.
+
+## `evaluate_from_config`
 
 ```python
-from metis import Evaluator
-
-evaluator = Evaluator()
+evaluate_from_config(config_path: str) -> RunSummary
 ```
 
-### `run_from_config(config_path: str) -> RunSummary`
+Runs the full pipeline from a YAML file. It is the same as `metis evaluate`: files are loaded, calibration is discovered or run, and reports are written.
 
-Run the full pipeline from a YAML config file.
+## `Evaluator`
 
 ```python
-summary = evaluator.run_from_config("metis/configs/config_cardio.yaml")
-print(summary.aggregates["composite_score"])
+Evaluator(
+    *,
+    cache_reference: bool = True,
+    max_cached_references: int = 4,
+    strict_config: bool = False,
+)
 ```
 
-### `evaluate(real, synth, config, seed=42) -> RunSummary`
+| Argument | Description |
+|---|---|
+| `cache_reference` | Reuse the preprocessed real table across `evaluate` calls with the same real table and `data` config. The preprocessing strips `id` columns and fits the caster on the real rows. The key is a content hash, so modifying the table in place invalidates it. Results are identical with and without the cache. |
+| `max_cached_references` | Size of the LRU cache of references |
+| `strict_config` | Raise a `ConfigError` on unknown config keys instead of warning |
 
-Evaluate pre-loaded DataFrames.
+### `run_from_config`
 
 ```python
-import pandas as pd
-
-real = pd.read_csv("data/real/cardio.csv")
-synth = pd.read_csv("data/synth/cardio_synth.csv")
-
-config = {
-    "data": {
-        "target": "cardio",
-        "task_type": "classification",
-        "schema": {
-            "age": "continuous",
-            "gender": "categorical",
-            "cardio": "categorical",
-        },
-    },
-    "metrics": ["fidelity.ks", "fidelity.wasserstein", "privacy.dcr"],
-    "reproducibility": {"seed": 42},
-    "evaluation": {"n_runs": 1},
-    "report": {"output_dir": "reports/", "formats": ["json"]},
-}
-
-summary = evaluator.evaluate(real, synth, config, seed=42)
+ev.run_from_config(config_path: str) -> RunSummary
 ```
 
-## `evaluate_from_config(config_path: str) -> RunSummary`
+Same as `evaluate_from_config`.
 
-Convenience function equivalent to `Evaluator().run_from_config(path)`.
+### `evaluate`
 
 ```python
-from metis import evaluate_from_config
-
-summary = evaluate_from_config("config.yaml")
+ev.evaluate(
+    real: pd.DataFrame,
+    synth: pd.DataFrame,
+    config: dict,
+    seed: int | None = None,
+    *,
+    holdout: pd.DataFrame | None = None,
+    utility_signal: dict | None = None,
+) -> RunSummary
 ```
 
-## `RunSummary` Object
+Evaluates DataFrames that are already loaded. No files are read, and no reports are written.
 
-The result of any evaluation:
+| Argument | Description |
+|---|---|
+| `real` | The real rows the generator was trained on |
+| `synth` | The synthetic table |
+| `config` | The same structure as the YAML. It needs `data.schema` (or `"auto"`) and a non-empty `metrics`. Paths under `data` are not used. |
+| `seed` | `None` uses `evaluation.seed`, then `reproducibility.seed`, then 42 |
+| `holdout` | Real rows the generator never saw. They are preprocessed exactly like `real` and handed to the metrics. |
+| `utility_signal` | The result of `measure_utility_signal` for this real table |
+
+!!! warning "Holdout"
+    Without `holdout`, if any privacy metric ran, `evaluate` emits a `MissingHoldoutWarning` and adds the message to `summary.artifacts["warnings"]`. The eight dataset-based privacy metrics are then `not_applicable`.
+
+!!! warning "Calibration"
+    `evaluate` has no config path, so it does not run or discover the calibration cache. Set `config["calibration"]["bounds_file"]` to a bounds file (for example one written by `metis calibrate`) to get calibrated scores. Without it the scores are harmonized only.
+
+### `measure_utility_signal`
 
 ```python
-summary.plan           # EvalPlan: metric_ids, seed, cv_splits
-summary.results        # list[MetricResult]: per-metric results
-summary.aggregates     # dict: fidelity_score, utility_score, privacy_score, composite_score
-summary.artifacts      # dict: metadata (schema_applied, seeds_used, etc.)
+ev.measure_utility_signal(
+    real: pd.DataFrame,
+    config: dict,
+    seed: int | None = None,
+    *,
+    holdout: pd.DataFrame | None = None,
+    n_half_samples: int = 20,
+) -> dict | None
 ```
 
-### `MetricResult`
+This decides **once** whether `real` carries signal for the utility metrics. The rule is a TTR gain above 3·√2·σ, with σ estimated from `n_half_samples` half-samples instead of the five of a single evaluation. It also fixes the anchors of the utility scale. Pass the result to every `evaluate` of the same real table: they then train only the synthetic strategies and all follow the same decision. It returns `None` when the config has no target or nothing could be measured.
 
 ```python
-for result in summary.results:
-    print(f"{result.id}: {result.value:.3f} ({result.family})")
-    # fidelity.ks: 0.850 (fidelity)
+ev = Evaluator()
+signal = ev.measure_utility_signal(real, config, holdout=holdout)
+for synth in candidates:
+    summary = ev.evaluate(real, synth, config, holdout=holdout, utility_signal=signal)
+    print(summary.aggregates["composite_score"])
 ```
 
-| Attribute | Type | Description |
-|-----------|------|-------------|
-| `id` | `str` | Metric identifier (e.g., `fidelity.ks`) |
-| `value` | `float` | Normalized score [0, 1] |
-| `family` | `str` | Dimension: fidelity, utility, or privacy |
-| `details` | `dict` | Per-column or additional details |
-| `purpose_tags` | `set[str]` | Semantic tags |
+A calibration bounds file already carries this decision. An explicit `utility_signal=` takes precedence over it.
+
+### `clear_cache`
+
+```python
+ev.clear_cache() -> None
+```
+
+Forgets every cached reference.
+
+## `RunSummary`
+
+| Attribute | Content |
+|---|---|
+| `plan` | `EvalPlan`: `metric_ids` (after expanding shorthands), `seed`, `cv_splits` |
+| `results` | List of `MetricResult` (`id`, `value`, `details`, `family`, `purpose_tags`, `status`) |
+| `aggregates` | Scores and diagnostics (see below) |
+| `artifacts` | `warnings`, `schema_applied`, `excluded_id_columns`, `seed`, row counts (`rows`, `rows_compared`, `rows_before_equalising`, `synth_cells_invalid`, `synth_rows_with_invalid`), `constraints`, `inferred_schema` (with `schema: auto`), provenance |
+
+Main `aggregates` keys:
+
+| Key | Content |
+|---|---|
+| `composite_score` | Composite (NaN if no dimension has a score) |
+| `fidelity_score`, `utility_score`, `privacy_score` | Dimension scores |
+| `<dimension>_score_raw` | Before calibration |
+| `<dimension>_count` | Metrics of the dimension that ran |
+| `<dimension>_not_applicable`, `<dimension>_failed_metrics`, `<dimension>_complete` | What did not enter |
+| `hierarchy` | Category and subcategory scores |
+| `calibration_method`, `calibrated_metrics`, `calibration_excluded`, `calibration_missing`, `calibration_errors`, `calibration_warnings`, `composite_score_calibrated` | Calibration (when bounds are used) |
+| `composite_families`, `composite_weights` | Dimensions in the composite and their weights |
+| `total_metrics`, `successful_metrics`, `not_applicable_metrics`, `failed_metrics` | Counts |
+
+## Lower-level entry points
+
+| Object | Module | Use |
+|---|---|---|
+| `Orchestrator` | `metis.application.orchestrator` | `run(path)`, `evaluate_dataframes(real, synth, config, seed, skip_reports=True, config_path=None, *, holdout, reference, utility_signal)`, `prepare_reference(real, config)` |
+| `infer_schema`, `InferenceThresholds` | `metis.infrastructure.typing` | Schema inference |
+| `CalibrationBounds`, `MetricCalibrator` | `metis.calibrate` | Load, inspect or compute bounds |
+| `BenchmarkOrchestrator`, `BenchmarkReporter`, `GeneratorRegistry` | `metis.sota_models` | Benchmark |
+| `register` | `metis.infrastructure.metrics.registry` | Register a metric |
+| `validate`, `register_function` | `metis.infrastructure.constraints` | Domain rules |
+
+Passing `config_path=` to `Orchestrator.evaluate_dataframes` enables calibration discovery from that YAML, as the benchmark does.

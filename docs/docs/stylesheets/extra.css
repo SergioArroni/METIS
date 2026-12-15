@@ -1,0 +1,122 @@
+/* METIS 2.0 documentation theme: graphite and cyan, matching the landing page. */
+@import url('https://api.fontshare.com/v2/css?f[]=clash-display@500,600&f[]=satoshi@400,500,700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root {
+  --md-text-font: "Satoshi";
+  --md-code-font: "JetBrains Mono";
+  --metis-heading-font: "Clash Display", "Satoshi", system-ui, sans-serif;
+}
+
+/* ---------- Dark scheme (default) ---------- */
+[data-md-color-scheme="slate"] {
+  --metis-bg: #0A0C10;
+  --metis-surface: #11151C;
+  --metis-text: #E9E6DF;
+  --metis-cyan: #6EE7F9;
+
+  --md-hue: 220;
+  --md-default-bg-color: var(--metis-bg);
+  --md-default-fg-color: var(--metis-text);
+  --md-default-fg-color--light: rgba(233, 230, 223, 0.72);
+  --md-default-fg-color--lighter: rgba(233, 230, 223, 0.45);
+  --md-default-fg-color--lightest: rgba(233, 230, 223, 0.14);
+  --md-typeset-color: var(--metis-text);
+  --md-code-bg-color: var(--metis-surface);
+  --md-code-fg-color: var(--metis-text);
+  --md-footer-bg-color: var(--metis-surface);
+  --md-footer-bg-color--dark: var(--metis-bg);
+  --md-admonition-bg-color: var(--metis-surface);
+  --md-typeset-table-color: rgba(233, 230, 223, 0.12);
+}
+
+[data-md-color-scheme="slate"][data-md-color-primary="custom"] {
+  --md-primary-fg-color: #6EE7F9;
+  --md-primary-fg-color--light: #A5F3FC;
+  --md-primary-fg-color--dark: #22D3EE;
+  --md-primary-bg-color: #0A0C10;
+  --md-primary-bg-color--light: rgba(10, 12, 16, 0.7);
+  --md-typeset-a-color: #6EE7F9;
+}
+
+[data-md-color-scheme="slate"][data-md-color-accent="custom"] {
+  --md-accent-fg-color: #6EE7F9;
+  --md-accent-fg-color--transparent: rgba(110, 231, 249, 0.12);
+  --md-accent-bg-color: #0A0C10;
+  --md-accent-bg-color--light: rgba(10, 12, 16, 0.7);
+}
+
+/* Dark header and tabs on the surface colour, cyan for the accents. */
+[data-md-color-scheme="slate"] .md-header,
+[data-md-color-scheme="slate"] .md-tabs {
+  /* Text, icons and search placeholder of the header read these two. */
+  --md-primary-bg-color: #E9E6DF;
+  --md-primary-bg-color--light: rgba(233, 230, 223, 0.7);
+  background-color: var(--metis-surface);
+  color: var(--metis-text);
+  border-bottom: 1px solid rgba(233, 230, 223, 0.08);
+}
+[data-md-color-scheme="slate"] .md-tabs__link--active,
+[data-md-color-scheme="slate"] .md-tabs__link:hover {
+  color: var(--metis-cyan);
+}
+[data-md-color-scheme="slate"] .md-search__form {
+  background-color: rgba(233, 230, 223, 0.06);
+}
+
+/* ---------- Light scheme ---------- */
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #F6F3EC;
+  --md-default-fg-color: #14171C;
+  --md-typeset-color: #14171C;
+  --md-code-bg-color: #ECE8DE;
+  --md-code-fg-color: #14171C;
+}
+
+[data-md-color-scheme="default"][data-md-color-primary="custom"] {
+  --md-primary-fg-color: #0E7490;
+  --md-primary-fg-color--light: #0891B2;
+  --md-primary-fg-color--dark: #155E75;
+  --md-primary-bg-color: #F6F3EC;
+  --md-primary-bg-color--light: rgba(246, 243, 236, 0.7);
+  --md-typeset-a-color: #0E7490;
+}
+
+[data-md-color-scheme="default"][data-md-color-accent="custom"] {
+  --md-accent-fg-color: #0E7490;
+  --md-accent-fg-color--transparent: rgba(14, 116, 144, 0.1);
+  --md-accent-bg-color: #F6F3EC;
+  --md-accent-bg-color--light: rgba(246, 243, 236, 0.7);
+}
+
+/* ---------- Typography ---------- */
+.md-typeset h1,
+.md-typeset h2,
+.md-typeset h3,
+.md-header__topic,
+.md-nav__title {
+  font-family: var(--metis-heading-font);
+  letter-spacing: 0.01em;
+}
+.md-typeset h1 {
+  font-weight: 600;
+  color: var(--md-default-fg-color);
+}
+.md-typeset h2 {
+  font-weight: 500;
+}
+.md-typeset code,
+.md-typeset pre {
+  font-variant-ligatures: none;
+}
+.md-typeset table:not([class]) th {
+  background-color: var(--md-code-bg-color);
+}
+
+/* theme.font is false, so Material falls back to system fonts: set them here */
+body, input, .md-typeset {
+  font-family: "Satoshi", -apple-system, "Segoe UI", system-ui, sans-serif;
+}
+code, kbd, pre, .md-typeset code {
+  font-family: "JetBrains Mono", ui-monospace, Consolas, monospace;
+}

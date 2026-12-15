@@ -1,76 +1,87 @@
-# Evaluate Mode
+# Evaluate a synthetic table
 
-Score a synthetic dataset against the real one across all configured metrics.
-
-## Prerequisites
-
-- A real CSV file
-- A synthetic CSV file (same columns)
-- A YAML config with `data.synthetic` pointing to the synthetic file
-
-## Command
+## From the command line
 
 ```bash
 metis evaluate --config config.yaml
 ```
 
-## What Happens Internally
+The config needs `data.real`, `data.synthetic`, a `schema` and `metrics`. Add `data.holdout` for privacy, a `calibration` section for calibrated scores, and a `report` section to write files. See [Configuration](../getting-started/configuration.md).
 
-1. **Load** — Reads real + synthetic CSVs
-2. **Preprocess** — SimpleCaster transforms heterogeneous types → uniform CAT/NUM views
-3. **Validate** — Checks schemas, NaN thresholds, column compatibility
-4. **Calibrate** — Estimates bounds (if calibration section present, or uses cached)
-5. **Evaluate** — Computes every metric listed in `metrics:`
-6. **Aggregate** — Stochastic dominance per family → composite score
-7. **Report** — Generates JSON and/or Markdown reports
+The command prints the composite score and one line per entry of `calibration_warnings`. It exits with 1 and an `Error:` message if anything fails.
 
-## Multi-Run Mode
+## From Python
 
-Set `evaluation.n_runs > 1` to run N repetitions with different seeds:
+```python
+from metis import Evaluator, evaluate_from_config
 
-```yaml
-evaluation:
-  n_runs: 5
+summary = evaluate_from_config("config.yaml")            # same as the CLI
+
+ev = Evaluator()
+summary = ev.evaluate(real_df, synth_df, config, holdout=holdout_df)
 ```
 
-This produces cross-run statistics (mean, std, confidence intervals) for each metric and score.
+The DataFrame API is described in [Python SDK](../reference/sdk.md). It reads no files and writes no reports, and it caches the preprocessed real table between calls.
 
-## Output
+## Before you run
 
-Reports are written to `report.output_dir`:
+- [x] **Train / holdout split.** The real table in `data.real` should be the rows the generator was trained on, and `data.holdout` real rows it never saw. Without a holdout the dataset-based privacy metrics are `not_applicable`.
+- [x] **Schema reviewed.** Draft it with `metis infer-schema`, then declare ordinals with their `levels`.
+- [x] **Target.** `data.target` (and `task_type`) are required for utility. Without a target, the utility metrics are `not_applicable`.
+- [x] **Calibration.** Without a `calibration` section the scores are harmonized but not calibrated.
+- [x] **Table sizes.** Real and synthetic are compared at the size of the smaller one (the larger is subsampled). If both are much larger than the calibration parts, the calibrated scores are optimistic and the run warns.
 
-| File | Contents |
-|------|----------|
-| `summary.json` | Compact summary with scores |
-| `all_metrics.json` | Full details for all metrics |
-| `summary.md` | Human-readable report |
+## Reading the result
 
-## Example
+### Scores
+
+| Key | Meaning |
+|---|---|
+| `composite_score` | The three dimensions combined with `ssd` (λ = 3) |
+| `fidelity_score`, `utility_score`, `privacy_score` | Each dimension, from its categories with `ssd` |
+| `hierarchy` | Every category and subcategory score |
+| `<dimension>_score_raw` | The same before calibration |
+
+A score is relative to the anchors. 1 means indistinguishable from an unseen real sample (fidelity and privacy) or as useful as real training data (utility). 0 means as bad as noise, as leaky as a copy, or as useless as a model without features.
+
+### Things to check besides the scores
+
+| Key | Look for |
+|---|---|
+| `calibration_warnings` | Metrics far below another real sample, even if the score is high |
+| `<dimension>_not_applicable` | Metrics that did not apply, such as no holdout or no target |
+| `<dimension>_failed_metrics`, `<dimension>_complete` | Metrics that failed: the dimension score is built from fewer metrics |
+| `calibration_excluded` | Metrics whose anchors are within their noise on this table |
+| `constraints` | Domain rules broken, with the share of rows and a 95 % interval |
+| `artifacts["warnings"]` | Unreadable synthetic values, unknown config keys, the calibration size |
+
+## Report files
+
+`report.formats` takes `json`, `md` (or `markdown`). Files go to `report.output_dir`:
+
+| File | Format | Content |
+|---|---|---|
+| `summary.json` | `json` | `scores` (all aggregates except the hierarchy), `metrics` (id, value, category, subcategory), `hierarchy_breakdown`, `constraints`, `data_schema` |
+| `all_metrics.json` | `json` | The plan, every result with its full `details`, and the applied schema. With `include_artifacts: true` it also holds the run artifacts. |
+| `summary.md` | `md` | A readable report. Per-metric details are included unless `include_details: false`. |
+| `__runs__/run_<i>.json` | (multi-run) | One compact summary per run when `evaluation.n_runs > 1` |
 
 ```yaml
-data:
-  real: "data/real/cardio_train.csv"
-  synthetic: "data/synth/cardio_ctgan.csv"
-  target: "cardio"
-  task_type: "classification"
-  schema:
-    age: continuous
-    gender: categorical
-    cholesterol: ordinal
-    cardio: categorical
-
-metrics:
-  - "fidelity"
-  - "utility"
-  - "privacy.dataset_based"
-
-calibration:
-  n_iterations: 5
-
-evaluation:
-  n_runs: 3
-
 report:
   formats: ["json", "md"]
-  output_dir: "reports/cardio_ctgan"
+  output_dir: "reports/run_cardio"
+  include_details: true      # default
+  include_artifacts: false   # default
 ```
+
+!!! note "Reports and privacy"
+    Descriptive statistics in the reports suppress small cells. Categories with fewer than 5 rows are pooled as `__redacted__`, and at most 50 categories are kept verbatim, with the rest pooled as `__other__`. Change these limits with the environment variables `METIS_REDACT_MIN_COUNT` and `METIS_REDACT_TOP_K` (0 disables).
+
+## Several runs
+
+```yaml
+evaluation:
+  n_runs: 5      # seeds 42..46 with reproducibility.seed: 42
+```
+
+Every run uses its own seed for the subsampling and the models. The summary reports the mean of each metric over the runs and recomputes the aggregates from those means. It adds `multi_run_statistics` and the seeds used.

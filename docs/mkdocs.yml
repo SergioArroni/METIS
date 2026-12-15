@@ -1,43 +1,94 @@
+# Build requirements (tested): mkdocs==1.6.1, mkdocs-material==9.8.2,
+# mkdocs-minify-plugin==0.8.0, mkdocs-static-i18n==1.3.1
+#   pip install mkdocs-material mkdocs-minify-plugin mkdocs-static-i18n
 site_name: METIS
-site_url: https://SergioArroni.github.io/METIS/
-site_description: A modular framework for evaluating synthetic tabular data quality, utility, and privacy preservation
+site_url: https://sergioarroni.github.io/METIS/docs/
+site_description: METIS 2.0 documentation. Evaluate synthetic tabular data in fidelity, utility and privacy.
 site_author: Sergio Arroni
 
 repo_name: SergioArroni/METIS
 repo_url: https://github.com/SergioArroni/METIS
+edit_uri: ""
 
 docs_dir: docs
 
 theme:
   name: material
+  font: false
+  logo: assets/mark.svg
+  favicon: assets/favicon.svg
   palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: indigo
-      accent: deep purple
-      toggle:
-        icon: material/brightness-7
-        name: Switch to dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: indigo
-      accent: deep purple
+    - scheme: slate
+      primary: custom
+      accent: custom
       toggle:
         icon: material/brightness-4
         name: Switch to light mode
+    - scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
   features:
     - navigation.tabs
     - navigation.sections
-    - navigation.expand
     - navigation.top
+    - navigation.footer
+    - navigation.indexes
     - search.highlight
     - content.code.copy
     - content.tabs.link
+    - toc.follow
   icon:
     repo: fontawesome/brands/github
 
+extra:
+  homepage: https://sergioarroni.github.io/METIS/
+
+extra_css:
+  - stylesheets/extra.css
+
 plugins:
   - search
+  - i18n:
+      docs_structure: suffix
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+        - locale: es
+          name: Español
+          build: true
+          site_description: Documentación de METIS 2.0. Evalúa datos tabulares sintéticos en fidelidad, utilidad y privacidad.
+          nav_translations:
+            Overview: Inicio
+            Getting started: Primeros pasos
+            Installation: Instalación
+            Quickstart: Inicio rápido
+            Configuration: Configuración
+            Concepts: Conceptos
+            Types and schema: Tipos y esquema
+            Taxonomy: Taxonomía
+            Harmonization: Armonización
+            Calibration: Calibración
+            Aggregation: Agregación
+            Domain rules: Reglas de dominio
+            Architecture: Arquitectura
+            Guides: Guías
+            Evaluate: Evaluar
+            Calibrate: Calibrar
+            Benchmark: Benchmark
+            Extending METIS: Ampliar METIS
+            Reference: Referencia
+            Metrics: Métricas
+            Configuration (YAML): Configuración (YAML)
+            CLI: CLI
+            Python SDK: SDK de Python
+            Changelog: Cambios
   - minify:
       minify_html: true
 
@@ -51,6 +102,7 @@ markdown_extensions:
           format: !!python/name:pymdownx.superfences.fence_code_format
   - pymdownx.highlight:
       anchor_linenums: true
+  - pymdownx.inlinehilite
   - pymdownx.tabbed:
       alternate_style: true
   - pymdownx.tasklist:
@@ -58,28 +110,32 @@ markdown_extensions:
   - tables
   - attr_list
   - md_in_html
+  - def_list
   - toc:
       permalink: true
 
 nav:
-  - Home: index.md
-  - Getting Started:
+  - Overview: index.md
+  - Getting started:
       - Installation: getting-started/installation.md
-      - Quick Start: getting-started/quickstart.md
+      - Quickstart: getting-started/quickstart.md
       - Configuration: getting-started/configuration.md
+  - Concepts:
+      - Types and schema: concepts/types-and-schema.md
+      - Taxonomy: concepts/taxonomy.md
+      - Harmonization: concepts/harmonization.md
+      - Calibration: concepts/calibration.md
+      - Aggregation: concepts/aggregation.md
+      - Domain rules: concepts/domain-rules.md
+      - Architecture: concepts/architecture.md
   - Guides:
       - Evaluate: guides/evaluate.md
       - Calibrate: guides/calibrate.md
       - Benchmark: guides/benchmark.md
       - Extending METIS: guides/extending.md
   - Reference:
-      - All Metrics (48): reference/metrics.md
+      - Metrics: reference/metrics.md
+      - Configuration (YAML): reference/configuration.md
       - CLI: reference/cli.md
       - Python SDK: reference/sdk.md
-      - YAML Schema: reference/configuration.md
-  - Concepts:
-      - Architecture: concepts/architecture.md
-      - Calibration: concepts/calibration.md
-      - Normalization: concepts/normalization.md
-      - Metric Taxonomy: concepts/taxonomy.md
   - Changelog: changelog.md
