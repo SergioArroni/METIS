@@ -37,15 +37,14 @@ class DPCTGANGenerator(BaseGenerator):
     * Continuous bounds: from ``bounds`` (public, declared in the config) at no
       cost; for columns without declared bounds, smartnoise infers them with
       ``preprocessor_eps`` (a share of the budget it subtracts from training).
-      The previous version read the *exact* min/max of the real table with
-      ``preprocessor_eps=0``: not private, and outside the declared ε.
+      Reading the *exact* min/max of the real table with
+      ``preprocessor_eps=0`` would be neither private nor within the declared ε.
     * High-cardinality categorical columns (dropped from the GAN to avoid OOM)
       are sampled from a Laplace-noised histogram (a share of ε) over a domain
       declared public in ``public_domains``; without a declared domain the
       column is filled with the constant ``SUPPRESSED`` (the labels themselves,
-      e.g. host names, are private).  The previous version bootstrapped the
-      *real* values (in Airbnb, real ``name``/``host_name``/``license``) with
-      no DP at all.
+      e.g. host names, are private); bootstrapping the *real* values (in
+      Airbnb, real ``name``/``host_name``/``license``) would have no DP at all.
     * The rest is DP-SGD on the discriminator.
 
     Robustness: rows with missing values are dropped before training (a NaN in

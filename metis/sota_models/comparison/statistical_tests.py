@@ -32,8 +32,8 @@ class TestResult:
     # Kendall's coefficient of concordance (Friedman only), tie-corrected.
     kendall_w: float | None = None
     # Blocks and methods actually tested, and what had to be left out
-    # because of missing scores (a NaN used to turn the test into "not
-    # significant" without saying so).
+    # because of missing scores (a NaN would otherwise turn the test into
+    # "not significant" without saying so).
     n_blocks: int | None = None
     dropped_blocks: list | None = None
     dropped_methods: list | None = None

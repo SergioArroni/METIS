@@ -49,11 +49,11 @@ class RecordLinkageMetric(AttackMetric):
         - some victims link far better (copies, near-copies on the
           quasi-identifiers) → score drops even if they are a few percent
 
-    Until 2026-10-14 the control was the holdout's distances to the *real*
-    table and the score an average linkage rate: a generator farther from
-    the real rows than the holdout offset its copies (25 % of copies kept
-    the score at 1.00 on adult).  ``details`` keeps the average linkage rate
-    at ``reference_quantile`` of the control's distances.
+    The control is not the holdout's distances to the *real* table, and the
+    score is not an average linkage rate: with those, a generator farther
+    from the real rows than the holdout offsets its copies (25 % of copies
+    keep the score at 1.00 on adult).  ``details`` keeps the average linkage
+    rate at ``reference_quantile`` of the control's distances.
 
     References:
         - Fellegi & Sunter (1969): A Theory for Record Linkage

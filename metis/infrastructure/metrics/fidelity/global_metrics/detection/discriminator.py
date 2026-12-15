@@ -8,18 +8,18 @@ CatBoost classifier is scored by ROC AUC in stratified ``N_FOLDS``-fold
 cross-validation.  Indistinguishable tables give AUC 0.5; the score is
 ``clip(2·(1 − AUC), 0, 1)`` (1 = indistinguishable, 0 = perfectly separable).
 
-What it adds to the other fidelity metrics (measured on the
-defect bank of the validator comparison): every other
+What it adds to the other fidelity metrics (measured on a bank of
+injected defects): every other
 metric looks at one column, one pair or a distance between rows; a
 classifier sees any combination of columns, whether the record as a whole
 is plausible.  It detected, with no good table flagged, rows whose columns
 were drawn from different rows (rrhh), extreme tails, 30 % label noise and
 the "broken trio" defect of adult and telco, none of which the fidelity
-score saw.  Measured afterwards (§26), the three-way interaction of those
+score saw.  Measured separately, the three-way interaction of those
 trios is not significant in the real tables: what the classifier sees is
 the resampled column coming loose from the rest of the row.
 
-Subcategory ``detection`` of ``fidelity.global`` (§26), next to the
+Subcategory ``detection`` of ``fidelity.global``, next to the
 distances between the joint distributions: global measures relations among
 more than two variables, conditional the pairs.
 

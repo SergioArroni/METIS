@@ -44,10 +44,10 @@ class NNAAMetric(EmpiricalSimilarityMetric):
 
     (0.5 is the loss of an exact copy: ``AA_TS = 0``, ``AA_ES ≈ 0.5``).  The
     three tables are subsampled to the same size, as AA requires.  An
-    average-case view, like DCR.  Until 2026-10-14 the score was the
-    accuracy against the real table alone: it measured resemblance, so a
-    generator farther from the real rows hid its copies (25 % of copies kept
-    it at 0.86 on adult) and an independent sample scored 0.91 on telco.
+    average-case view, like DCR.  The accuracy against the real table alone
+    would measure resemblance: a generator farther from the real rows hides
+    its copies (25 % of copies keep it at 0.86 on adult) and an independent
+    sample scores 0.91 on telco.
 
     References:
         - Yale et al. (2019): Privacy Preserving Synthetic Health Data

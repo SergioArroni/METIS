@@ -7,9 +7,9 @@ value and written in the column's notes, so the result is auditable without bein
 
 Mapping to METIS types:
 
-- identifier candidate (Q0), non-tabular blob, empty column -> ``id`` (excluded from evaluation);
+- identifier candidate, non-tabular blob, empty column -> ``id`` (excluded from evaluation);
 - categorical, constant, free text, boolean, small integer code -> ``nominal``. An order cannot
-  be inferred statically (Q2 needs the user), so categoricals are never ``ordinal``;
+  be inferred statically (only the user knows it), so categoricals are never ``ordinal``;
 - continuous numeric -> ``continuous``; timestamps -> ``continuous`` with ``datetime: True``;
 - discrete numeric -> ``discrete`` with ``levels`` (enumerated domain) or ``step`` (lattice), or
   ``log_step`` for a lattice regular in orders of magnitude.

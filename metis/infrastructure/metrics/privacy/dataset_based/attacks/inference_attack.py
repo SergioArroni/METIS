@@ -54,18 +54,17 @@ class InferenceAttackMetric(AttackMetric):
        synthetic match lower the score even when the average accuracy
        barely moves.  ``privacy = e^{−ε̂}``, worst sensitive column.
 
-    Until 2026-10-14 the attacker was a random forest trained on the
-    synthetic table and the score the excess accuracy averaged over all
-    victims (the average stays in ``details``); without a holdout it fell
-    back to the majority class, which charged utility as risk.  Now the
-    metric needs the holdout.  ``n_estimators``/``max_depth`` are accepted
-    for configuration compatibility and unused.
+    The excess accuracy averaged over all victims stays in ``details``; as
+    the score it would miss a few disclosed records.  The metric needs the
+    holdout: without it, the natural fallback (the majority class as
+    baseline) would charge utility as risk.  ``n_estimators``/``max_depth``
+    are accepted for configuration compatibility and unused.
 
     Sensitive columns: ``sensitive_columns`` or, by default, the target
     (``context["target"]``); without either the metric returns NaN instead of
     attacking every column. Numeric sensitive columns with many distinct
     values are generalised into ``n_bins`` quantile bins and attacked as a
-    classification (the former train-on-synthetic / test-on-real R² was a
+    classification (a train-on-synthetic / test-on-real R² would be a
     utility score, not a privacy one).
 
     References:

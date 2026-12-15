@@ -28,8 +28,8 @@ class StrategyResult:
     """Result from a single training strategy evaluation."""
 
     strategy: TrainingStrategy
-    score: float  # Mean raw metric over splits (weighted F1 or MAE)
-    raw_metric: float  # Raw metric value (F1 or MAE)
+    score: float  # Mean raw metric over splits (ROC AUC, MAE or QWK)
+    raw_metric: float  # Raw metric value (ROC AUC, MAE or QWK)
     scores_per_run: list[float]  # Scores from multiple runs
     std: float  # Standard deviation across runs
     best_params: dict[str, Any]  # Best hyperparameters from optimization

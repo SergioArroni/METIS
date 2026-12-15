@@ -67,10 +67,9 @@ class Chi2StatMetric(CatCatPairMetric):
     squared Cramér's V (:func:`bias_corrected_v2`): the chi-squared statistic
     scaled by ``n`` and by its theoretical maximum ``min(r, c) - 1``. The score of
     a pair is ``1 - |V~^2_real - V~^2_synth|`` (a bounded distance: no scale
-    parameter). The previous version compared raw ``chi^2 / n`` with
-    ``exp(-delta / 0.3)``; ``chi^2 / n`` grows with the number of categories,
-    so the same loss of association scored very differently in a 2x2 and in a
-    6x8 table.
+    parameter). Raw ``chi^2 / n`` would not do: it grows with the number of
+    categories, so the same loss of association would score very differently
+    in a 2x2 and in a 6x8 table.
 
     The metric is a monotone transform of Cramér's V of the same table; it is
     kept (rather than removed) because it weights errors differently

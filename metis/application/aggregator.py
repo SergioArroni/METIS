@@ -685,21 +685,20 @@ class Aggregator:
             "level_2": "mean",
             "level_3": "ssd",
         }
-        # Privacy: the mean too (2026-10-21).  With the median the two nearly
-        # blind subcategories (syntactic, empirical_similarity) outvoted the
-        # attacks: a synthetic table with 10 % of its rows copied from the
-        # training data scored 0.89.  With injected leaks in 4 tables the
-        # score drops 0.10 / 0.31 / 0.37 / 0.48 for 1 / 5 / 10 / 25 % copies
-        # (median: 0.01 / 0.06 / 0.11 / 0.25), with no drop when nothing
-        # leaks.  §20 of the method decisions.
+        # Privacy: the mean too.  With the median the two nearly blind
+        # subcategories (syntactic, empirical_similarity) outvote the attacks:
+        # a synthetic table with 10 % of its rows copied from the training
+        # data scores 0.89.  With injected leaks in 4 tables the mean drops
+        # 0.10 / 0.31 / 0.37 / 0.48 for 1 / 5 / 10 / 25 % copies (median:
+        # 0.01 / 0.06 / 0.11 / 0.25), with no drop when nothing leaks.
         self.privacy_aggs = {
             "level_1": "mean",
             "level_2": "mean",
             "level_3": "ssd",
         }
-        # Utility: the mean as well (2026-11-07).  It used to keep the old
-        # median default, but each utility node holds one model in practice
-        # (TSTR scored with the AUC, and with the log-loss), so the two agree.
+        # Utility: the mean as well.  Each utility node holds one model in
+        # practice (TSTR scored with the AUC, and with the log-loss), so mean
+        # and median agree; the mean matches fidelity and privacy.
         self.utility_aggs = {
             "level_1": "mean",
             "level_2": "mean",

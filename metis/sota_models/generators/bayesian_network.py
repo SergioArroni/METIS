@@ -27,9 +27,9 @@ except ImportError:
 def _bayesian_estimator():
     """Bayesian (BDeu) parameter estimator for the installed pgmpy.
 
-    pgmpy >= 1.1 wants an *instance* of a discrete estimator and raised
-    ``TypeError`` with the class ``BayesianEstimator`` the generator passed, so
-    BN failed on any recent install; older pgmpy wants the class.
+    pgmpy >= 1.1 wants an *instance* of a discrete estimator and raises
+    ``TypeError`` when given the class ``BayesianEstimator``; older pgmpy wants
+    the class.  This returns whichever the installed version accepts.
     """
     try:
         from pgmpy.parameter_estimator import DiscreteBayesianEstimator

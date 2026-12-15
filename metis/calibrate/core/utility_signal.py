@@ -5,9 +5,8 @@ target beyond sampling noise: TTR gain ≤ ``UTILITY_SIGNAL_MULTIPLE``·√2·σ
 docstring of ``ml_efficiency_metric``).  Inside one evaluation σ comes from
 five half-samples, and a standard deviation from five values is itself
 uncertain by ~35 % (1/√(2·4)), so on a table near the threshold the decision
-flipped with the seed: rrhh was not applicable on 4 of the 5 seeds of the
-2026-10-10 benchmark, and a generator's utility depended on which seeds
-counted.
+flips with the seed: rrhh is not applicable on 4 of 5 benchmark seeds, and a
+generator's utility would depend on which seeds count.
 
 The calibration measures it once per real table: ``N_SPLITS`` splits of the
 real table (60/20/20, as the calibration iterations and the benchmark), with

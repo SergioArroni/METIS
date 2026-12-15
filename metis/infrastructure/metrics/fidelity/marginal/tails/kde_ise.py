@@ -45,8 +45,8 @@ class KDEISEMetric(TailMetric):
         synth_values = synth_col.values
 
         # Constant columns have a Dirac density: the ISE against anything else
-        # is infinite. It used to return |mean difference|, so a synthetic
-        # column collapsed onto the real mean scored a perfect 1.
+        # is infinite. Returning |mean difference| instead would give a
+        # synthetic column collapsed onto the real mean a perfect 1.
         real_const = np.ptp(real_values) == 0
         synth_const = np.ptp(synth_values) == 0
         if real_const or synth_const:

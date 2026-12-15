@@ -1,9 +1,9 @@
 """CART synthesiser as in synthpop (Reiter, 2005; Nowok, Raab & Dibben, 2016).
 
-The previous version bootstrapped real rows and then, three times over,
-replaced every column by ``model.predict`` — the mean or mode of a leaf,
-deterministically.  Without sampling, the variance vanished (a continuous
-column came out with 3 distinct values, another with standard deviation 0).
+Each value is sampled from a leaf rather than replaced by ``model.predict``
+(the mean or mode of the leaf): without sampling the variance vanishes (a
+continuous column comes out with a handful of distinct values, another with
+standard deviation 0).
 
 Sequential CART, as synthpop's ``syn.cart``:
 

@@ -46,5 +46,5 @@ class CohensD(MarginalMetric):
         pooled_std = np.sqrt(((n1 - 1) * var1 + (n2 - 1) * var2) / (n1 + n2 - 2))
 
         # Two constant columns: identical if the values agree, totally different
-        # otherwise (it used to return 0, a perfect score, for 1 vs 5).
+        # otherwise (1 vs 5 must not get a perfect score).
         return relative_difference(real_col.mean() - synth_col.mean(), pooled_std)

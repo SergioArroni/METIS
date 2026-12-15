@@ -42,8 +42,8 @@ def __getattr__(name: str) -> Any:
     """Import the SDK on first use.
 
     ``import metis.domain`` stays light, and a missing dependency surfaces as
-    the real ``ImportError`` (it used to be swallowed at import time, so
-    ``from metis import Evaluator`` only said the name did not exist).
+    the real ``ImportError`` (swallowing it at import time would leave
+    ``from metis import Evaluator`` saying only that the name does not exist).
     """
     if name in __all__:
         from .interface import sdk

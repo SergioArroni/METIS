@@ -4,9 +4,8 @@ The benchmark splits the real table per seed into train / holdout / unseen
 (``comparison.orchestrator.split_real``).  ``real_data`` returns rows of the
 *unseen* part: it is what a perfect generator that never memorised anything
 would produce, so it is the reference of the best case in fidelity, utility
-**and** privacy.  It used to split the whole table in two halves and be
-evaluated as n/2 vs n/2 while every other generator was n vs n; and the
-paper used it as the *lower* bound of privacy, which an unseen sample is not.
+**and** privacy.  It is evaluated at the same size as every other generator,
+and it is not a *lower* bound of privacy: an unseen sample leaks nothing.
 """
 
 import numpy as np

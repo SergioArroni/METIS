@@ -124,8 +124,8 @@ class OutliersCoverageMetric(GlobalFidelityMetric):
     def _compute_outlier_overlap(self, real_df: pd.DataFrame, synth_df: pd.DataFrame) -> float:
         """Agreement of the tail masses beyond the fences fitted on the real column.
 
-        Both tables are judged with the *same* fences (from the real data); each
-        table used to get its own, so a shifted synthetic column still looked
+        Both tables are judged with the *same* fences (from the real data); with
+        fences of its own, a shifted synthetic column would still look
         "as outlying as the real one". Per column the lower and upper tail
         masses are compared with a Bray-Curtis similarity on counts smoothed by
         +0.5 (``1 - sum|r - s| / sum(r + s)``); no outliers in either table is

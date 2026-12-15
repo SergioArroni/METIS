@@ -1,13 +1,12 @@
 """SMOTE-NC synthetic data generator.
 
-The previous version called ``imblearn``'s ``SMOTENC.fit_resample`` with
-``sampling_strategy="auto"``: that *oversamples the minority classes* and
-returns the original rows plus a few interpolated ones, so the "synthetic"
-table was mostly real rows (94 % with a balanced target), the target was
-forced to 50/50 and, in regression, every feature row was a real copy with
-the target re-drawn inside its decile.  It was a bootstrap, not a generator.
+``imblearn``'s ``SMOTENC.fit_resample`` with ``sampling_strategy="auto"``
+is not used: it *oversamples the minority classes* and returns the original
+rows plus a few interpolated ones, so the "synthetic" table would be mostly
+real rows (94 % with a balanced target) with the target forced to 50/50, a
+bootstrap rather than a generator.
 
-This version uses the SMOTE-NC rule (Chawla et al., 2002) as a synthesiser:
+This module uses the SMOTE-NC rule (Chawla et al., 2002) as a synthesiser:
 every output row is new.
 
 1. Draw a class with the real class frequencies (classification) — the

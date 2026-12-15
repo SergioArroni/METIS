@@ -37,7 +37,7 @@ class PointBiserialMetric(NumCatPairMetric):
         """Numeric-categorical pairs whose real categorical column is binary.
 
         A non-binary column is outside the metric's domain (not applicable),
-        not a failure: it used to count as an errored pair.
+        not a failure, so it is not counted as an errored pair.
         """
         return [
             (num, cat)
@@ -64,9 +64,9 @@ class PointBiserialMetric(NumCatPairMetric):
         Returns:
             tuple of (real_point_biserial, synth_point_biserial), signed: an
             inverted relation must cost. Both sides code the same category
-            as 1 (the first of the sorted real categories); it used to be
-            the first category *seen* in each table, so without absolute
-            values the sign would depend on row order.
+            as 1 (the first of the sorted real categories); with the first
+            category *seen* in each table instead, the signed value would
+            depend on row order.
         """
         # Only for binary categories
         real_cats = sorted(map(str, real_col2.unique()))

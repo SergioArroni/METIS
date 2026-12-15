@@ -4,9 +4,9 @@
 * privacy: an exact copy of the training rows (the most a generator can
   leak), evaluated with the holdout, as a synthetic table is.
 
-Uniform noise used to be the privacy floor too, but noise is perfectly
-private: with the relative privacy metrics it scores ≈1, like the upper
-reference, and the bounds came out inverted (study ``calib_v2``).
+Uniform noise is not the privacy floor: noise is perfectly private, so with
+the relative privacy metrics it scores ≈1, like the upper reference, and the
+bounds would come out inverted.
 """
 
 import logging

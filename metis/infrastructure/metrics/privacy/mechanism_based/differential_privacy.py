@@ -32,17 +32,17 @@ class DifferentialPrivacyMetric(MechanismPrivacyMetric):
        ``privacy_epsilon``) attribute, via ``context["generative_model"]``.
 
     Without either the score is NaN with ``details["error"]``: there is no
-    guarantee to score. (It used to fall back to a hard-coded ε = 1 and
-    report 0.61 for every table, which the privacy family then averaged as
-    if it had been measured.) A non-finite or negative epsilon is an error.
+    guarantee to score. (A hard-coded fallback such as ε = 1 would report
+    0.61 for every table, which the privacy family would then average as if
+    it had been measured.) A non-finite or negative epsilon is an error.
 
     Score: ``exp(−ε/2)`` (ε ≥ 100 → 0).  δ is a validity condition, not a
-    penalty (Dwork & Roth 2014, §2.3): with δ ≥ 1/n a mechanism that
+    penalty (Dwork & Roth 2014, Sec. 2.3): with δ ≥ 1/n a mechanism that
     publishes a whole record satisfies (ε, δ)-DP, so the guarantee is void
     and the score is 0; with δ < 1/n the score is that of ε.  n is the
-    number of training records.  Until 2026-10-19 the score subtracted
-    ``min(0.2, 100·δ)``, constants without a reference: a void δ = 0.01 cost
-    only 0.2 and a sound δ = 1e-5 cost 0.001.
+    number of training records.  A penalty such as ``min(0.2, 100·δ)`` would
+    rest on constants without a reference: a void δ = 0.01 would cost only
+    0.2 and a sound δ = 1e-5 would cost 0.001.
 
         - ε = 0.1 → 0.95
         - ε = 1 → 0.61

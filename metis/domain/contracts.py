@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 # The closed set of variable types (rules I-IV: nominal,
 # ordinal, continuous numeric, discrete numeric), plus ``id`` for the columns
-# excluded from evaluation (question Q0: identifiers, non-tabular blobs).
+# excluded from evaluation (identifiers, non-tabular blobs).
 # ``metis.infrastructure.typing.infer_schema`` infers them.
 SUPPORTED_TYPES = {"nominal", "ordinal", "continuous", "discrete", "id"}
 

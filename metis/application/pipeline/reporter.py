@@ -54,8 +54,8 @@ class ReportGenerator:
                 self._logger.exception("Failed to generate %s report: %s", fmt, exc)
                 failed[fmt] = f"{type(exc).__name__}: {exc}"
         if failed:
-            # Logged and forgotten before: ``metis evaluate`` exited 0 with a
-            # report missing.
+            # Raise instead of only logging, so ``metis evaluate`` does not exit 0
+            # with a report missing.
             raise ReportError(f"Report generation failed for {failed}")
 
     # ----- helpers for multi-run persistence ---------------------------------

@@ -1,11 +1,10 @@
 """The one way METIS splits a real table into training, holdout and unseen parts.
 
 The benchmark splits each real table per seed, and the calibration splits it
-once per iteration to build its references.  Both used to do it differently:
-the benchmark with a split stratified by the target, the calibration with a
-plain permutation.  A reference is only the right anchor for an evaluation if
-it is built the way the evaluated tables were, so both now call
-:func:`split_real` (2026-11-11).
+once per iteration to build its references.  A reference is only the right
+anchor for an evaluation if it is built the way the evaluated tables were
+(e.g. a split stratified by the target against a plain permutation would
+differ), so both call :func:`split_real`.
 
 * ``split_real`` splits a whole table in the fractions given, 60/20/20 by
   default, stratified by a classification target when every class has at
@@ -13,9 +12,9 @@ it is built the way the evaluated tables were, so both now call
 * ``split_parts`` gives parts of a fixed size, ``3m / m / m`` by default,
   which is what the calibration needs to evaluate its references at the
   size of the evaluated tables.  ``calibration.split`` changes the
-  proportions when the evaluated tables were split otherwise (the defect
-  bank of the paper evaluates training, holdout and synthetic tables of the
-  same size, so it calibrates with thirds).
+  proportions when the evaluated tables were split otherwise (a defect
+  bank that evaluates training, holdout and synthetic tables of the same
+  size calibrates with thirds).
 * The calibration draws its splits with seeds offset by
   ``CALIBRATION_SEED_OFFSET``, so that its references never reuse the split
   of an evaluation seed: with the same function and the same seeds, the

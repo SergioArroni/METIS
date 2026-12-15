@@ -59,8 +59,8 @@ class TTRSMetric(BaseStrategyMetric):
 
         # The real split is TTR's (same rows, same seed): the paired delta
         # against TTR needs the same test rows. Only the synthetic table is
-        # capped at the real size (it used to subsample the *real* table when
-        # the synthetic one was smaller, which changed the test rows).
+        # capped at the real size (subsampling the *real* table when the
+        # synthetic one is smaller would change the test rows).
         X_synth, y_synth = subsample(X_synth, y_synth, len(X_real), seed)
 
         X_train_real, X_test, y_train_real, y_test = train_test_split(

@@ -11,10 +11,10 @@ Utility is the *difference* TTR − TSTR between two models trained the same
 way, not the absolute performance of one.  The gain that tuning brings over
 CatBoost's defaults is modest on tabular data (McElfresh et al., 2023;
 Erickson et al., 2025, TabArena) and largely cancels in that difference.
-The Optuna search it replaces was not deterministic with parallel trials
-(the same seed moved the score by up to 0.045), with 10 trials it was in
-practice a random search over a hand-picked space, and reusing the tuning of
-the first split on the others leaked a little of the TTR test rows.
+An Optuna search is not deterministic with parallel trials (the same seed
+moves the score by up to 0.045), with 10 trials it is in practice a random
+search over a hand-picked space, and reusing the tuning of the first split
+on the others leaks a little of the TTR test rows.
 
 Protocol per train/test split:
 
@@ -41,7 +41,7 @@ from sklearn.preprocessing import StandardScaler
 from metis.infrastructure.metrics.base import _env_int
 
 # Early stopping is scored on a validation slice carved out of the *training*
-# data; the test set is only used for the final score (U2).
+# data; the test set is only used for the final score (no test-set leakage).
 VALIDATION_FRACTION = 0.2
 # Below this many training rows there is no room for a validation slice: the
 # model is then fitted with CatBoost's defaults and no early stopping.
@@ -154,7 +154,8 @@ class CatBoostTrainer(ABC):
 
     @staticmethod
     def _thread_budget() -> int:
-        # A malformed METIS_N_JOBS used to raise inside every strategy (NaN utility).
+        # A malformed METIS_N_JOBS falls back to 1 instead of raising inside
+        # every strategy (which would give a NaN utility).
         return max(1, _env_int("METIS_N_JOBS", 1))
 
     def _threads(self) -> int:
@@ -401,10 +402,9 @@ class ClassificationTrainer(CatBoostTrainer):
     """CatBoost classifier trainer scored with the macro one-vs-rest ROC AUC.
 
     The AUC ranks the predicted probabilities instead of thresholding them:
-    with weighted F1 (until 2026-10-19) an imbalanced target such as rrhh
-    (16 % positives) put almost every prediction under the 0.5 cut, the
-    score barely beat predicting the majority class and its seed-to-seed
-    noise hid the signal (signal-to-noise 0.35 against 1.9 with AUC; on
+    with weighted F1 an imbalanced target such as rrhh (16 % positives) puts
+    almost every prediction under the 0.5 cut, the score barely beats
+    predicting the majority class and its seed-to-seed noise hides the signal (signal-to-noise 0.35 against 1.9 with AUC; on
     telco 2.3 against 7.8, adult 3.8 against 14.3, cardio 7.4 against 7.2).
     """
 

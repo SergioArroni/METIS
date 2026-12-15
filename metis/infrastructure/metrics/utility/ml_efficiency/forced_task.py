@@ -4,8 +4,8 @@ Shared base of ``utility.classification_efficiency`` and
 forced to one type.
 
 Kept apart from both metric modules because it must not import the metric
-registry: the registry imports those modules, and importing either one
-first used to fail with a circular import.
+registry: the registry imports those modules, so importing either one
+first would fail with a circular import.
 """
 
 from typing import Any

@@ -20,7 +20,7 @@ Score
 -----
 Absolute scale between a model without signal (0) and the real baseline (1).
 Per strategy *s* and split *k*, with ``m`` the macro one-vs-rest ROC AUC
-(classification; weighted F1 until 2026-10-19, see ``ClassificationTrainer``),
+(classification; see ``ClassificationTrainer`` for why not F1),
 the MAE (regression) or the QWK (ordinal), and ``m0`` the best model that
 ignores the features (``_no_signal_score``: 0.5, the median's MAE, 0)::
 
@@ -42,16 +42,16 @@ real sample's gain differs from the TTR estimate by ``√2·σ``, a model withou
 signal scatters ``σ`` around 0, and each anchor sits at its one-sided 95 %
 quantile (``metis.shared.anchors``, the rule of the calibration): an
 independent real sample scores 1 and a useless table 0.  With the anchors at
-the plain means (until 2026-10-10) an unseen real third of rrhh scored 0.54
-on one seed because TTR, trained on another third, happened to gain 0.08
-over chance and it gained 0.04.
+the plain means an unseen real third of rrhh can score 0.54 on one seed
+because TTR, trained on another third, happens to gain 0.08 over chance and
+it gains 0.04.
 
-When the TTR gain is below ``UTILITY_SIGNAL_MULTIPLE`` (3; 5 until 2026-10-25) times that noise the real
+When the TTR gain is below ``UTILITY_SIGNAL_MULTIPLE`` (3) times that noise the real
 table carries no signal measurable at its size: the metric is not
 applicable (NaN, with the reason), there is nothing to preserve.  With
 ``n_splits = 5`` half-samples σ itself is uncertain by ~35 %, so on a table
-near the threshold that decision flipped with the seed (rrhh: not applicable
-on 4 of 5 seeds of the 2026-10-10 benchmark).  Everything that depends
+near the threshold that decision flips with the seed (rrhh: not applicable
+on 4 of 5 benchmark seeds).  Everything that depends
 only on the real table is therefore measured once per table
 (``context["utility_signal"]``, from the calibration,
 ``metis.calibrate.core.utility_signal``, or from
@@ -59,17 +59,17 @@ only on the real table is therefore measured once per table
 the anchors ``l`` and ``u``.  A run then trains only the strategies; it
 measures TTR and its own anchors only on tables of another size than the
 ones the signal was measured on (the gain depends on it), and still follows
-the decision.  The previous score,
-``1 − clip(mean_k(m_TTR,k − m_s,k), 0, 1)``, gave a useless synthetic table
-0.65–0.95 depending on how hard the target was, because it measured the loss
-in metric units and a model with no signal already scores 0.5 F1 on a
-balanced binary target.  ``delta_from_ttr`` still reports that raw loss.
+the decision.  A relative-loss score such as
+``1 − clip(mean_k(m_TTR,k − m_s,k), 0, 1)`` would give a useless synthetic
+table 0.65–0.95 depending on how hard the target is, because it measures the
+loss in metric units and a model with no signal already scores 0.5 F1 on a
+balanced binary target.  ``delta_from_ttr`` reports that raw loss.
 
-Symmetric (author's decision, 2026-10-19): the real baseline is the ideal,
+Symmetric: the real baseline is the ideal,
 not a mark that can be beaten, so landing above TTR costs as much as landing
 the same distance below it; within ``z·√2·σ`` of ``g_TTR`` (another real
-sample's noise) the score is 1.  Below TTR the formula is the one-sided one
-used until then.  ``utility.ml_efficiency`` averages ``utility_s`` over the selected
+sample's noise) the score is 1.  Below TTR it reduces to the one-sided
+formula.  ``utility.ml_efficiency`` averages ``utility_s`` over the selected
 strategies; by default only TSTR (the strategy that measures utility as a
 substitute for real training data).  TTS and TRTS measure how learnable the
 synthetic table is by itself, and TTRS dilutes the synthetic signal with the
@@ -924,7 +924,7 @@ def run_ml_efficiency(
     if holdout is None:
         # Without real rows the generator never saw, the test rows are a split
         # of the table it was trained on: a shuffled copy of it scores 1.
-        # Required like the privacy metrics (2026-10-19).
+        # Required, like the privacy metrics.
         return MetricResult.not_applicable(
             metric_id,
             "utility",

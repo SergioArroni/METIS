@@ -216,8 +216,8 @@ class BenchmarkOrchestrator:
             "seed": repro.get("seed", 42),
             "n_runs": bench.get("n_runs", 3),
             "split": split_fractions(cfg, "benchmark"),
-            # Synthetic tables are kept by default: without them the tables of
-            # the paper cannot be rebuilt without retraining every generator.
+            # Synthetic tables are kept by default: without them the benchmark
+            # tables cannot be rebuilt without retraining every generator.
             "persist_artifacts": bench.get("persist_artifacts", True),
             # The template is the unified file itself
             "metis_config_template": self.benchmark_config_path,
@@ -733,7 +733,7 @@ class BenchmarkOrchestrator:
             if fidelity_scores:
                 row = {
                     "generator": gen_name,
-                    # Seeds behind the means: a failed seed used to vanish silently.
+                    # Seeds behind the means, so a failed seed does not vanish silently.
                     "n_seeds_ok": len(fidelity_scores),
                     "n_seeds_failed": n_failed,
                     "fidelity_mean": pd.Series(fidelity_scores).mean(),

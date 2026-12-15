@@ -13,9 +13,9 @@ Two entry points:
 Family scores are computed by :class:`metis.application.aggregator.Aggregator`
 itself (metrics -> subcategory -> category -> family, with the candidate
 aggregator at every level and ``aggregation.weights`` / ``risk_aversion``
-from the config).  The tuner used to apply each candidate to the *flat*
-vector of metric values while the evaluation is hierarchical, so the bounds
-were computed on a different statistic than the one they normalise:
+from the config).  Applying each candidate to the *flat* vector of metric
+values while the evaluation is hierarchical would compute the bounds on a
+different statistic than the one they normalise:
 ``s_cal = (s_hier - l_flat) / (u_flat - l_flat)``.
 - ``tune``: receives pre-aggregated family scores.  Kept for backward
   compatibility but only useful when per-metric data is unavailable.
@@ -35,7 +35,7 @@ from metis.shared.aggregation_registry import AGGREGATION_FUNCTIONS
 # Families whose reference orientation is known: real-vs-real must score high
 # and real-vs-noise low.  Only for the others (privacy) is an aggregator that
 # reverses the references accepted (``min(normal, inverted)`` error); for
-# fidelity / utility that reversal used to score zero error and win.
+# fidelity / utility that reversal would score zero error and win.
 _KNOWN_ORIENTATION_FAMILIES = frozenset({"fidelity", "utility"})
 
 

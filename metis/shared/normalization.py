@@ -247,7 +247,7 @@ METRIC_NORMALIZATION_MAP: dict[str, NormalizationType] = {
     "fidelity.kl": NormalizationType.UNBOUNDED_DISTANCE,
     "fidelity.psi": NormalizationType.UNBOUNDED_DISTANCE,
     "fidelity.entropy_delta": NormalizationType.DELTA,
-    # Bounded in [0, 1]: 1/(1+delta) (N4) never went below 0.5 for it
+    # Bounded in [0, 1]: 1/(1+delta) never goes below 0.5 for it
     # (nor for delta_exceedance).
     "fidelity.gini_delta": NormalizationType.BOUNDED_DISTANCE,
     # ==========================================================================

@@ -35,10 +35,10 @@ class DCRMetric(EmpiricalSimilarityMetric):
 
     The share of copies is read directly (5 % of copies → ≈0.95): it is an
     average and does not single out the copied records; MIA and record
-    linkage audit the tail.  Until 2026-10-14 the score compared the
-    synthetic→real distances with the holdout→real ones (another release):
-    a generator farther from the real rows than the holdout offset its
-    copies (25 % of copies scored 1.00 on adult).  Average DCR tests are
+    linkage audit the tail.  Comparing the synthetic→real distances with the
+    holdout→real ones (another release) instead would let a generator
+    farther from the real rows than the holdout offset its copies (25 % of
+    copies score 1.00 on adult).  Average DCR tests are
     criticised as privacy evidence (Yao et al. 2025, "The DCR Delusion"): a
     score of 1 here is necessary, not sufficient.
 

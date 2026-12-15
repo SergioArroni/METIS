@@ -93,8 +93,8 @@ class Domain:
 
         This is the count used when the lattice has not been seen. The modal gap is only the
         grid if most gaps agree with it; with few rows the gaps all differ and the mode is
-        arbitrary. An earlier version counted at :attr:`precision` (mode of the decimals), which
-        is only right when the true step is a power of ten (a grid of 5s recorded as integers has
+        arbitrary. Counting at :attr:`precision` (mode of the decimals) instead would only be
+        right when the true step is a power of ten (a grid of 5s recorded as integers has
         precision 1).
         """
         return (self.core_maximum - self.core_minimum) / self.grid + 1

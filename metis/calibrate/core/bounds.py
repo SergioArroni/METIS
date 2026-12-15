@@ -2,7 +2,7 @@
 Per-metric calibration bounds: storage, normalisation and loading.
 
 Every calibrated metric gets its own pair of empirical anchors, measured over
-``n`` iterations (study ``calib_v2``, 2026-10-09, approved by the author):
+``n`` iterations:
 
 * **fidelity** — upper: real rows the generator never saw (a third of the
   table) against its training third; lower: uniform noise.
@@ -23,12 +23,12 @@ then aggregated through the normal hierarchy.  ``l``/``u`` are the one-sided
 95 % quantiles of the iterations towards each other (``mean_l + z·sd_l``,
 ``mean_u − z·sd_u``; ``metis.shared.anchors``): an unseen real sample scores
 1 and noise 0, instead of scattering around them and averaging below 1 and
-above 0 once clipped (benchmark of 2026-10-10).  A metric whose range
+above 0 once clipped.  A metric whose range
 (between the means) is below ``NOISE_MULTIPLE`` times its noise (the
 iterations' standard deviations combined, ``sqrt(sd_l² + sd_u²)``) cannot
 tell its anchors apart: it is excluded from the aggregation instead of
 amplifying noise.  The factor 5 is
-the criterion of the study (``calib_v2``): with a range of five noise units
+chosen so that, with a range of five noise units,
 the two anchors' iteration clouds do not overlap, so the rescaling reflects
 the metric and not the sampling noise of its anchors.
 
@@ -86,7 +86,7 @@ class CalibrationBounds:
         self.bounds: dict[str, dict[str, Any]] = {}
         self.metadata: dict[str, Any] = {}
         # Kept for callers that read it: per-metric calibration fixes the
-        # anchors itself, so no aggregation function is tuned any more.
+        # anchors itself, so no aggregation function is tuned.
         self.optimal_aggregators: dict[str, Any] | None = None
         # Whether the real table has signal for the utility metrics (None:
         # not measured, each evaluation decides on its own).
@@ -236,7 +236,7 @@ class CalibrationBounds:
         """Load bounds from a JSON file written by :meth:`save`.
 
         Format-2 files (anchors at the iteration means) are rebuilt from their
-        stored iterations.  Raises ``ValueError`` for files of the old
+        stored iterations.  Raises ``ValueError`` for files with the legacy
         family-level layout: their anchors were measured differently (no
         holdout, noise as the worst privacy case) and cannot be reused.
         """

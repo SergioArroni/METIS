@@ -136,7 +136,7 @@ class CorrelationMatrixMetric(GlobalFidelityMetric):
 
         Spectral norm = largest singular value of difference matrix
 
-        Known limit (audit, 2026-10-19; not corrected): the operator norm of a
+        Known limit (not corrected): the operator norm of a
         sample correlation matrix's error grows with the number of columns and
         shrinks with n, so two samples of the same real table score 0.67 with
         100 rows and 0.95 with 4000.  The per-metric calibration absorbs it when
@@ -215,9 +215,9 @@ class CorrelationMatrixMetric(GlobalFidelityMetric):
           then uses Frobenius and spectral only. If the real table has structure
           and the synthetic one does not (same test), the pattern is lost: 0.
 
-        This replaces an earlier, unpublished variant that added a noise-level
-        ridge to numerator and norms so that "no structure vs no structure"
-        scored ~1 (with a large variance, 0.87 +/- 0.16).
+        A noise-level ridge added to numerator and norms, so that "no structure
+        vs no structure" scores ~1, is avoided: it gives a large variance
+        (0.87 +/- 0.16).
 
         References:
             Smilde, A. K., Kiers, H. A. L., Bijlsma, S., Rubingh, C. M. & van Erk,

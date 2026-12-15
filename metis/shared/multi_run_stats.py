@@ -51,7 +51,7 @@ def calculate_multi_run_statistics(run_results: list[dict[str, Any]]) -> dict[st
         return {}
 
     # Score keys of every run (a family can be missing from the first one), and
-    # only finite values: one NaN run used to turn every statistic into NaN.
+    # only finite values: one NaN run would otherwise turn every statistic into NaN.
     score_keys = sorted(
         {k for run in run_results for k in run.get("scores", {}) if k.endswith("_score")}
     )

@@ -279,7 +279,7 @@ class Orchestrator:
 
         # Real and synthetic are compared at the same size: the larger one is
         # subsampled at random to the size of the smaller (metric values depend
-        # on the number of rows; author's rule, 2026-10-19).  Privacy keeps the
+        # on the number of rows).  Privacy keeps the
         # whole tables: subsampling the training rows would drop rows the
         # synthetic table copied and hide the leak (an exact copy of a fifth
         # of the training rows scored DCR 0.76 instead of ≈ 0).
@@ -341,12 +341,12 @@ class Orchestrator:
     ) -> tuple[dict[str, Any], list[str]]:
         """Missing and invalid values of each table, published in the artifacts.
 
-        No row is dropped any more.  ``synth_cells_invalid`` and
+        No row is dropped.  ``synth_cells_invalid`` and
         ``synth_rows_with_invalid`` count synthetic values the caster could
         not read (a level that does not exist, an unparsable number...): they
         are treated as missing, the rules axis checks the values against the
         schema, and this count is the direct evidence.  ``synth_rows_dropped`` (and
-        its fraction) stay at 0 for readers of the former accounting.
+        its fraction) stay at 0, kept for backward compatibility.
         """
         stats = {"real": real_tf.meta.get("_rows", {}), "synth": synth_tf.meta.get("_rows", {})}
         if holdout_tf is not None:
@@ -410,9 +410,9 @@ class Orchestrator:
     def _check_metric_params(self, config: dict[str, Any], plan: EvalPlan) -> None:
         """Every metric id in the plan and in ``evaluation.metric_params`` is registered.
 
-        An unknown id in ``metrics`` (a typo such as ``fidelity.tvdd``) used to
-        run as a NaN metric that the aggregation then skipped: the evaluation
-        "succeeded" without the metric that was asked for.
+        An unknown id in ``metrics`` (a typo such as ``fidelity.tvdd``) would
+        otherwise run as a NaN metric that the aggregation then skips: the
+        evaluation would "succeed" without the metric that was asked for.
         """
         registry = self._registry or get_metric_registry()
         known = set(registry.list_ids())

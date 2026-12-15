@@ -51,9 +51,9 @@ class GiniDeltaMetric(MarginalMetric):
         whose real values are all non-negative use the raw values (as in the
         paper). Otherwise both tables are shifted by the real minimum, a
         shift expressed in the column's own units, so the result does not
-        depend on them. It used to be ``x - min(x) + 1``: the ``+ 1`` is one
-        unit (euros or cents gave different Ginis) and each table used its
-        own minimum.
+        depend on them. A shift such as ``x - min(x) + 1`` would not: the
+        ``+ 1`` is one unit (euros or cents would give different Ginis), and
+        both tables must share the same minimum.
 
         Returns:
             ``|G_real - G_synth|`` clipped to [0, 1], lower is better

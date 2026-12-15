@@ -2,10 +2,10 @@
 
 Single responsibility: schema-based transformation.
 
-Missing values are **kept** (they used to be removed row-wise: any row with
-a NaN in any column was dropped from the real, synthetic and holdout tables
-before every metric, so a table with gaps spread over many columns was
-evaluated on a small, biased subset and the synthetic gaps were invisible).
+Missing values are **kept**.  Dropping every row with a NaN in any column
+of the real, synthetic and holdout tables would evaluate a table with gaps
+spread over many columns on a small, biased subset, and would hide the
+synthetic gaps.
 Each metric uses the values it has (per column, per pair, or with an
 explicit missingness encoding).
 
@@ -99,7 +99,7 @@ class DataPreprocessor:
 
         No row is dropped.  The accounting of each table (``rows_in``,
         ``rows_with_missing``, ``cells_missing``, ``rows_with_invalid``,
-        ``cells_invalid``, ``invalid_by_column``, ``rows_out``; the former
+        ``cells_invalid``, ``invalid_by_column``, ``rows_out``; the legacy keys
         ``rows_dropped_nan``/``rows_dropped_cast`` stay at 0) is kept in
         ``TransformedData.meta["_rows"]``.
 
@@ -145,7 +145,7 @@ class DataPreprocessor:
         real_tf.meta["_rows"] = stats
 
         # The caster only sees the evaluable columns, so the stripped ID
-        # columns are recorded here (the artifact was always empty before).
+        # columns are recorded here (the caster cannot see them).
         real_tf.excluded_ids = self._id_columns(schema_cfg, real)
         if real_tf.excluded_ids:
             self._logger.info("Excluded ID columns: %s", real_tf.excluded_ids)
@@ -211,7 +211,7 @@ class DataPreprocessor:
     def _row_stats(
         raw: pd.DataFrame, type_schema: TypeSchema, invalid: pd.DataFrame
     ) -> dict[str, Any]:
-        """Missing and invalid values of one table (no row is dropped any more)."""
+        """Missing and invalid values of one table (no row is dropped)."""
         cols = [c for c in type_schema.columns if c in raw.columns]
         missing = raw[cols].isna() if cols else pd.DataFrame(index=raw.index)
         return {
@@ -223,7 +223,7 @@ class DataPreprocessor:
             "invalid_by_column": (
                 {c: int(n) for c, n in invalid.sum().items() if n} if not invalid.empty else {}
             ),
-            # Kept for readers of the former accounting: nothing is dropped.
+            # Legacy keys, kept for backward compatibility: nothing is dropped.
             "rows_dropped_nan": 0,
             "rows_dropped_cast": 0,
             "rows_out": int(len(raw)),
@@ -263,8 +263,8 @@ class DataPreprocessor:
 
         A transformed cell is *invalid* when it is NaN but the raw value was
         present (an ordinal level that does not exist, an unparsable number, a
-        discrete value outside its ranges, an unknown boolean).  Such rows used
-        to be dropped; now the cell is a gap, counted in the returned frame
+        discrete value outside its ranges, an unknown boolean).  The row is kept
+        and the cell becomes a gap, counted in the returned frame
         (one boolean column per source column).  An ordinal's categorical view
         keeps the raw string after the cast, so it is blanked too: both views
         must agree on which values exist.

@@ -109,9 +109,9 @@ def _by_registration_grid(domain: Domain, thresholds: InferenceThresholds, reaso
     if it is so fine relative to the core that rounding is irrelevant, continuise; otherwise the
     domain has steps of that grid's size.
 
-    Earlier, not seeing the lattice gave continuous without counting; with few rows gaps rarely
-    repeat, so the type changed with n (a Gaussian with one decimal was continuous at 100 rows
-    and discrete at 300). Irregular gaps do not mean there is no grid, only that it is not yet
+    Returning continuous without counting when the lattice is not seen would not do: with few
+    rows gaps rarely repeat, so the type would change with n (a Gaussian with one decimal would
+    be continuous at 100 rows and discrete at 300). Irregular gaps do not mean there is no grid, only that it is not yet
     filled. Known limit: a gapped support regular on no scale (1, 2, 5, 10, 20, 50...) has
     common grid 1 and millions of cells, and is continuised here.
     """
@@ -170,8 +170,9 @@ def classify(domain: Domain, thresholds: InferenceThresholds) -> Verdict:
         return _by_registration_grid(domain, thresholds, "gaps are not regular on the linear scale")
 
     # The middle band: regularity says neither that there is a lattice nor that there is not.
-    # A fixed "discrete" here made the verdict depend on the number of ROWS (the same Gaussian
-    # with two decimals was continuous at 1,000 rows, discrete at 3,000, continuous at 10,000),
+    # A fixed "discrete" here would make the verdict depend on the number of ROWS (the same
+    # Gaussian with two decimals would be continuous at 1,000 rows, discrete at 3,000,
+    # continuous at 10,000),
     # so it is decided as in the no-lattice branch and only flagged as undecided.
     by_grid = _by_registration_grid(
         domain, thresholds, "regularity does not decide whether there is a lattice"

@@ -56,10 +56,10 @@ def collapse_high_cardinality(
     column and map the rest to ``OTHER_CATEGORY``, so the model still learns the
     column jointly with the others without one-hot exploding.
 
-    The previous approach dropped those columns and refilled them afterwards by
-    resampling the *real* values: real identifiers (Airbnb ``name``,
-    ``host_name``, ``license``) reached the synthetic table verbatim and the
-    column lost every dependence on the rest.  METIS reads such text columns as
+    Dropping those columns and refilling them afterwards by resampling the
+    *real* values would let real identifiers (Airbnb ``name``, ``host_name``,
+    ``license``) reach the synthetic table verbatim, and the column would lose
+    every dependence on the rest.  METIS reads such text columns as
     top-k + ``OTHER`` too.
 
     Returns:

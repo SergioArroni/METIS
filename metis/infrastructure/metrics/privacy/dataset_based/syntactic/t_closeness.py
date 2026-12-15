@@ -40,8 +40,8 @@ class TClosenessMetric(SyntacticMetric):
 
     Sensitive columns: ``sensitive_columns``/``sensitive_column`` or, by
     default, the target from ``context["target"]``; they are never
-    quasi-identifiers (formerly every quasi-identifier was also scored as
-    sensitive against itself). Numeric sensitive columns are generalised into
+    quasi-identifiers (a quasi-identifier scored as sensitive against itself
+    would be trivially disclosed). Numeric sensitive columns are generalised into
     ``n_bins`` quantile bins.
 
     Known limit of t-closeness (Cao & Karras 2012, PVLDB 5(11)): the bound is

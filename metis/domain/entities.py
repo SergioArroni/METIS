@@ -72,8 +72,8 @@ METRIC_STATUSES: tuple[str, ...] = ("ok", "not_applicable", "error")
 class MetricResult:
     """Result from a single metric computation.
 
-    ``status`` tells apart the three outcomes that all used to look like a
-    NaN: ``ok`` (finite value), ``not_applicable`` (the metric does not apply
+    ``status`` tells apart three outcomes that a bare NaN would conflate:
+    ``ok`` (finite value), ``not_applicable`` (the metric does not apply
     to these data or this configuration, e.g. no numeric column, no holdout;
     ``details["reason"]`` says why) and ``error`` (it should have worked and
     failed; ``details["error"]``).  When not given it is derived from the

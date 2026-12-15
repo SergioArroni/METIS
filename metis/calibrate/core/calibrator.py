@@ -13,9 +13,9 @@ Flow (see ``metis.calibrate.core.bounds`` for the method and its rationale):
 
 Utility is never calibrated; the calibration only decides once whether the
 real table has signal for it (``metis.calibrate.core.utility_signal``).
-Nothing is calibrated per family or category.  The aggregation functions are not tuned any more: the per-metric
+Nothing is calibrated per family or category.  The aggregation functions are not tuned: the per-metric
 anchors already put every metric on the same 0-1 scale, and the evaluation's
-hierarchy (median, then SSD) is the one method of METIS.
+hierarchy (mean, then SSD) is the one method of METIS.
 
 Uses Strategy Pattern to delegate to specialized strategies
 and Dependency Injection to decouple from concrete implementations.
@@ -122,7 +122,7 @@ class MetricCalibrator:
         if tune_aggregators:
             warnings.warn(
                 "calibration.tune_aggregators is ignored: calibration is per metric and "
-                "the evaluation's aggregation (median, then SSD) is used as is",
+                "the evaluation's aggregation (mean, then SSD) is used as is",
                 DeprecationWarning,
                 stacklevel=2,
             )

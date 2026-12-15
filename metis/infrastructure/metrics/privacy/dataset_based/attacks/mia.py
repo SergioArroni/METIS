@@ -57,15 +57,14 @@ class MembershipInferenceMetric(AttackMetric):
           a few records) → ε̂ > 0; score 0.24 for 5 % of copies in 400 + 400
           records, where the AUC-based score was ≈0.95
 
-    The previous score, ``1 − max(0, 2·AUC − 1)``, averaged over all
-    members: a generator that memorised a few records looked private
-    (2026-10-14 review of the privacy family, scenarios of copies,
-    near-copies and copies of rare records).
+    An AUC-based score such as ``1 − max(0, 2·AUC − 1)`` averages over all
+    members: a generator that memorised a few records would look private
+    (checked on scenarios of copies, near-copies and copies of rare records).
 
     Without a holdout there are no non-members to compare against, so the
     metric returns NaN with an explanatory ``details["error"]`` instead of a
-    number (the previous real-vs-synthetic discriminator measured fidelity,
-    not membership).
+    number (a real-vs-synthetic discriminator would measure fidelity, not
+    membership).
 
     References:
         - Shokri et al. (2017): Membership Inference Attacks Against Machine Learning Models
