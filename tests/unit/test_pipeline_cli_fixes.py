@@ -122,3 +122,49 @@ def test_infer_schema_cli_output_is_valid_yaml(tmp_path, capsys):
     assert cli.main(["infer-schema", str(path)]) == 0
     parsed = yaml.safe_load(capsys.readouterr().out)
     assert list(parsed["schema"]) == ["Unnamed: 0", "a#b, c: d", "v"]
+
+
+def _root_version() -> str:
+    import re
+    from pathlib import Path
+
+    text = (Path(__file__).resolve().parents[2] / "version.py").read_text(encoding="utf-8")
+    return re.search(r"__version__\s*=\s*[\"']([^\"']+)[\"']", text).group(1)
+
+
+def test_version_comes_from_the_distribution_or_version_py(monkeypatch):
+    import importlib.metadata as md
+
+    import metis
+
+    def missing(name):
+        raise md.PackageNotFoundError(name)
+
+    monkeypatch.setattr(md, "version", missing)
+    assert metis._resolve_version() == _root_version()  # a source checkout
+    monkeypatch.setattr(md, "version", lambda name: "9.9.9" if name == "metis-val" else "")
+    assert metis._resolve_version() == "9.9.9"  # an installed distribution
+
+
+def test_cli_and_provenance_report_the_package_version(capsys):
+    import importlib.metadata as md
+
+    import metis
+    from metis.interface import cli
+    from metis.shared.provenance import metis_provenance
+
+    try:
+        expected = md.version("metis-val")
+    except md.PackageNotFoundError:
+        expected = _root_version()
+    assert metis.__version__ == expected
+    assert cli.main(["version"]) == 0
+    assert capsys.readouterr().out.strip() == f"METIS {expected}"
+    assert metis_provenance()["metis_version"] == expected
+
+
+def test_sota_models_reuses_the_package_version():
+    import metis
+
+    sota = pytest.importorskip("metis.sota_models")
+    assert sota.__version__ == metis.__version__
