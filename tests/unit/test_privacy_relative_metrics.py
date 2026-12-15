@@ -1,16 +1,16 @@
 """Privacy metrics must separate memorisation from an independent sample.
 
-Audit 2026-10-08 (P1-P11): with 400 real rows, an independent sample from the
-same population scored as low as an exact copy on MIA, DCR, record linkage and
-k-anonymity, because the scores used absolute thresholds or looked only at the
-synthetic table. These tests fix the contract of the relative metrics:
+With absolute thresholds, or looking only at the synthetic table, an independent
+sample from the same population (400 real rows) scores as low as an exact copy on
+MIA, DCR, record linkage and k-anonymity. These tests fix the contract of the
+relative metrics:
 
 * exact copy of the training table -> score close to 0;
 * independent sample of the same population -> score close to 1;
 * with ``context["holdout"]`` (non-members), the control of every attack;
-  without it the dataset-based metrics are not applicable (2026-10-14: the
-  real->real leave-one-out substitute measured another release, so a
-  generator farther from the real rows offset its copies);
+  without it the dataset-based metrics are not applicable (a real->real
+  leave-one-out substitute would measure another release, so a generator
+  farther from the real rows would offset its copies);
 * a few percent of copies is a leak: the attacks are audited in the tail
   (``audit_epsilon``), DCR and NNAA keep the average view.
 """
@@ -135,8 +135,8 @@ def _with_copies(base: pd.DataFrame, real: pd.DataFrame, fraction: float) -> pd.
 
 def test_ten_percent_of_copies_is_detected_by_the_attacks(tables):
     """30 copies among 300 synthetic rows: the averages move by ≈0.1, the
-    audited attacks fall well below 1 (with 5-10 % of copies the
-    unaudited DCR and record linkage stayed at 1.00)."""
+    audited attacks fall well below 1 (with 5-10 % of copies an
+    unaudited DCR or record linkage stays at 1.00)."""
     ctx = {"seed": 0, "target": "y", "holdout": tables["holdout"]}
     leaky = _with_copies(tables["independent"], tables["real"], 0.10)
     for metric_cls in (MembershipInferenceMetric, RecordLinkageMetric):

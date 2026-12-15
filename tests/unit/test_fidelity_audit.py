@@ -1,4 +1,4 @@
-"""Fidelity fixes from the 2026-10-08 audit (F1, F4-F9, F12, ordinal shadows)."""
+"""Regression tests for fidelity metric fixes, ordinal shadows included."""
 
 import math
 
@@ -64,7 +64,7 @@ def _score(metric_cls, real, synth, context=None, **kwargs) -> float:
     return metric_cls(**kwargs).fit(real, synth, context or {}).compute().value
 
 
-# --------------------------------------------------------------------------- F1
+# --------------------------------------------------------------------------- marginals
 
 
 @pytest.mark.parametrize("metric_cls", UNBOUNDED_COLUMN_METRICS)
@@ -118,7 +118,7 @@ def test_anderson_darling_detects_a_shift() -> None:
 
 
 def test_anderson_darling_does_not_depend_on_n() -> None:
-    # Before (statistic of the test, exp(-A2/5)): 0.82 / 0.39 / 0.003 for the
+    # The test statistic, exp(-A2/5), would give 0.82 / 0.39 / 0.003 for the
     # same shift with n = 100 / 400 / 2000.
     scores = {}
     for n in (100, 400, 2000):
@@ -140,7 +140,7 @@ def test_ad_discrepancy_is_symmetric_and_bounded() -> None:
     assert ad_discrepancy(np.zeros(10), np.ones(10)) == 1.0
 
 
-# --------------------------------------------------------------------------- F4
+# --------------------------------------------------------------------------- context
 
 
 def test_f4_context_reaches_every_fidelity_base_class() -> None:
@@ -176,7 +176,7 @@ def test_f4_stats_store_shares_contingency_tables() -> None:
     assert store._hit_count == 18
 
 
-# --------------------------------------------------------------------------- F5
+# --------------------------------------------------------------------------- RV coefficient
 
 
 def _rv_details(real: pd.DataFrame, synth: pd.DataFrame) -> dict:
@@ -195,7 +195,7 @@ def _blocks(n: int, seed: int, scale: float = 1.0) -> pd.DataFrame:
 
 
 def test_f5_rv_is_undefined_without_structure_in_the_real_table() -> None:
-    # Before: a noise ridge made it ~0.87 +/- 0.16. Without structure the
+    # A noise ridge would make it ~0.87 +/- 0.16. Without structure the
     # pattern of correlations is 0/0: NaN, and the combined score falls back to
     # Frobenius + spectral with renormalized weights.
     real = pd.DataFrame(np.random.default_rng(0).standard_normal((400, 8)))
@@ -237,7 +237,7 @@ def test_f5_rv_detects_a_different_pattern() -> None:
     assert _rv_details(real, other)["rv_coefficient"] < 0.75
 
 
-# --------------------------------------------------------------------------- F6 / F7
+# ----------------------------------------------------------- pair deltas and global distances
 
 
 def test_f6_pair_delta_uses_full_metric_id() -> None:
@@ -268,7 +268,7 @@ def test_bias_corrected_v2_matches_cramers_v_squared_without_bias() -> None:
 
 @pytest.mark.parametrize(("r", "c"), [(2, 2), (3, 4), (6, 8)])
 def test_chi2_stat_loss_of_association_does_not_depend_on_cardinality(r: int, c: int) -> None:
-    # Before: exp(-|d phi^2| / 0.3) gave 0.30 in 2x2 and 0.001 in 6x8 for the
+    # exp(-|d phi^2| / 0.3) would give 0.30 in 2x2 and 0.001 in 6x8 for the
     # same destroyed association (phi^2 grows with min(r, c) - 1).
     real = _cat_pair(2000, r, c, 0.6, 0)
     synth = _cat_pair(2000, r, c, 0.6, 1)
@@ -298,7 +298,7 @@ def test_f7_global_distances_use_the_central_map(metric_cls, raw_key) -> None:
     assert result.value == pytest.approx(normalize_metric_value(f"fidelity.{metric_cls.name}", raw))
 
 
-# --------------------------------------------------------------------------- F8
+# ------------------------------------------------------------------- MI and outliers coverage
 
 
 def test_f8_mi_is_bias_corrected_for_independent_columns() -> None:
@@ -339,7 +339,7 @@ def test_f8_outliers_coverage_uses_real_fences() -> None:
     assert result.value < 0.1
 
 
-# --------------------------------------------------------------------------- F9
+# --------------------------------------------------------------------------- NaN and applicability
 
 
 def test_f9_clamp_propagates_nan() -> None:
@@ -386,7 +386,7 @@ def test_ordinal_shadow_is_not_counted_twice_in_full() -> None:
     assert sorted(num_only._columns) == ["q__ord", "x"]
 
 
-# --------------------------------------------------------------------------- F12
+# --------------------------------------------------------------------------- fast paths
 
 
 def _with_nans() -> tuple[pd.DataFrame, pd.DataFrame]:

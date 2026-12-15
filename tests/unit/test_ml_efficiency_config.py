@@ -1,13 +1,12 @@
 """Run-time configuration of the utility metrics.
 
-Guards three regressions found while using METIS as a scorer in a loop:
+Guards what matters when METIS is used as a scorer in a loop:
 
-* ``evaluation.ml_efficiency_config`` never reached the metrics (the
-  evaluation context carried no ``config``), so every call paid the
-  default budget.
-* CatBoost was built without ``thread_count`` and opened every core even
-  with ``METIS_N_JOBS=1``, and wrote ``catboost_info/`` into the cwd.
-* The SDK ignored ``reproducibility.seed`` and always used 42.
+* ``evaluation.ml_efficiency_config`` reaches the metrics through the
+  evaluation context, so a call does not pay the default budget.
+* CatBoost gets a ``thread_count`` (``METIS_N_JOBS=1`` uses one core) and
+  writes no ``catboost_info/`` into the cwd.
+* The SDK honours ``reproducibility.seed`` instead of always using 42.
 """
 
 from __future__ import annotations
@@ -32,7 +31,7 @@ def _table(n: int, seed: int) -> pd.DataFrame:
     return pd.DataFrame({"x1": x1, "x2": x2, "c": c, "y": y})
 
 
-# Utility needs a holdout (real rows the generator never saw) since 2026-10-19.
+# Utility needs a holdout (real rows the generator never saw).
 _HOLDOUT = _table(200, 77)
 
 
@@ -68,7 +67,7 @@ def _clean_ttr_cache():
     mem.clear_ttr_cache()
 
 
-# ── B1: the config reaches the metric ────────────────────────────────────
+# ── The config reaches the metric ────────────────────────────────────────
 
 
 def test_ml_efficiency_config_reaches_the_metric():
@@ -102,7 +101,7 @@ def test_n_trials_is_accepted_with_a_warning_and_ignored():
         MLMetricMixin()._apply_ml_config(ctx)
 
 
-# ── B2: CatBoost thread budget and side effects ──────────────────────────
+# ── CatBoost thread budget and side effects ──────────────────────────────
 
 
 class _Recorder:
@@ -191,7 +190,7 @@ def test_multi_target_regression_keeps_multirmse_in_final_runs(monkeypatch):
     assert _Recorder.calls[-1]["loss_function"] == "MultiRMSE"
 
 
-# ── B3: TTR is computed once per reference table ─────────────────────────
+# ── TTR is computed once per reference table ─────────────────────────────
 
 
 def _count_ttr(monkeypatch) -> list[TrainingStrategy]:

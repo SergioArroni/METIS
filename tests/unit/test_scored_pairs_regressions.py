@@ -104,8 +104,8 @@ def test_nnaa_splits_ties_instead_of_favouring_real_rows():
     ctx = {"seed": 0, "holdout": _categorical(300, 2)}
     independent_score = NNAAMetric().fit(real, independent, ctx).compute()
     copy_score = NNAAMetric().fit(real, real.copy(), ctx).compute()
-    # Only 12 distinct records: every distance is a tie.  Before, the first
-    # index (always a real row) won every tie and the independent sample scored 0.
+    # Only 12 distinct records: every distance is a tie.  If the first
+    # index (always a real row) won every tie, the independent sample would score 0.
     assert independent_score.value > 0.9
     assert independent_score.details["excess_risk_signed"] < 0.2
     # A copy still has every real record at distance 0 and scores no better.

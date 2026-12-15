@@ -46,7 +46,7 @@ def _cast(spec, real, synth):
     [{"type": "discrete", "levels": [0, 1, 2, 3]}, {"type": "discrete", "step": 0.5}, "discrete"],
 )
 def test_a_discrete_is_read_by_its_value_alone(spec):
-    """Its domain is a rule of the constraints axis (2026-10-20), not a shadow column."""
+    """Its domain is a rule of the constraints axis, not a shadow column."""
     cat, num = _cast(spec, [0, 1, 2, 3], [0, 2.5, 3.0, None])
     assert num["k"].tolist()[:3] == [0.0, 2.5, 3.0] and pd.isna(num["k"].iloc[3])
     assert not any(str(c).startswith("k") for c in cat.columns)

@@ -11,7 +11,7 @@ These tests assert two privacy-by-design invariants:
 
 This guards against future regressions in the privacy aggregation that
 would rebalance the score without keeping the memorisation signal
-meaningful (paper review found this issue, hence the explicit test).
+meaningful.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ def _train_df(n: int, dim: int, seed: int = 0) -> pd.DataFrame:
 
 
 def _fit_dcr(real: pd.DataFrame, synth: pd.DataFrame) -> float:
-    # DCR needs non-members (2026-10-14): a holdout from the same population.
+    # DCR needs non-members: a holdout from the same population.
     holdout = _train_df(len(real), dim=real.shape[1], seed=99)
     metric = DCRMetric()
     metric.fit(real, synth, context={"holdout": holdout})

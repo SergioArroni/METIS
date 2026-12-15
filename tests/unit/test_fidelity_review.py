@@ -1,4 +1,4 @@
-"""Second review of the fidelity metrics (R-F findings, 2026-10-09)."""
+"""Regression tests for the fidelity metrics."""
 
 import math
 
@@ -155,7 +155,7 @@ def test_cramers_v_uses_the_uncorrected_chi2() -> None:
     p = rng.choice(["a", "b"], 60)
     q = np.where(rng.random(60) < 0.7, p, rng.choice(["a", "b"], 60))
     table = pd.crosstab(p, q).values
-    # Uncorrected chi^2 (no Yates), then Bergsma's bias correction (2026-10-19).
+    # Uncorrected chi^2 (no Yates), then Bergsma's bias correction.
     plug_in = math.sqrt(chi2_contingency(table, correction=False)[0] / 60)
     assert CramersVMetric()._cramers_v(table) == pytest.approx(math.sqrt(bias_corrected_v2(table)))
     assert CramersVMetric()._cramers_v(table) < plug_in
@@ -179,9 +179,9 @@ def test_kruskal_epsilon_counts_only_the_rows_in_the_groups() -> None:
 def test_global_metrics_see_the_ordinal_once_through_its_rank(metric_cls) -> None:
     """Numeric-only global metrics measure the ordinal by its rank ``__ord``.
 
-    They used to drop it (its categorical twin is not numeric, so the
-    ordinal was ignored altogether): a synthetic table that inverted the
-    ordinal scored exactly as the real one.
+    Dropping it (its categorical twin is not numeric, so the ordinal would
+    be ignored altogether) would let a synthetic table that inverts the
+    ordinal score exactly as the real one.
     """
     rng = np.random.default_rng(0)
     real = pd.DataFrame(

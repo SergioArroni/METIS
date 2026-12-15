@@ -1,7 +1,7 @@
 """Theil's U is asymmetric: both directions are measured.
 
-Before, only U(second | first) was measured, with the columns in alphabetical
-order, so whether a one-direction failure was seen depended on the names.
+Measuring only U(second | first), with the columns in alphabetical order,
+would make whether a one-direction failure is seen depend on the names.
 """
 
 from __future__ import annotations

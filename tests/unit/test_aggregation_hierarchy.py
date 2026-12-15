@@ -1,4 +1,4 @@
-"""Hierarchical aggregation (F2), aggregation weights (A3) and failure flags (F9)."""
+"""Hierarchical aggregation, aggregation weights and failure flags."""
 
 import math
 
@@ -53,7 +53,7 @@ def _aggregate(results, weights=None, **kwargs):
 
 def test_profile_has_18_marginal_11_conditional_3_global_metrics() -> None:
     # global: distances (mmd, energy_distance) and detection (discriminator); correlation_matrix
-    # in num_num and outliers_coverage in tails (§25-§26, 2026-11-03)
+    # in num_num and outliers_coverage in tails
     sizes = {c: len(ids) for c, ids in _fidelity_ids_by_category().items()}
     assert sizes == {"marginal": 18, "conditional": 11, "global": 3}
 
@@ -61,17 +61,16 @@ def test_profile_has_18_marginal_11_conditional_3_global_metrics() -> None:
 @pytest.mark.parametrize(
     ("bad_category", "flat_expected", "hier_expected"),
     [
-        # Audit section 3.3, F2: one category at 0.3, the rest at 0.9 (the audit's
-        # 0.412 / 0.652 were over 31 metrics and three categories; now 32, with the
-        # discriminator in global).
+        # One category at 0.3, the rest at 0.9, over the 32 fidelity metrics in three
+        # categories (the discriminator included in global).
         ("marginal", MARGINAL_FLAT, HIER),
         ("global", GLOBAL_FLAT, HIER),
         ("conditional", None, HIER),
     ],
 )
 def test_family_score_is_hierarchical_not_flat(bad_category, flat_expected, hier_expected) -> None:
-    # The audit's numbers were computed with λ = 5 (METIS's default until 2026-10-28, §22);
-    # the point, hierarchical ≠ flat, does not depend on λ.
+    # The expected values are computed with λ = 5 (the default is 3); the point,
+    # hierarchical ≠ flat, does not depend on λ.
     lam = 5.0
     results = _results(bad_category)
     flat = ssd_score(np.array([r.value for r in results]), risk_aversion=lam)
@@ -264,11 +263,11 @@ def test_subcategory_weight_changes_the_category_score() -> None:
 
 
 def test_fidelity_defaults_to_means_below_the_family_so_one_subcategory_counts() -> None:
-    """2026-10-20: with medians a defect seen by one of three subcategories (or by
-    some of the six coverage metrics) left the category untouched."""
+    """With medians a defect seen by one of three subcategories (or by some of the
+    six coverage metrics) would leave the category untouched; means let it count."""
     agg = Aggregator()
     assert agg.fidelity_aggs == {"level_1": "mean", "level_2": "mean", "level_3": "ssd"}
-    assert agg.privacy_aggs == {"level_1": "mean", "level_2": "mean", "level_3": "ssd"}  # §20
+    assert agg.privacy_aggs == {"level_1": "mean", "level_2": "mean", "level_3": "ssd"}
     ok = agg.aggregate(_marginal(tails=1.0), None)["hierarchy"]["fidelity"]["categories"]
     bad = agg.aggregate(_marginal(tails=0.2), None)["hierarchy"]["fidelity"]["categories"]
     assert ok["marginal"]["score"] == pytest.approx(1.0)
@@ -347,7 +346,7 @@ def test_pipeline_aggregator_accepts_subcategory_weights() -> None:
 
 
 def test_default_risk_aversion_is_three_and_a_total_failure_does_not_pass() -> None:
-    """§22: with λ = 3 a table perfect in two families and null in the third (1, 1, 0) scores
+    """With λ = 3 a table perfect in two families and null in the third (1, 1, 0) scores
     below one that is mediocre in all three (0.5), and it is not just the worst family."""
     assert DEFAULT_RISK_AVERSION == 3.0
     assert Aggregator().risk_aversion == 3.0

@@ -1,8 +1,8 @@
-"""Utility applicability decided once per real table by the calibration (2026-10-18).
+"""Utility applicability decided once per real table by the calibration.
 
 With five half-samples σ is uncertain by ~35 % and the "not applicable" of
-``utility.ml_efficiency`` flipped with the seed on rrhh (4 of 5 seeds of the
-2026-10-10 benchmark).  The calibration now measures the signal on 4 splits
+``utility.ml_efficiency`` can flip with the seed (it did on rrhh in 4 of 5
+seeds).  The calibration therefore measures the signal on 4 splits
 × 5 half-samples, stores the decision with the bounds, and every evaluation
 with those bounds follows it.
 """

@@ -1,6 +1,6 @@
-"""Second review of the pipeline, calibration, I/O and benchmark (R-A*).
+"""Regression tests for the pipeline, calibration, I/O and benchmark.
 
-Every test here failed with the code before its fix.  Only cheap metrics
+Only cheap metrics
 (``fidelity.ks`` / ``fidelity.tvd``) and fakes are used: no generator is
 trained and no utility metric runs.
 """
@@ -59,7 +59,7 @@ def _cfg(metrics, **extra) -> dict:
     return cfg
 
 
-# ── R-A1: importing METIS must not reconfigure the host's logging ────────
+# ── Importing METIS must not reconfigure the host's logging ──────────────
 
 
 def test_ra1_import_leaves_root_logger_and_warning_filters_alone():
@@ -95,7 +95,7 @@ def test_ra1_cli_still_configures_logging(tmp_path, monkeypatch):
     assert called
 
 
-# ── R-A2: calibration gets the raw (cleaned) real table, not a re-cast one ─
+# ── Calibration gets the raw (cleaned) real table, not a re-cast one ───────
 
 
 def _raw_mixed(n: int, seed: int) -> pd.DataFrame:
@@ -167,7 +167,7 @@ def test_ra2_calibration_evaluation_equals_a_normal_evaluation(tmp_path):
     assert list(values["fidelity"].values()) == pytest.approx([ks.value])
 
 
-# ── R-A3: a failed calibration strategy is an error, not empty bounds ────
+# ── A failed calibration strategy is an error, not empty bounds ──────────
 
 
 class _OkStrategy(BaseCalibrationStrategy):
@@ -201,10 +201,10 @@ def test_ra3_calibrator_does_not_return_bounds_without_families():
     bounds = ok.calibrate(
         pd.DataFrame({"a": range(4)}), "cfg", n_iterations=2, sample_size=4, tune_aggregators=False
     )
-    assert bounds.get_bounds("m") == (0.1, 0.9)  # per metric now
+    assert bounds.get_bounds("m") == (0.1, 0.9)  # bounds are per metric
 
 
-# ── R-A4: the calibration cache key covers what changes the bounds ───────
+# ── The calibration cache key covers what changes the bounds ─────────────
 
 
 def _fp(tmp_path, cfg) -> str:
@@ -284,7 +284,7 @@ def test_ra4_calibration_cache_dir_is_configurable(tmp_path, monkeypatch):
     assert inits[-1]["cache_dir"] == str(tmp_path / "cc")
 
 
-# ── R-A5: the file pipeline honours evaluation.seed like the SDK ─────────
+# ── The file pipeline honours evaluation.seed like the SDK ───────────────
 
 
 def test_ra5_file_pipeline_uses_evaluation_seed(tmp_path, monkeypatch):
@@ -302,7 +302,7 @@ def test_ra5_file_pipeline_uses_evaluation_seed(tmp_path, monkeypatch):
     assert summary.artifacts["seed"] == sdk.artifacts["seed"] == 5
 
 
-# ── R-A6 / R-A7: loader honours its documented separator order and Parquet ─
+# ── Loader honours its documented separator order and Parquet ──────────────
 
 
 def test_ra6_holdout_separator_falls_back_to_the_real_one():
@@ -334,7 +334,7 @@ def test_ra7_parquet_paths_are_read_as_parquet(tmp_path, monkeypatch):
     assert DataLoader().load_real(cfg).equals(frame)
 
 
-# ── R-A8 / R-A9 / R-A10: caster ──────────────────────────────────────────
+# ── Caster ───────────────────────────────────────────────────────────────
 
 
 def test_ra8_id_type_is_case_insensitive_and_reported():
@@ -356,7 +356,7 @@ def test_ra9_geospatial_numeric_columns_are_numeric_without_lat_lon():
     assert list(cat.columns) == ["zone"]
 
     # Airbnb: latitude/longitude as text, and an undeclared lat/lon pair that
-    # used to replace every geospatial column
+    # must not replace every geospatial column
     airbnb = pd.DataFrame(
         {
             "latitude": ["41,38", "41,39", "41,40"],
@@ -383,7 +383,7 @@ def test_ra10_ordinal_level_warning_uses_normalised_values():
     assert len(warns) == 1 and "3" in warns[0]
 
 
-# ── R-A11: unknown metric ids fail the plan instead of becoming NaN ──────
+# ── Unknown metric ids fail the plan instead of becoming NaN ─────────────
 
 
 def test_ra11_unknown_metric_id_is_a_config_error():
@@ -391,7 +391,7 @@ def test_ra11_unknown_metric_id_is_a_config_error():
         Evaluator().evaluate(_table(30, 0), _table(30, 1), _cfg(["fidelity.tvdd"]))
 
 
-# ── R-A12: Friedman with two generators does not crash the report ────────
+# ── Friedman with two generators does not crash the report ───────────────
 
 
 def test_ra12_friedman_with_two_methods_returns_a_clear_result():
@@ -401,7 +401,7 @@ def test_ra12_friedman_with_two_methods_returns_a_clear_result():
     assert "3" in result.interpretation
 
 
-# ── R-A13 / R-A14: benchmark ─────────────────────────────────────────────
+# ── Benchmark ────────────────────────────────────────────────────────────
 
 
 def test_ra13_benchmark_reads_the_global_separator(tmp_path):
@@ -439,7 +439,7 @@ def test_ra14_missing_family_scores_are_nan_not_zero(tmp_path):
     assert '"utility": null' in saved
 
 
-# ── R-A15: the BN generator reverses its discretisation reproducibly ─────
+# ── The BN generator reverses its discretisation reproducibly ────────────
 
 
 def test_ra15_bayesian_network_continuous_columns_are_seeded():
@@ -471,7 +471,7 @@ def test_ra15_bayesian_network_continuous_columns_are_seeded():
     assert set(a["x"]) <= {0.1, 0.7, 1.5, 2.2, 2.9}
 
 
-# ── R-A16: bounds normalisation never maps NaN to 0 ──────────────────────
+# ── Bounds normalisation never maps NaN to 0 ─────────────────────────────
 
 
 def test_ra16_normalize_with_bounds_keeps_nan_and_refuses_degenerate_bounds():
@@ -485,7 +485,7 @@ def test_ra16_normalize_with_bounds_keeps_nan_and_refuses_degenerate_bounds():
         b.normalize_with_bounds("privacy.dcr", 0.9)
 
 
-# ── R-A17: report failures are not swallowed ─────────────────────────────
+# ── Report failures are not swallowed ────────────────────────────────────
 
 
 def test_ra17_report_failure_is_raised(tmp_path):
@@ -496,7 +496,7 @@ def test_ra17_report_failure_is_raised(tmp_path):
     assert (tmp_path / "summary.json").exists()  # the other formats still ran
 
 
-# ── R-A18: calibration ignores metric values that are not finite ─────────
+# ── Calibration ignores metric values that are not finite ────────────────
 
 
 def test_ra18_in_memory_evaluator_skips_nan_metric_values(tmp_path, monkeypatch):

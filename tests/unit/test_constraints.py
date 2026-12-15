@@ -1,4 +1,4 @@
-"""Domain rules, the transversal axis (2026-10-20).
+"""Domain rules, the transversal axis.
 
 Declared rules (from the schema or ``data.constraints``) are checked row by
 row on the synthetic table; each one reports the share of rows that break it
@@ -94,12 +94,12 @@ def test_conditional_under_the_three_missing_semantics():
     # a missing sex counts as a violation
     assert _rate(rule, t, "violates") == (3, 4)
     # a missing sex is fine if some sex would make the row valid: with a rule
-    # on men only, «mujer» is not in its domain, so a row with pregnancies is
+    # on men only, "mujer" is not in its domain, so a row with pregnancies is
     # valid only if some declared value accepts it -> the row with 1 breaks it
     assert _rate(rule, t, "any_category") == (2, 4)
     wide = Constraints((rule,), "any_category", {"sexo": ("hombre", "mujer")})
     o = wide.outcome(rule, pd.DataFrame(t))
-    assert int(o.violated.sum()) == 1  # with «mujer» possible, the missing-sex rows are fine
+    assert int(o.violated.sum()) == 1  # with "mujer" possible, the missing-sex rows are fine
 
 
 def test_rules_from_the_yaml_mapping():

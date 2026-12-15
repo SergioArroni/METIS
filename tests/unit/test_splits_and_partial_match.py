@@ -1,11 +1,11 @@
 """The shared split of the real table and the partial-exact-match strategy of the attacks.
 
-* ``split_real`` / ``split_parts`` (2026-11-11): the benchmark and the
+* ``split_real`` / ``split_parts``: the benchmark and the
   calibration split the real table with the same function, stratified by a
   classification target.
-* ``partial_match`` / ``audit_strategies`` (2026-11-12): a generator that
-  copies training rows and replaces part of their values (``delete_mean``)
-  kept the three attacks at 1.0 with the whole-record distance alone.
+* ``partial_match`` / ``audit_strategies``: a generator that copies
+  training rows and replaces part of their values (``delete_mean``) would
+  keep the three attacks at 1.0 with the whole-record distance alone.
 """
 
 from __future__ import annotations

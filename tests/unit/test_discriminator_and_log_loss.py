@@ -1,4 +1,4 @@
-"""fidelity.discriminator and utility.log_loss (2026-11-03)."""
+"""fidelity.discriminator and utility.log_loss."""
 
 import numpy as np
 import pandas as pd

@@ -1,6 +1,6 @@
-"""Pipeline, API and configuration findings of the 2026-10-08 audit (A2–A14).
+"""Regression tests for the pipeline, the API and the configuration.
 
-Every test here failed with the code before the fix.  Only cheap metrics
+Only cheap metrics
 (fidelity / ``privacy.dcr``) and a probe metric registered for the test are
 used; utility metrics are only requested where they fail before training.
 """
@@ -110,7 +110,7 @@ def _result(summary, metric_id):
     return r
 
 
-# ── A6: 1 and 1.0 are the same category ──────────────────────────────────
+# ── 1 and 1.0 are the same category ──────────────────────────────────────
 
 
 def test_a6_int_real_and_float_synth_codes_are_the_same_category():
@@ -141,7 +141,7 @@ def test_a6_float_booleans_and_codes_are_read_not_dropped():
     synth_cat, _ = caster.transform(synth)
 
     # Booleans are nominal: read as their canonical
-    # string, never as NaN (a float boolean used to drop the row).
+    # string, never as NaN (that would drop the row).
     assert list(real_cat["b"]) == ["1", "0", "true"]
     assert list(synth_cat["b"]) == ["1", "0", "1"]
     assert list(synth_cat["k"]) == ["7", "8", "9"]  # was "7.0"
@@ -155,7 +155,7 @@ def test_a6_ordinal_levels_match_float_values():
     assert list(num["o__ord"]) == [0.0, 0.5, 1.0]
 
 
-# ── A9: NaT is NaN, not -9.2e9 ───────────────────────────────────────────
+# ── NaT is NaN, not -9.2e9 ───────────────────────────────────────────────
 
 
 def test_a9_datetime_nat_becomes_nan():
@@ -167,7 +167,7 @@ def test_a9_datetime_nat_becomes_nan():
     assert math.isnan(num["d__ts"].iloc[2])
 
 
-# ── A8: the CSV loader keeps NaN as NaN; CLI and SDK agree ───────────────
+# ── The CSV loader keeps NaN as NaN; CLI and SDK agree ───────────────────
 
 
 def test_a8_load_csv_keeps_missing_strings_as_nan(tmp_path):
@@ -199,7 +199,7 @@ def test_a8_file_pipeline_and_sdk_give_the_same_result(tmp_path):
     from_file = Orchestrator().run(str(cfg_path))
     from_sdk = Evaluator().evaluate(pd.read_csv(real_path), pd.read_csv(synth_path), cfg)
 
-    # Rows with gaps are kept (the three NaN of ``c`` used to drop three rows).
+    # Rows with gaps are kept (the three NaN of ``c`` do not drop three rows).
     assert from_file.artifacts["rows"]["real"]["rows_out"] == 200
     assert from_file.artifacts["rows"]["real"]["cells_missing"] == 3
     assert from_file.artifacts["rows"] == from_sdk.artifacts["rows"]
@@ -209,7 +209,7 @@ def test_a8_file_pipeline_and_sdk_give_the_same_result(tmp_path):
         )
 
 
-# ── A7: invalid synthetic values are published (no row is dropped) ──────
+# ── Invalid synthetic values are published (no row is dropped) ──────────
 
 
 def test_a7_invalid_synthetic_values_are_reported_not_dropped():
@@ -240,7 +240,7 @@ def test_a7_invalid_synthetic_values_are_reported_not_dropped():
     assert any("synthetic value(s)" in w for w in art["warnings"])
 
 
-# ── A10: no target only blanks the utility metrics ───────────────────────
+# ── No target only blanks the utility metrics ────────────────────────────
 
 
 def test_a10_missing_target_only_affects_utility():
@@ -257,7 +257,7 @@ def test_a10_missing_target_only_affects_utility():
     assert any("data.target" in w for w in summary.artifacts["warnings"])
 
 
-# ── A5: context["target"] is filled, and excluded from column helpers ────
+# ── context["target"] is filled, and excluded from column helpers ────────
 
 
 def test_a5_context_target_is_the_first_target(probe):
@@ -291,7 +291,7 @@ def test_low_datetime_target_is_found_after_renaming(probe):
     assert "when__ts" not in seen["num_columns"]
 
 
-# ── A2: metric_params reach the constructor, validated by signature ──────
+# ── metric_params reach the constructor, validated by signature ──────────
 
 
 def test_a2_metric_params_reach_the_constructor(probe):
@@ -340,7 +340,7 @@ def test_a2_metric_params_for_unknown_metric_id_is_a_config_error():
         Evaluator().evaluate(_table(60, 0), _table(60, 1), cfg)
 
 
-# ── A4: unknown config keys are reported ─────────────────────────────────
+# ── Unknown config keys are reported ─────────────────────────────────────
 
 
 def test_a4_sdk_warns_on_unknown_keys():
@@ -432,7 +432,7 @@ def test_holdout_with_missing_schema_column_fails_clearly():
         Evaluator().evaluate(_table(60, 0), _table(60, 1), _cfg(["fidelity.ks"]), holdout=holdout)
 
 
-# ── A13: the real preprocessing is reused, results unchanged ─────────────
+# ── The real preprocessing is reused, results unchanged ──────────────────
 
 
 def test_a13_reference_is_cached_and_results_are_identical(monkeypatch):
@@ -450,7 +450,7 @@ def test_a13_reference_is_cached_and_results_are_identical(monkeypatch):
     cached, plain = Evaluator(), Evaluator(cache_reference=False)
     for seed in (1, 2, 3):
         synth = _table(200, seed)
-        # privacy.dcr needs non-members (2026-10-14)
+        # privacy.dcr needs non-members
         a = cached.evaluate(real, synth, cfg, holdout=_table(200, 9))
         b = plain.evaluate(real, synth, cfg, holdout=_table(200, 9))
         assert [r.value for r in a.results] == pytest.approx([r.value for r in b.results])
@@ -468,7 +468,7 @@ def test_a13_reference_is_cached_and_results_are_identical(monkeypatch):
     assert calls["n"] == 6
 
 
-# ── A14: CLI calibrate and the pipeline share data, defaults and seed ────
+# ── CLI calibrate and the pipeline share data, defaults and seed ─────────
 
 
 def test_a14_cli_calibrate_matches_the_pipeline(tmp_path, monkeypatch):
