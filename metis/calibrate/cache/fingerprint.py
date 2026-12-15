@@ -44,7 +44,7 @@ def compute_data_fingerprint(df: pd.DataFrame, sample_size: int | None = None) -
     Generate deterministic hash of DataFrame content.
 
     Uses a three-component hash:
-    1. Column names hash (structure validation)
+    1. Column names hash, in order (structure validation)
     2. Full content hash via :func:`pandas.util.hash_pandas_object` over
        every row — this defends against cache poisoning by datasets that
        differ only in non-sampled rows.
@@ -64,8 +64,9 @@ def compute_data_fingerprint(df: pd.DataFrame, sample_size: int | None = None) -
     """
     del sample_size  # accepted for backwards-compat, not used
 
-    # Component 1: Column structure hash
-    columns_str = "|".join(sorted(df.columns))
+    # Component 1: Column structure hash, in column order (sorted names made
+    # two tables with swapped column names collide).
+    columns_str = "|".join(map(str, df.columns))
     columns_hash = hashlib.sha256(columns_str.encode()).hexdigest()[:32]
 
     # Component 2: Full content hash. ``hash_pandas_object`` is row-wise

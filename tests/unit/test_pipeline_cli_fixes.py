@@ -19,3 +19,14 @@ def test_calibration_split_is_a_known_config_key():
         "calibration": {"split": [0.6, 0.2, 0.2]},
     }
     assert check_config_keys(config, strict=True) == []
+
+
+def test_data_fingerprint_tells_swapped_column_names_apart():
+    import pandas as pd
+
+    from metis.calibrate.cache.fingerprint import compute_data_fingerprint
+
+    a = pd.DataFrame({"x": [1, 2, 3], "y": [1, 2, 3]})
+    b = a.rename(columns={"x": "y", "y": "x"})  # same values, names swapped
+    assert compute_data_fingerprint(a) != compute_data_fingerprint(b)
+    assert compute_data_fingerprint(a) == compute_data_fingerprint(a.copy())
