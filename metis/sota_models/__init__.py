@@ -5,7 +5,7 @@ This package provides tools for benchmarking multiple synthetic data generation
 methods (baselines and state-of-the-art) using METIS evaluation metrics.
 """
 
-__version__ = "0.1.0"
+from metis import __version__  # one version for the whole package
 
 from .comparison.orchestrator import BenchmarkOrchestrator
 from .comparison.reporter import BenchmarkReporter

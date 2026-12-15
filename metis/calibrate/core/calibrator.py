@@ -24,6 +24,8 @@ and Dependency Injection to decouple from concrete implementations.
 import logging
 import time
 import warnings
+from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
 
 import pandas as pd
@@ -34,6 +36,27 @@ from metis.calibrate.core.bounds import (
     REFERENCES,
     CalibrationBounds,
 )
+from metis.shared.config_utils import config_from_source
+
+
+def resolve_template_schema(
+    template: str | Mapping[str, Any], real_data: pd.DataFrame
+) -> str | Mapping[str, Any]:
+    """*template* with ``data.schema: auto`` replaced by the types inferred on *real_data*.
+
+    Any other template is returned as given (a path stays a path).  Without
+    this, each calibration evaluation inferred the types of its own sample
+    (and the evaluator's schema filter failed on the string ``auto``).
+    """
+    if not isinstance(template, Mapping) and not (template and Path(template).is_file()):
+        return template
+    config = config_from_source(template)
+    if (config.get("data") or {}).get("schema") != "auto":
+        return template
+    from metis.application.orchestrator import resolve_auto_schema
+
+    resolved, _ = resolve_auto_schema(config, real_data)
+    return resolved
 
 
 class MetricCalibrator:
@@ -78,7 +101,7 @@ class MetricCalibrator:
     def calibrate(
         self,
         real_data: pd.DataFrame,
-        config_template_path: str,
+        config_template_path: str | Mapping[str, Any],
         n_iterations: int = 10,
         sample_size: int = 1000,
         base_seed: int = 42,
@@ -87,9 +110,15 @@ class MetricCalibrator:
     ) -> CalibrationBounds:
         """Run both reference strategies and store per-metric bounds.
 
+        *config_template_path* is the YAML config or the config dict itself.
+        ``data.schema: auto`` is resolved once, on the whole *real_data*,
+        before the strategies split it: every calibration evaluation then
+        uses the same column types.
+
         ``tune_aggregators`` is accepted for old configs and ignored (warning):
         the per-metric anchors replace the aggregator tuning.
         """
+        config_template_path = resolve_template_schema(config_template_path, real_data)
         if tune_aggregators:
             warnings.warn(
                 "calibration.tune_aggregators is ignored: calibration is per metric and "
@@ -182,7 +211,7 @@ class MetricCalibrator:
     def _probe_utility_signal(
         self,
         real_data: pd.DataFrame,
-        config_template_path: str,
+        config_template_path: str | Mapping[str, Any],
         sample_size: int,
         base_seed: int,
     ) -> dict[str, Any] | None:

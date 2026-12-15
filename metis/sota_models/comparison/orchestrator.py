@@ -24,16 +24,11 @@ import pandas as pd
 import yaml
 
 from metis.application.orchestrator import Orchestrator as MetisOrchestrator
+from metis.application.pipeline.calibrator import CalibrationStep
 from metis.application.pipeline.preprocessor import DataPreprocessor
-from metis.calibrate.cache.cache_manager import CacheManager
-from metis.calibrate.cache.fingerprint import (
-    compute_config_fingerprint,
-    compute_data_fingerprint,
-    generate_cache_key,
-)
 from metis.domain.entities import DatasetSpec
 from metis.infrastructure.io.loaders import load_csv
-from metis.shared.config_utils import none_safe as _none_safe
+from metis.shared.config_utils import config_from_source, none_safe as _none_safe
 from metis.shared.schema_utils import extract_column_types
 from metis.shared.splits import DEFAULT_SPLIT, split_fractions, split_real  # noqa: F401  (re-exported)
 from metis.sota_models.generators.base import BaseGenerator
@@ -72,7 +67,7 @@ class GeneratorTrainingView:
     """The real table as generators are trained on it, and back.
 
     Starts from the real table cleaned but not cast and keeps every column
-    under its declared type (the four of Phase −1): nominal columns as
+    under its declared type (one of the four METIS types): nominal columns as
     canonical strings, ordinal columns as their raw labels with the schema's
     levels, continuous and discrete ones as floats.  Dates (``continuous``
     with ``datetime: true``) are trained as seconds since the epoch
@@ -349,37 +344,24 @@ class BenchmarkOrchestrator:
         if cal_cfg and cal_cfg.get("enabled", True) and cal_cfg.get("mode") != "default":
             repro_seed = self._raw_config.get("reproducibility", {}).get("seed", 42)
             cal_base_seed = cal_cfg.get("base_seed", repro_seed)
-            n_cal_iterations = cal_cfg.get("n_iterations", 10)
-            cal_sample_pct = cal_cfg.get("sample_percentage", 100.0)
-            cal_sample_size = int(len(real_data) * cal_sample_pct / 100.0)
             # ``real_data`` is the cleaned, uncast table: the same one the
             # evaluation pipeline calibrates on (``ReferenceContext.real_clean``).
-
-            data_section = self._raw_config.get("data", {})
-            dataset_name = Path(data_section.get("real", "")).stem or None
-
-            cache_mgr = CacheManager(dataset_name=dataset_name)
-            _bounds = cache_mgr.get_or_calibrate(
-                real_data=real_data,
-                config_path=metis_config_path,
-                n_iterations=n_cal_iterations,
-                sample_percentage=cal_sample_pct,
-                base_seed=cal_base_seed,
-                n_jobs=cal_cfg.get("n_jobs", 1),
-                tune_aggregators=cal_cfg.get("tune_aggregators", True),
-            )
+            # The shared calibration step honours ``calibration.force`` and
+            # ``calibration.cache_dir``.  It calibrates with the template as
+            # written, ``benchmark`` section included: ``benchmark.split`` is
+            # also the calibration's split when ``calibration.split`` is unset.
+            calibration_config = config_from_source(metis_config_path)
+            calibration_config["calibration"] = {
+                **(calibration_config.get("calibration") or {}),
+                "base_seed": cal_base_seed,
+            }
+            step = CalibrationStep()
+            bounds = step.run_calibration(real_data, calibration_config, metis_config_path)
 
             # Locate the cache file so we can point evaluate_dataframes at it
-            data_fp = compute_data_fingerprint(real_data)
-            config_fp = compute_config_fingerprint(metis_config_path)
-            cache_key = generate_cache_key(
-                data_fingerprint=data_fp,
-                config_fingerprint=config_fp,
-                n_iterations=n_cal_iterations,
-                sample_size=cal_sample_size,
-                base_seed=cal_base_seed,
+            found_path = step.cache_manager(calibration_config).find_cache_path(
+                bounds.get_metadata("cache_key")
             )
-            found_path = cache_mgr.find_cache_path(cache_key)
             if found_path:
                 calibration_bounds_file = str(found_path)
                 print(f"Pre-computed calibration bounds: {found_path.name}")
