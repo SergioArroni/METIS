@@ -42,13 +42,16 @@ class ResultAggregator:
             Aggregates dict suitable for ``RunSummary.aggregates``.
         """
         agg_cfg = config.get("aggregation", {})
-        cal_cfg = config.get("calibration", {})
+        cal_cfg = config.get("calibration") or {}
 
         risk_aversion = agg_cfg.get("risk_aversion", DEFAULT_RISK_AVERSION)
         weights = agg_cfg.get("weights")
 
-        # Resolve calibration bounds: prefer injected, then config path
-        bounds_path = cal_cfg.get("bounds_file") if bounds is None else None
+        # Resolve calibration bounds: prefer injected, then config path.  A
+        # disabled calibration (``enabled: false`` or ``mode: default``) loads
+        # no bounds_file either, as in ``CalibrationStep.calibrate_if_needed``.
+        calibration_on = cal_cfg.get("enabled") is not False and cal_cfg.get("mode") != "default"
+        bounds_path = cal_cfg.get("bounds_file") if bounds is None and calibration_on else None
         aggregators_path = cal_cfg.get("aggregators_file")
 
         aggregator = Aggregator(

@@ -9,6 +9,8 @@ column order in the data fingerprint and ``calibration.split`` in strict mode.
 
 from __future__ import annotations
 
+import pytest
+
 from metis.infrastructure.runtime.config import check_config_keys
 
 
@@ -30,3 +32,44 @@ def test_data_fingerprint_tells_swapped_column_names_apart():
     b = a.rename(columns={"x": "y", "y": "x"})  # same values, names swapped
     assert compute_data_fingerprint(a) != compute_data_fingerprint(b)
     assert compute_data_fingerprint(a) == compute_data_fingerprint(a.copy())
+
+
+def _bounds_file(tmp_path):
+    from metis.calibrate import CalibrationBounds
+
+    bounds = CalibrationBounds()
+    bounds.set_bounds("fidelity.ks", 0.1, 0.9)
+    path = tmp_path / "bounds.json"
+    bounds.save(str(path))
+    return str(path)
+
+
+def _ks_result(value=0.5):
+    from metis.domain.entities import MetricResult
+
+    return MetricResult(id="fidelity.ks", value=value, details={}, family="fidelity")
+
+
+@pytest.mark.parametrize("off", [{"enabled": False}, {"mode": "default"}])
+def test_disabled_calibration_does_not_load_bounds_file(tmp_path, monkeypatch, off):
+    from metis.application import aggregator as aggregator_mod
+    from metis.application.pipeline.aggregator import ResultAggregator
+    from metis.domain.entities import EvalPlan
+
+    seen = []
+    real_init = aggregator_mod.Aggregator.__init__
+
+    def spy(self, *args, **kwargs):
+        seen.append(kwargs.get("calibration_bounds_path"))
+        real_init(self, *args, **kwargs)
+
+    monkeypatch.setattr(aggregator_mod.Aggregator, "__init__", spy)
+    plan = EvalPlan(metric_ids=["fidelity.ks"], seed=0)
+    config = {"calibration": {"bounds_file": _bounds_file(tmp_path), **off}}
+    ResultAggregator().aggregate([_ks_result()], plan, config)
+    assert seen == [None]
+
+    # Enabled, the file is still loaded.
+    config["calibration"] = {"bounds_file": config["calibration"]["bounds_file"]}
+    ResultAggregator().aggregate([_ks_result()], plan, config)
+    assert seen[-1] == config["calibration"]["bounds_file"]
