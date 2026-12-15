@@ -329,3 +329,15 @@ def test_benchmark_calibration_honours_force_cache_dir_and_split(tmp_path, monke
     assert first["force_recalibrate"] is True and first["base_seed"] == 5
     # The benchmark section stays in the calibration's config: its split is the calibration's.
     assert first["config"]["benchmark"]["split"] == [0.5, 0.25, 0.25]
+
+
+def test_reused_bounds_equal_the_cached_ones(tmp_path):
+    """Later runs reuse the first run's bounds instead of reloading the cache file."""
+    cfg = _base_cfg(tmp_path, metrics=["fidelity.ks", "utility.tstr"])
+    bounds = MetricCalibrator().calibrate(
+        _mixed(300, 0), _write_cfg(tmp_path, cfg), n_iterations=2, sample_size=100
+    )
+    bounds.save(str(tmp_path / "b.json"))
+    loaded = CalibrationBounds.load(str(tmp_path / "b.json"))
+    assert loaded.bounds == bounds.bounds
+    assert loaded.utility_signal == bounds.utility_signal
