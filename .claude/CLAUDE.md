@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-METIS is a Python framework for evaluating synthetic tabular data across three dimensions — fidelity (26 metrics), utility (5), privacy (9) — with empirical calibration that normalizes all scores to [0, 1]. Published on PyPI as `metis-val`. Requires Python >=3.12,<3.13.
+METIS is a Python framework for evaluating synthetic tabular data across three dimensions — fidelity (26 metrics), utility (5), privacy (9) — with empirical calibration that normalizes all scores to [0, 1]. Published on PyPI as `metis-val`. Requires Python >=3.14.
 
 ## Commands
 
@@ -21,7 +21,7 @@ uv run pytest tests/unit/test_caster.py -v    # single file
 uv run pytest tests/unit/test_caster.py::TestClass::test_name  # single test
 uv run pytest tests/ --cov=metis --cov-report=xml             # coverage (SonarCloud reads coverage.xml)
 
-# Lint / format (line length 100, target py312)
+# Lint / format (line length 100, target py314)
 uvx ruff check metis tests scripts
 uvx ruff format metis tests scripts
 
