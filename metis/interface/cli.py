@@ -30,7 +30,7 @@ def _build_parser() -> argparse.ArgumentParser:
     # --- infer-schema -------------------------------------------------------
     inf_parser = sub.add_parser(
         "infer-schema",
-        help="Infer the column types of a CSV with the Phase −1 rules (YAML to review)",
+        help="Infer the column types of a CSV with the static type inference (YAML to review)",
     )
     inf_parser.add_argument("csv", help="Path to the real table (CSV)")
     inf_parser.add_argument("--sep", default=None, help="CSV separator (default: sniffed)")
@@ -71,13 +71,40 @@ def _cmd_infer_schema(args: argparse.Namespace) -> int:
 
     df = pd.read_csv(args.csv, sep=args.sep, engine="python", encoding="utf-8-sig")
     inferred = infer_schema(df)
-    print("schema:")
-    for col, entry in inferred.schema.items():
-        for note in inferred.notes.get(col, []):
-            print(f"  # {col}: {note}")
-        fields = ", ".join(f"{k}: {v}" for k, v in entry.items() if v is not None)
-        print(f"  {col}: {{{fields}}}")
+    print(schema_yaml(inferred.schema, inferred.notes), end="")
     return 0
+
+
+def schema_yaml(schema: dict, notes: dict | None = None) -> str:
+    """``schema:`` in YAML, one column after another in *schema* order.
+
+    Names and values are emitted by ``yaml.safe_dump``, so a column such as
+    ``Unnamed: 0`` or a level with ``#``, ``:`` or ``,`` is quoted and the
+    output always parses back to *schema* (``None`` fields left out).  Each
+    column's notes precede it as comments, one line each.
+    """
+    import yaml
+
+    def plain(value):
+        if isinstance(value, (list, tuple)):
+            return [plain(v) for v in value]
+        return value.item() if hasattr(value, "item") else value  # numpy scalars
+
+    lines = ["schema:"]
+    for col, entry in schema.items():
+        for note in (notes or {}).get(col, []):
+            lines.append("  # " + " ".join(f"{col}: {note}".split()))
+        if isinstance(entry, dict):
+            entry = {k: plain(v) for k, v in entry.items() if v is not None}
+        dumped = yaml.safe_dump(
+            {str(col): entry},
+            default_flow_style=None,
+            sort_keys=False,
+            allow_unicode=True,
+            width=float("inf"),
+        )
+        lines.extend("  " + line for line in dumped.splitlines())
+    return "\n".join(lines) + "\n"
 
 
 def _cmd_evaluate(args: argparse.Namespace) -> int:

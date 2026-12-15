@@ -73,3 +73,52 @@ def test_disabled_calibration_does_not_load_bounds_file(tmp_path, monkeypatch, o
     config["calibration"] = {"bounds_file": config["calibration"]["bounds_file"]}
     ResultAggregator().aggregate([_ks_result()], plan, config)
     assert seen[-1] == config["calibration"]["bounds_file"]
+
+
+def test_infer_schema_yaml_parses_back_with_awkward_names_and_levels():
+    import numpy as np
+    import yaml
+
+    from metis.interface.cli import schema_yaml
+
+    schema = {
+        "Unnamed: 0": {"type": "id"},
+        "a#b, c: d": {"type": "nominal"},
+        "size": {"type": "ordinal", "levels": ["S: small", "M #2", "L, large"]},
+        "n": {"type": "discrete", "step": np.float64(1.0), "levels": None},
+    }
+    notes = {"Unnamed: 0": ["one value per row:\nlooks like an index"]}
+    text = schema_yaml(schema, notes)
+    assert yaml.safe_load(text) == {
+        "schema": {
+            "Unnamed: 0": {"type": "id"},
+            "a#b, c: d": {"type": "nominal"},
+            "size": {"type": "ordinal", "levels": ["S: small", "M #2", "L, large"]},
+            "n": {"type": "discrete", "step": 1.0},
+        }
+    }
+    # Order kept, notes as one-line comments before their column.
+    lines = text.splitlines()
+    assert lines[1] == "  # Unnamed: 0: one value per row: looks like an index"
+    assert lines[2] == "  'Unnamed: 0': {type: id}"
+    assert lines[3] == "  'a#b, c: d': {type: nominal}"
+
+
+def test_infer_schema_cli_output_is_valid_yaml(tmp_path, capsys):
+    import pandas as pd
+    import yaml
+
+    from metis.interface import cli
+
+    df = pd.DataFrame(
+        {
+            "Unnamed: 0": range(60),
+            "a#b, c: d": ["x: 1", "y # 2", "z, 3"] * 20,
+            "v": [float(i % 7) + 0.5 for i in range(60)],
+        }
+    )
+    path = tmp_path / "t.csv"
+    df.to_csv(path, index=False)
+    assert cli.main(["infer-schema", str(path)]) == 0
+    parsed = yaml.safe_load(capsys.readouterr().out)
+    assert list(parsed["schema"]) == ["Unnamed: 0", "a#b, c: d", "v"]
