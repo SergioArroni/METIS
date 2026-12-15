@@ -24,12 +24,11 @@ import pandas as pd
 import yaml
 
 from metis.application.orchestrator import Orchestrator as MetisOrchestrator
-from metis.application.pipeline.preprocessor import DataPreprocessor
 from metis.application.pipeline.calibrator import CalibrationStep
+from metis.application.pipeline.preprocessor import DataPreprocessor
 from metis.domain.entities import DatasetSpec
 from metis.infrastructure.io.loaders import load_csv
-from metis.shared.config_utils import config_from_source
-from metis.shared.config_utils import none_safe as _none_safe
+from metis.shared.config_utils import config_from_source, none_safe as _none_safe
 from metis.shared.schema_utils import extract_column_types
 from metis.shared.splits import DEFAULT_SPLIT, split_fractions, split_real  # noqa: F401  (re-exported)
 from metis.sota_models.generators.base import BaseGenerator

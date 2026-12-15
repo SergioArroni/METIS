@@ -99,6 +99,7 @@ class CacheManager:
         n_jobs: int = -1,
         force_recalibrate: bool = False,
         tune_aggregators: bool = False,
+        *,
         config: Mapping[str, Any] | None = None,
     ) -> CalibrationBounds:
         """

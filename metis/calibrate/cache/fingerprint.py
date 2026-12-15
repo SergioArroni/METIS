@@ -87,7 +87,7 @@ def compute_data_fingerprint(df: pd.DataFrame, sample_size: int | None = None) -
     return f"{columns_hash}_{content_hash}_{shape_hash}"
 
 
-def compute_config_fingerprint(config_path: "str | Path | Mapping[str, Any]") -> str:
+def compute_config_fingerprint(config_path: str | Path | Mapping[str, Any]) -> str:
     """
     Generate hash of metric configuration.
 

@@ -12,15 +12,15 @@ def _resolve_version() -> str:
     it to build the package).  A source checkout without an installed
     ``metis-val`` reads it directly; anything else reports ``0+unknown``.
     """
-    from importlib.metadata import PackageNotFoundError, version
+    # Imported here so they do not become attributes of the ``metis`` package.
+    import re  # noqa: PLC0415
+    from importlib.metadata import PackageNotFoundError, version  # noqa: PLC0415
+    from pathlib import Path  # noqa: PLC0415
 
     try:
         return version("metis-val")
     except PackageNotFoundError:
         pass
-    import re
-    from pathlib import Path
-
     root = Path(__file__).resolve().parent.parent
     try:
         if (root / "pyproject.toml").is_file():  # a checkout, not site-packages

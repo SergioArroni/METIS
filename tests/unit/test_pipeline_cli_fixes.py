@@ -9,9 +9,31 @@ column order in the data fingerprint and ``calibration.split`` in strict mode.
 
 from __future__ import annotations
 
-import pytest
+import importlib.metadata as md
+import re
+from pathlib import Path
 
+import numpy as np
+import pandas as pd
+import pytest
+import yaml
+
+import metis
+from metis.application import aggregator as aggregator_mod
+from metis.application.orchestrator import Orchestrator
+from metis.application.pipeline import calibrator as calibrator_mod
+from metis.application.pipeline.aggregator import ResultAggregator
+from metis.calibrate import CalibrationBounds, MetricCalibrator
+from metis.calibrate.cache import cache_manager as cm
+from metis.calibrate.cache.fingerprint import compute_config_fingerprint, compute_data_fingerprint
+from metis.calibrate.core.calibrator import resolve_template_schema
+from metis.calibrate.utils import InMemoryEvaluator
+from metis.domain.entities import EvalPlan, MetricResult
 from metis.infrastructure.runtime.config import check_config_keys
+from metis.infrastructure.typing import infer_schema
+from metis.interface import cli
+from metis.interface.cli import schema_yaml
+from metis.shared.provenance import metis_provenance
 
 
 def test_calibration_split_is_a_known_config_key():
@@ -24,10 +46,6 @@ def test_calibration_split_is_a_known_config_key():
 
 
 def test_data_fingerprint_tells_swapped_column_names_apart():
-    import pandas as pd
-
-    from metis.calibrate.cache.fingerprint import compute_data_fingerprint
-
     a = pd.DataFrame({"x": [1, 2, 3], "y": [1, 2, 3]})
     b = a.rename(columns={"x": "y", "y": "x"})  # same values, names swapped
     assert compute_data_fingerprint(a) != compute_data_fingerprint(b)
@@ -35,8 +53,6 @@ def test_data_fingerprint_tells_swapped_column_names_apart():
 
 
 def _bounds_file(tmp_path):
-    from metis.calibrate import CalibrationBounds
-
     bounds = CalibrationBounds()
     bounds.set_bounds("fidelity.ks", 0.1, 0.9)
     path = tmp_path / "bounds.json"
@@ -45,17 +61,11 @@ def _bounds_file(tmp_path):
 
 
 def _ks_result(value=0.5):
-    from metis.domain.entities import MetricResult
-
     return MetricResult(id="fidelity.ks", value=value, details={}, family="fidelity")
 
 
 @pytest.mark.parametrize("off", [{"enabled": False}, {"mode": "default"}])
 def test_disabled_calibration_does_not_load_bounds_file(tmp_path, monkeypatch, off):
-    from metis.application import aggregator as aggregator_mod
-    from metis.application.pipeline.aggregator import ResultAggregator
-    from metis.domain.entities import EvalPlan
-
     seen = []
     real_init = aggregator_mod.Aggregator.__init__
 
@@ -76,11 +86,6 @@ def test_disabled_calibration_does_not_load_bounds_file(tmp_path, monkeypatch, o
 
 
 def test_infer_schema_yaml_parses_back_with_awkward_names_and_levels():
-    import numpy as np
-    import yaml
-
-    from metis.interface.cli import schema_yaml
-
     schema = {
         "Unnamed: 0": {"type": "id"},
         "a#b, c: d": {"type": "nominal"},
@@ -105,11 +110,6 @@ def test_infer_schema_yaml_parses_back_with_awkward_names_and_levels():
 
 
 def test_infer_schema_cli_output_is_valid_yaml(tmp_path, capsys):
-    import pandas as pd
-    import yaml
-
-    from metis.interface import cli
-
     df = pd.DataFrame(
         {
             "Unnamed: 0": range(60),
@@ -125,18 +125,11 @@ def test_infer_schema_cli_output_is_valid_yaml(tmp_path, capsys):
 
 
 def _root_version() -> str:
-    import re
-    from pathlib import Path
-
     text = (Path(__file__).resolve().parents[2] / "version.py").read_text(encoding="utf-8")
     return re.search(r"__version__\s*=\s*[\"']([^\"']+)[\"']", text).group(1)
 
 
 def test_version_comes_from_the_distribution_or_version_py(monkeypatch):
-    import importlib.metadata as md
-
-    import metis
-
     def missing(name):
         raise md.PackageNotFoundError(name)
 
@@ -147,12 +140,6 @@ def test_version_comes_from_the_distribution_or_version_py(monkeypatch):
 
 
 def test_cli_and_provenance_report_the_package_version(capsys):
-    import importlib.metadata as md
-
-    import metis
-    from metis.interface import cli
-    from metis.shared.provenance import metis_provenance
-
     try:
         expected = md.version("metis-val")
     except md.PackageNotFoundError:
@@ -164,8 +151,6 @@ def test_cli_and_provenance_report_the_package_version(capsys):
 
 
 def test_sota_models_reuses_the_package_version():
-    import metis
-
     sota = pytest.importorskip("metis.sota_models")
     assert sota.__version__ == metis.__version__
 
@@ -174,9 +159,6 @@ def test_sota_models_reuses_the_package_version():
 
 
 def _mixed(n: int, seed: int):
-    import numpy as np
-    import pandas as pd
-
     rng = np.random.default_rng(seed)
     x = rng.normal(size=n)
     return pd.DataFrame(
@@ -189,8 +171,6 @@ def _mixed(n: int, seed: int):
 
 
 def _write_cfg(tmp_path, cfg, name="cfg.yaml") -> str:
-    import yaml
-
     path = tmp_path / name
     path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
     return str(path)
@@ -215,9 +195,6 @@ class _SpyCalibrator:
         pass
 
     def calibrate(self, real_data, config_template_path, **kwargs):
-        from metis.calibrate import CalibrationBounds
-        from metis.calibrate.core.calibrator import resolve_template_schema
-
         _SpyCalibrator.templates.append(resolve_template_schema(config_template_path, real_data))
         bounds = CalibrationBounds()
         bounds.set_bounds("fidelity.ks", 0.1, 0.9)
@@ -226,28 +203,20 @@ class _SpyCalibrator:
 
 @pytest.fixture
 def spy_calibrator(monkeypatch):
-    from metis.calibrate.cache import cache_manager as cm
-
     _SpyCalibrator.templates = []
     monkeypatch.setattr(cm, "MetricCalibrator", _SpyCalibrator)
     return _SpyCalibrator
 
 
 def test_config_fingerprint_of_a_dict_matches_its_file(tmp_path):
-    import yaml
-
-    from metis.calibrate.cache.fingerprint import compute_config_fingerprint
-
     path = _write_cfg(tmp_path, _base_cfg(tmp_path, benchmark={"split": [0.5, 0.25, 0.25]}))
-    loaded = yaml.safe_load(open(path, encoding="utf-8"))
+    loaded = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
     assert compute_config_fingerprint(loaded) == compute_config_fingerprint(path)
     loaded["metrics"] = ["fidelity.ks"]
     assert compute_config_fingerprint(loaded) != compute_config_fingerprint(path)
 
 
 def test_evaluate_dataframes_calibrates_with_the_in_memory_config(tmp_path, spy_calibrator):
-    from metis.application.orchestrator import Orchestrator
-
     file_cfg = _base_cfg(tmp_path)
     path = _write_cfg(tmp_path, file_cfg)
     in_memory = {**file_cfg, "metrics": ["fidelity.ks"]}  # differs from the file
@@ -257,8 +226,6 @@ def test_evaluate_dataframes_calibrates_with_the_in_memory_config(tmp_path, spy_
     assert template["metrics"] == ["fidelity.ks"]  # the dict's, not the file's
     assert in_memory["calibration"]["n_iterations"] == 2  # caller's dict untouched
     (cached,) = (tmp_path / "cache").glob("bounds_*.json")
-    from metis.calibrate import CalibrationBounds
-    from metis.calibrate.cache.fingerprint import compute_config_fingerprint
 
     meta = CalibrationBounds.load(str(cached)).metadata
     assert meta["config_fingerprint"] == compute_config_fingerprint(in_memory)
@@ -266,17 +233,12 @@ def test_evaluate_dataframes_calibrates_with_the_in_memory_config(tmp_path, spy_
 
 
 def test_in_memory_evaluator_copies_the_config_dict(tmp_path):
-    from metis.calibrate.utils import InMemoryEvaluator
-
     cfg = _base_cfg(tmp_path)
     evaluator = InMemoryEvaluator(cfg)
     assert "calibration" in cfg and "calibration" not in evaluator.config_template
 
 
 def test_auto_schema_is_resolved_once_on_the_whole_real_table(tmp_path, spy_calibrator):
-    from metis.application.orchestrator import Orchestrator
-    from metis.infrastructure.typing import infer_schema
-
     cfg = _base_cfg(tmp_path)
     cfg["data"]["schema"] = "auto"
     path = _write_cfg(tmp_path, cfg)
@@ -289,8 +251,6 @@ def test_auto_schema_is_resolved_once_on_the_whole_real_table(tmp_path, spy_cali
 
 def test_calibration_with_an_auto_schema_runs(tmp_path):
     """``data.schema: auto`` made every calibration evaluation fail."""
-    from metis.calibrate import MetricCalibrator
-
     cfg = _base_cfg(tmp_path)
     cfg["data"]["schema"] = "auto"
     path = _write_cfg(tmp_path, cfg)
@@ -299,9 +259,6 @@ def test_calibration_with_an_auto_schema_runs(tmp_path):
 
 
 def test_cli_calibrate_resolves_an_auto_schema(tmp_path, spy_calibrator):
-    from metis.infrastructure.typing import infer_schema
-    from metis.interface import cli
-
     real = _mixed(90, 0)
     real.to_csv(tmp_path / "real.csv", index=False)
     cfg = _base_cfg(tmp_path)
@@ -312,10 +269,6 @@ def test_cli_calibrate_resolves_an_auto_schema(tmp_path, spy_calibrator):
 
 
 def test_force_with_several_runs_calibrates_once(tmp_path, monkeypatch):
-    from metis.application.orchestrator import Orchestrator
-    from metis.application.pipeline import calibrator as calibrator_mod
-    from metis.calibrate import CalibrationBounds
-
     calls = []
 
     class _Manager:
@@ -341,9 +294,6 @@ def test_force_with_several_runs_calibrates_once(tmp_path, monkeypatch):
 
 
 def test_benchmark_calibration_honours_force_cache_dir_and_split(tmp_path, monkeypatch):
-    from metis.application.pipeline import calibrator as calibrator_mod
-    from metis.calibrate import CalibrationBounds
-
     sota = pytest.importorskip("metis.sota_models.comparison.orchestrator")
     inits, calls = [], []
 

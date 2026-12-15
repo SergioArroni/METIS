@@ -36,6 +36,7 @@ from metis.calibrate.core.bounds import (
     REFERENCES,
     CalibrationBounds,
 )
+from metis.shared.config_utils import config_from_source
 
 
 def resolve_template_schema(
@@ -47,8 +48,6 @@ def resolve_template_schema(
     this, each calibration evaluation inferred the types of its own sample
     (and the evaluator's schema filter failed on the string ``auto``).
     """
-    from metis.shared.config_utils import config_from_source
-
     if not isinstance(template, Mapping) and not (template and Path(template).is_file()):
         return template
     config = config_from_source(template)

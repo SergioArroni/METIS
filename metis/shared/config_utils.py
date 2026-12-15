@@ -1,6 +1,11 @@
 """Small config-handling helpers shared across pipeline and benchmark layers."""
 
+import copy
+from collections.abc import Mapping
+from pathlib import Path
 from typing import Any
+
+import yaml
 
 
 def none_safe(value: Any) -> Any:
@@ -22,12 +27,6 @@ def config_from_source(source: Any) -> dict[str, Any]:
     The calibration takes either, so an in-memory config is calibrated with
     its own settings rather than with the file it was loaded from.
     """
-    import copy
-    from collections.abc import Mapping
-    from pathlib import Path
-
-    import yaml
-
     if isinstance(source, Mapping):
         return copy.deepcopy(dict(source))
     with Path(source).open(encoding="utf-8") as fh:

@@ -94,10 +94,11 @@ def schema_yaml(schema: dict, notes: dict | None = None) -> str:
     for col, entry in schema.items():
         for note in (notes or {}).get(col, []):
             lines.append("  # " + " ".join(f"{col}: {note}".split()))
+        fields = entry
         if isinstance(entry, dict):
-            entry = {k: plain(v) for k, v in entry.items() if v is not None}
+            fields = {k: plain(v) for k, v in entry.items() if v is not None}
         dumped = yaml.safe_dump(
-            {str(col): entry},
+            {str(col): fields},
             default_flow_style=None,
             sort_keys=False,
             allow_unicode=True,
