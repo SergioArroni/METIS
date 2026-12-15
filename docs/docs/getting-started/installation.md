@@ -5,7 +5,7 @@ METIS is published on PyPI as **`metis-val`**. The import name and the command a
 ## Requirements
 
 - Python **3.14** or newer (`requires-python = ">=3.14"`).
-- The core dependencies are installed with the package: numpy, pandas (below 3, because `sdv` and `smartnoise-synth` still cap it), scipy, scikit-learn, PyYAML and CatBoost. CatBoost is the model behind utility and the discriminator. The benchmark generators also need SDV 2, pgmpy, smartnoise-synth and torch.
+- The core dependencies are installed with the package: numpy, pandas (below 3, because `sdv` and `smartnoise-synth` still cap it), scipy, scikit-learn, PyYAML and CatBoost. CatBoost is the model behind utility and the discriminator. The benchmark generators also need SDV 2, pgmpy, smartnoise-synth and torch, installed with the `benchmark` extra.
 
 ## From PyPI
 
@@ -17,10 +17,10 @@ pip install metis-val
 
 | Extra | Installs | Use |
 |---|---|---|
-| `ml` | catboost, xgboost, lightgbm | Extra gradient-boosting libraries |
+| `benchmark` | sdv, pgmpy, smartnoise-synth, torch | The generators of `metis.sota_models` |
 | `dev` | pytest, pytest-cov, ruff, pre-commit, mypy | Development and tests |
-| `docs` | mkdocs-material, mkdocs-minify-plugin | Building this site |
-| `all` | `dev` + `ml` | Everything except `docs` |
+| `docs` | mkdocs-material, mkdocs-minify-plugin, mkdocs-static-i18n | Building this site |
+| `all` | `benchmark` + `dev` + `docs` | Everything |
 
 ```bash
 pip install "metis-val[all]"

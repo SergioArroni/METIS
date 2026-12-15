@@ -2,6 +2,12 @@
 
 El benchmark entrena varios generadores sobre la misma tabla real, evalúa cada uno con METIS en varias semillas y los ordena con un contraste estadístico. Está en `metis.sota_models`. No hay subcomando de la CLI: ejecútalo desde Python.
 
+Los generadores necesitan el extra `benchmark`:
+
+```bash
+pip install "metis-val[benchmark]"
+```
+
 ## Cómo funciona una ejecución del benchmark
 
 Para cada semilla (`reproducibility.seed`, `+1`, …, `n_runs` semillas):

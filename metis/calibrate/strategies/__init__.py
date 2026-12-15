@@ -1,9 +1,8 @@
-"""
-Estrategias de calibración (Strategy Pattern).
+"""Calibration strategies (strategy pattern).
 
-- UpperBoundStrategy: Real vs Real (split-half)
-- LowerBoundStrategy: Real vs Noise (uniform random)
-- BaseCalibrationStrategy: Lógica común (paralelización, merge, logging)
+- UpperBoundStrategy: real vs real (split-half)
+- LowerBoundStrategy: real vs noise (uniform random)
+- BaseCalibrationStrategy: shared logic (parallelism, merging, logging)
 """
 
 from .lower_bound import LowerBoundStrategy

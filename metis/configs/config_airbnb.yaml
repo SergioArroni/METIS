@@ -1,11 +1,11 @@
 # ═══════════════════════════════════════════════════════════════════════════════
-# CONFIGURACIÓN PARA DATASET: AIRBNB BARCELONA
+# CONFIGURATION FOR DATASET: AIRBNB BARCELONA
 # ═══════════════════════════════════════════════════════════════════════════════
-# Dataset: Airbnb Barcelona (~19,410 registros)
-# Target: price (regresión)
+# Dataset: Airbnb Barcelona (~19,410 rows)
+# Target: price (regression)
 # ═══════════════════════════════════════════════════════════════════════════════
 
-# ── 1. DATOS ─────────────────────────────────────────────────────────────────
+# ── 1. DATA ──────────────────────────────────────────────────────────────────
 
 data:
   real: "data/real/airbnb_barcelona.csv"
@@ -23,7 +23,7 @@ data:
     name: nominal
     host_name: nominal
     license: nominal
-    # Geográficas
+    # Geographic
     neighbourhood_group: nominal
     neighbourhood: nominal
     latitude: continuous
@@ -34,7 +34,7 @@ data:
     price: continuous
     # Restricciones
     minimum_nights: {type: discrete, step: 1}
-    # Reseñas
+    # Reviews
     number_of_reviews: {type: discrete, step: 1}
     reviews_per_month: {type: discrete, step: 0.01}
     number_of_reviews_ltm: {type: discrete, step: 1}
@@ -44,10 +44,10 @@ data:
     # Disponibilidad
     availability_365: {type: discrete, step: 1}
 
-# ── 2. MÉTRICAS (compartidas por pipeline, calibración y benchmark) ──────────
+# ── 2. METRICS (shared by pipeline, calibration and benchmark) ──────────────
 
 metrics:
-  # Fidelity via shortcuts (categoria/subcategoria)
+  # Fidelity via shortcuts (category/subcategory)
   - "fidelity.global"
   - "fidelity.marginal.tails"
   - "fidelity.marginal.scales"
@@ -63,24 +63,24 @@ metrics:
   - "privacy.dataset_based.syntactic"
   - "privacy.dataset_based.empirical_similarity"
 
-# ── 3. REPRODUCIBILIDAD ─────────────────────────────────────────────────────
+# ── 3. REPRODUCIBILITY ──────────────────────────────────────────────────────
 
 reproducibility:
   seed: 42
 
-# ── 4. CALIBRACIÓN (opcional) ────────────────────────────────────────────────
+# ── 4. CALIBRATION (optional) ───────────────────────────────────────────────
 
 calibration:
   n_iterations: 10
   sample_percentage: 100.0
   n_jobs: 1
 
-# ── 5. EVALUACIÓN (pipeline normal con CSV sintético) ────────────────────────
+# ── 5. EVALUATION (standard pipeline with a synthetic CSV) ───────────────────
 
 evaluation:
   n_runs: 1
 
-# ── 6. BENCHMARK (opcional — comparación de generadores) ─────────────────────
+# ── 6. BENCHMARK (optional, generator comparison) ────────────────────────────
 
 benchmark:
   enabled: true
@@ -149,7 +149,7 @@ benchmark:
     method: "friedman-nemenyi"
     alpha: 0.05
 
-# ── 7. REPORTES ──────────────────────────────────────────────────────────────
+# ── 7. REPORTS ───────────────────────────────────────────────────────────────
 
 report:
   formats: ["json", "md"]

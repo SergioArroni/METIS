@@ -37,18 +37,19 @@ dependencies = [
     "scipy>=1.18.1",
     "scikit-learn>=1.9.1",
     "pyyaml>=6.0.3",
-    # Utility metrics (CatBoost trainer) are imported by the metric registry:
-    # without it ``import metis`` fails, and CI installs ``.[ci]`` only.
+    # CatBoost is the model behind the utility metrics and the discriminator.
     "catboost>=1.2.10",
-    # Generators of the benchmark (metis.sota_models): SDV 2 (CTGAN, TVAE,
-    # Gaussian copula), pgmpy (Bayesian network), smartnoise (DP-CTGAN), torch.
+]
+
+[project.optional-dependencies]
+# Generators of the benchmark (metis.sota_models): SDV 2 (CTGAN, TVAE,
+# Gaussian copula), pgmpy (Bayesian network), smartnoise (DP-CTGAN), torch.
+benchmark = [
     "sdv>=2.2.0",
     "pgmpy>=1.1.2",
     "smartnoise-synth>=1.0.8",
     "torch>=2.15.0",
 ]
-
-[project.optional-dependencies]
 dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
@@ -57,9 +58,8 @@ dev = [
     "mypy>=2.4.1",
 ]
 ci = ["pytest>=9.2.0", "pytest-cov>=7.1.0", "ruff>=0.17.5"]
-ml = ["catboost>=1.2.10", "xgboost>=3.4.1", "lightgbm>=4.7.0"]
-docs = ["mkdocs-material>=9.0", "mkdocs-minify-plugin>=0.7"]
-all = ["metis-val[dev,ml]"]
+docs = ["mkdocs-material>=9.0", "mkdocs-minify-plugin>=0.7", "mkdocs-static-i18n>=1.2"]
+all = ["metis-val[benchmark,dev,docs]"]
 
 [project.scripts]
 metis = "metis.interface.cli:main"
@@ -86,8 +86,8 @@ exclude = [
 [tool.hatch.build.targets.sdist]
 include = ["/metis", "/version.py", "/README.md", "/LICENSE"]
 exclude = [
-    "paper/",
-    "scripts/",
+    "benchmark/",
+    "docs/",
     "data/",
     "catboost_info/",
     "build/",
@@ -100,7 +100,7 @@ exclude = [
 # ============================================
 [tool.ruff]
 target-version = "py314"
-line-length = 100 # Más razonable que 120
+line-length = 100
 exclude = [
     ".git",
     ".venv",
@@ -140,10 +140,11 @@ ignore = [
     "PLR0911", # too many return statements
     "PLR0912", # too many branches
     "PLR0915", # too many statements
-    "ERA001",  # commented code (permitir comentarios)
-    "SIM108",  # use ternary operator (puede reducir legibilidad)
+    "ERA001",  # commented code
+    "SIM108",  # use ternary operator (can hurt readability)
+    "PLC0415", # import outside top level (optional dependencies are imported lazily)
+    "PLR0917", # too many positional arguments
 ]
-# Autofix seguro
 fixable = ["ALL"]
 unfixable = []
 
@@ -152,13 +153,6 @@ unfixable = []
     "ARG",  # Unused arguments in tests are fine
     "S101", # assert is expected in tests
     "PLR",  # Pylint rules relaxed for tests
-]
-"examples/**/*.py" = [
-    "ARG", # Unused arguments in examples
-    "ERA", # Allow commented code in examples
-]
-"scripts/**/*.py" = [
-    "PLR", # Relaxed for scripts
 ]
 
 [tool.ruff.lint.isort]
@@ -222,4 +216,4 @@ warn_return_any = true
 warn_unused_configs = true
 disallow_untyped_defs = false
 ignore_missing_imports = true
-exclude = ["tests/", "examples/", "scripts/"]
+exclude = ["tests/", "benchmark/"]

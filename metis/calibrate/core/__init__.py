@@ -1,6 +1,4 @@
-"""
-Core - Calibrador principal y bounds storage.
-"""
+"""Core calibration: the metric calibrator and the bounds storage."""
 
 from .bounds import CalibrationBounds
 from .calibrator import MetricCalibrator
