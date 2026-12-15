@@ -10,7 +10,6 @@ reference, and the bounds came out inverted (study ``calib_v2``).
 """
 
 import logging
-from pathlib import Path
 
 import pandas as pd
 
@@ -39,17 +38,15 @@ class LowerBoundStrategy(BaseCalibrationStrategy):
         n_jobs: int = 1,
     ) -> dict[str, list[float]]:
         """Create evaluator once before running iterations."""
-        import yaml
-
         from metis.calibrate.utils.evaluator import InMemoryEvaluator
+        from metis.shared.config_utils import config_from_source
 
         evaluator_cls = self._evaluator_class or InMemoryEvaluator
         self._evaluator = evaluator_cls(config_template_path)
 
         # The noise generator needs the schema to tell, e.g., TotalCharges
         # (str in the CSV, ``continuous`` in the YAML) from a categorical.
-        with Path(config_template_path).open(encoding="utf-8") as fh:
-            raw_schema = (yaml.safe_load(fh) or {}).get("data", {}).get("schema", {})
+        raw_schema = (config_from_source(config_template_path).get("data") or {}).get("schema", {})
         if not isinstance(raw_schema, dict):  # "auto": the noise follows the dtypes
             raw_schema = {}
         schema = {

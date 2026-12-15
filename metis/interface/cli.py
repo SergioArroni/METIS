@@ -126,6 +126,7 @@ def _cmd_evaluate(args: argparse.Namespace) -> int:
 
 def _cmd_calibrate(args: argparse.Namespace) -> int:
     try:
+        from metis.application.orchestrator import resolve_auto_schema
         from metis.application.pipeline.calibrator import CalibrationStep
         from metis.application.pipeline.loader import DataLoader
         from metis.application.pipeline.preprocessor import DataPreprocessor
@@ -137,6 +138,9 @@ def _cmd_calibrate(args: argparse.Namespace) -> int:
         config = load_config(args.config)
         loader = DataLoader()
         real_raw = loader.load_real(config)
+        # ``data.schema: auto``: the types of the whole real table, as the
+        # evaluation infers them, for every calibration evaluation.
+        config, _ = resolve_auto_schema(config, real_raw)
         ref = DataPreprocessor().prepare_reference(real_raw, config, loader.build_spec(config))
         bounds = CalibrationStep().run_calibration(
             ref.real_clean, config, args.config, n_iterations=args.iterations

@@ -168,3 +168,145 @@ def test_sota_models_reuses_the_package_version():
 
     sota = pytest.importorskip("metis.sota_models")
     assert sota.__version__ == metis.__version__
+
+
+# ── calibration with the in-memory config, auto schemas, force ───────────
+
+
+def _mixed(n: int, seed: int):
+    import numpy as np
+    import pandas as pd
+
+    rng = np.random.default_rng(seed)
+    x = rng.normal(size=n)
+    return pd.DataFrame(
+        {
+            "x": x,
+            "c": rng.choice(["a", "b", "c"], size=n),
+            "y": np.where(x > 0, "yes", "no"),
+        }
+    )
+
+
+def _write_cfg(tmp_path, cfg, name="cfg.yaml") -> str:
+    import yaml
+
+    path = tmp_path / name
+    path.write_text(yaml.safe_dump(cfg), encoding="utf-8")
+    return str(path)
+
+
+def _base_cfg(tmp_path, **extra) -> dict:
+    return {
+        "data": {"schema": {"x": "continuous", "c": "nominal", "y": "nominal"}, "target": "y"},
+        "metrics": ["fidelity.ks", "fidelity.tvd"],
+        "reproducibility": {"seed": 0},
+        "calibration": {"n_iterations": 2, "cache_dir": str(tmp_path / "cache")},
+        **extra,
+    }
+
+
+class _SpyCalibrator:
+    """Stands for ``MetricCalibrator`` in ``cache_manager``: records its template."""
+
+    templates: list = []
+
+    def __init__(self, *a, **k):
+        pass
+
+    def calibrate(self, real_data, config_template_path, **kwargs):
+        from metis.calibrate import CalibrationBounds
+        from metis.calibrate.core.calibrator import resolve_template_schema
+
+        _SpyCalibrator.templates.append(resolve_template_schema(config_template_path, real_data))
+        bounds = CalibrationBounds()
+        bounds.set_bounds("fidelity.ks", 0.1, 0.9)
+        return bounds
+
+
+@pytest.fixture
+def spy_calibrator(monkeypatch):
+    from metis.calibrate.cache import cache_manager as cm
+
+    _SpyCalibrator.templates = []
+    monkeypatch.setattr(cm, "MetricCalibrator", _SpyCalibrator)
+    return _SpyCalibrator
+
+
+def test_config_fingerprint_of_a_dict_matches_its_file(tmp_path):
+    import yaml
+
+    from metis.calibrate.cache.fingerprint import compute_config_fingerprint
+
+    path = _write_cfg(tmp_path, _base_cfg(tmp_path, benchmark={"split": [0.5, 0.25, 0.25]}))
+    loaded = yaml.safe_load(open(path, encoding="utf-8"))
+    assert compute_config_fingerprint(loaded) == compute_config_fingerprint(path)
+    loaded["metrics"] = ["fidelity.ks"]
+    assert compute_config_fingerprint(loaded) != compute_config_fingerprint(path)
+
+
+def test_evaluate_dataframes_calibrates_with_the_in_memory_config(tmp_path, spy_calibrator):
+    from metis.application.orchestrator import Orchestrator
+
+    file_cfg = _base_cfg(tmp_path)
+    path = _write_cfg(tmp_path, file_cfg)
+    in_memory = {**file_cfg, "metrics": ["fidelity.ks"]}  # differs from the file
+    Orchestrator().evaluate_dataframes(_mixed(90, 0), _mixed(90, 1), in_memory, config_path=path)
+
+    (template,) = spy_calibrator.templates
+    assert template["metrics"] == ["fidelity.ks"]  # the dict's, not the file's
+    assert in_memory["calibration"]["n_iterations"] == 2  # caller's dict untouched
+    (cached,) = (tmp_path / "cache").glob("bounds_*.json")
+    from metis.calibrate import CalibrationBounds
+    from metis.calibrate.cache.fingerprint import compute_config_fingerprint
+
+    meta = CalibrationBounds.load(str(cached)).metadata
+    assert meta["config_fingerprint"] == compute_config_fingerprint(in_memory)
+    assert meta["metric_ids"] == ["fidelity.ks"]
+
+
+def test_in_memory_evaluator_copies_the_config_dict(tmp_path):
+    from metis.calibrate.utils import InMemoryEvaluator
+
+    cfg = _base_cfg(tmp_path)
+    evaluator = InMemoryEvaluator(cfg)
+    assert "calibration" in cfg and "calibration" not in evaluator.config_template
+
+
+def test_auto_schema_is_resolved_once_on_the_whole_real_table(tmp_path, spy_calibrator):
+    from metis.application.orchestrator import Orchestrator
+    from metis.infrastructure.typing import infer_schema
+
+    cfg = _base_cfg(tmp_path)
+    cfg["data"]["schema"] = "auto"
+    path = _write_cfg(tmp_path, cfg)
+    real = _mixed(90, 0)
+    Orchestrator().evaluate_dataframes(real, _mixed(90, 1), cfg, config_path=path)
+
+    (template,) = spy_calibrator.templates
+    assert template["data"]["schema"] == infer_schema(real).schema
+
+
+def test_calibration_with_an_auto_schema_runs(tmp_path):
+    """``data.schema: auto`` made every calibration evaluation fail."""
+    from metis.calibrate import MetricCalibrator
+
+    cfg = _base_cfg(tmp_path)
+    cfg["data"]["schema"] = "auto"
+    path = _write_cfg(tmp_path, cfg)
+    bounds = MetricCalibrator().calibrate(_mixed(300, 0), path, n_iterations=2, sample_size=100)
+    assert bounds.get_bounds("fidelity.ks") is not None
+
+
+def test_cli_calibrate_resolves_an_auto_schema(tmp_path, spy_calibrator):
+    from metis.infrastructure.typing import infer_schema
+    from metis.interface import cli
+
+    real = _mixed(90, 0)
+    real.to_csv(tmp_path / "real.csv", index=False)
+    cfg = _base_cfg(tmp_path)
+    cfg["data"].update(schema="auto", real=str(tmp_path / "real.csv"), synthetic="unused.csv")
+    assert cli.main(["calibrate", "-c", _write_cfg(tmp_path, cfg)]) == 0
+    (template,) = spy_calibrator.templates
+    assert template["data"]["schema"] == infer_schema(real).schema
+

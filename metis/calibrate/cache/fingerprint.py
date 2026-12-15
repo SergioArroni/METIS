@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -86,9 +87,12 @@ def compute_data_fingerprint(df: pd.DataFrame, sample_size: int | None = None) -
     return f"{columns_hash}_{content_hash}_{shape_hash}"
 
 
-def compute_config_fingerprint(config_path: str) -> str:
+def compute_config_fingerprint(config_path: "str | Path | Mapping[str, Any]") -> str:
     """
     Generate hash of metric configuration.
+
+    *config_path* is the YAML file or the config mapping itself; a mapping
+    loaded from a file has the file's fingerprint.
 
     Only hashes the parts of config that affect calibration:
     - evaluation.metric_ids: Which metrics are computed
@@ -100,7 +104,7 @@ def compute_config_fingerprint(config_path: str) -> str:
       aggregation.risk_aversion (they change metric values or family scores)
 
     Args:
-        config_path: Path to YAML configuration file
+        config_path: Path to YAML configuration file, or the config dict
 
     Returns:
         SHA256 hash (first 32 chars) of relevant config sections
@@ -109,12 +113,15 @@ def compute_config_fingerprint(config_path: str) -> str:
         FileNotFoundError: If config file doesn't exist
         yaml.YAMLError: If config is malformed
     """
-    config_file = Path(config_path)
-    if not config_file.exists():
-        raise FileNotFoundError(f"Config file not found: {config_path}")
+    if isinstance(config_path, Mapping):
+        config = dict(config_path)
+    else:
+        config_file = Path(config_path)
+        if not config_file.exists():
+            raise FileNotFoundError(f"Config file not found: {config_path}")
 
-    with config_file.open(encoding="utf-8") as f:
-        config = yaml.safe_load(f)
+        with config_file.open(encoding="utf-8") as f:
+            config = yaml.safe_load(f)
 
     normalization_signature = {
         metric_id: getattr(normalization_type, "value", str(normalization_type))
