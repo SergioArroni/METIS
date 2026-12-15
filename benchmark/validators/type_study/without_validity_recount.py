@@ -1,7 +1,7 @@
 """1) arregla la elección de la calibración; 2) banco sin validez; 3) semillas; 4) diagnóstico RRHH."""
 import glob
 import json
-import re
+import os
 import subprocess
 import sys
 from collections import defaultdict
@@ -9,27 +9,18 @@ from pathlib import Path
 
 import numpy as np
 
-S = Path("/home/ubuntu/strat")
-W = S / "v3"
-C = "/home/ubuntu/doc-split/metis/metis/calibrate/cache"
+import metis
+
+S = Path(os.environ.get("METIS_BENCH_WORK", "bench_work")).resolve()
+W = S / "metis"
+C = str(Path(metis.__file__).resolve().parent / "calibrate" / "cache")
 PY = sys.executable
-
-# 1) patrón estricto: solo bounds_banco3_<ds>_calibration_* (o _plano_calibration_*)
-for f in ("reagrega.py", "reagrega_banco.py", "analiza_aviso.py", "analiza_matices.py"):
-    p = W / f
-    s = p.read_text(encoding="utf-8")
-    n = s.replace('bounds_banco3_{ds}_plano_*.json', 'bounds_banco3_{ds}_plano_calibration_*.json').replace(
-        'bounds_banco3_{ds}_*.json', 'bounds_banco3_{ds}_calibration_*.json')
-    if n != s:
-        (W / (f + ".bak17")).write_text(s, encoding="utf-8")
-        p.write_text(n, encoding="utf-8")
-    print("patrón", f, "cambiado" if n != s else "ya estaba")
-
-env = {"PYTHONPATH": f"/home/ubuntu/doc-split/metis:{W}", "OMP_NUM_THREADS": "1", "PATH": "/usr/bin:/bin"}
+HERE = Path(__file__).resolve().parent.parent
+env = {**os.environ, "PYTHONPATH": os.pathsep.join([str(HERE.parent.parent), str(HERE)]), "OMP_NUM_THREADS": "1"}
 
 
 def run(*a, cwd=W):
-    r = subprocess.run([PY, *map(str, a)], cwd=cwd, env=env, capture_output=True, text=True)
+    r = subprocess.run([PY, str(HERE / a[0]), *map(str, a[1:])], cwd=cwd, env=env, capture_output=True, text=True)
     print("  $", " ".join(map(str, a))[:150], "->", r.returncode, r.stdout.strip()[-200:], r.stderr.strip()[-600:])
 
 
@@ -43,11 +34,11 @@ def same(a, b):
 
 SV = W / "res_sv"
 SV.mkdir(exist_ok=True)
-run("reagrega_banco.py", C, SV / "chk_metis.jsonl", "res/metis.jsonl")
+run("reaggregate_bank.py", C, SV / "chk_metis.jsonl", "res/metis.jsonl")
 print("res_tax3/metis.jsonl frente a reagregado ahora:", same(W / "res_tax3/metis.jsonl", SV / "chk_metis.jsonl"))
 for s in (1000, 2000):
     R = S / "sem" / f"s{s}"
-    run("reagrega_banco.py", C, R / "chk_metis.jsonl", R / "ev_metis.jsonl")
+    run("reaggregate_bank.py", C, R / "chk_metis.jsonl", R / "ev_metis.jsonl")
     print(f"sem s{s}:", same(R / "metis.jsonl", R / "chk_metis.jsonl"))
 for lv in ("n0", "n2"):
     print(f"bruto {lv} frente a res_tax3 {lv} (contaminado si > 0):", same(W / f"res/metis_{lv}.jsonl", W / f"res_tax3/metis_{lv}.jsonl"))
@@ -62,10 +53,10 @@ with open(SV / "metis.jsonl", "w") as fh:
         fh.write(l)
         n += 1
 print("res_sv/metis.jsonl", n)
-run("reorganiza.py", "res_sv/metis.jsonl", "res_estudio_tax3/metis_est_*.jsonl", C, "informe_reorganiza_sv.md")
-run("analiza_aviso.py", "res_sv", "res_estudio_tax3", C, "informe_aviso_sv.md")
-print(open(W / "informe_reorganiza_sv.md").read())
-print("\n".join(open(W / "informe_aviso_sv.md").read().split("\n")[4:22]))
+run("regroup_metrics.py", "res_sv/metis.jsonl", "res_estudio_tax3/metis_est_*.jsonl", C, "regroup_report_sv.md")
+run("analyze_warning.py", "res_sv", "res_estudio_tax3", C, "warning_report_sv.md")
+print(open(W / "regroup_report_sv.md").read())
+print("\n".join(open(W / "warning_report_sv.md").read().split("\n")[4:22]))
 
 # ρ sueltas (texto del Apéndice D): sin validez; missingness desde el bruto
 from scipy.stats import spearmanr
@@ -155,7 +146,7 @@ base = load("metis", W / "res_tax3/metis.jsonl")
 famof = {(ds, n): r["familia_defecto"] for ds, d in base.items() for (k, n), r in d.items() if n != "bueno"}
 cases = sorted(c for c, f in famof.items() if f in FAM["metis"])
 DIRS = {"base": {"metis": W / "res_tax3/metis.jsonl", "sdmetrics": W / "res_tax3/sdm2_todos.jsonl",
-                 "syntheval": W / "res_tax3/syntheval.jsonl", "synthcity": S / "validadores/res_sc/synthcity.jsonl"}}
+                 "syntheval": W / "res_tax3/syntheval.jsonl", "synthcity": S / "validators/res_sc/synthcity.jsonl"}}
 for s in (1000, 2000):
     R = S / "sem" / f"s{s}"
     DIRS[f"s{s}"] = {"metis": R / "metis.jsonl", "sdmetrics": R / "sdm2_todos.jsonl", "syntheval": R / "syntheval.jsonl", "synthcity": R / "synthcity.jsonl"}

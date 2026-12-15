@@ -33,8 +33,8 @@ VAL, DS, OUT = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 MAX_SYN = int(sys.argv[4]) if len(sys.argv) > 4 else None
 SHARD = tuple(int(v) for v in os.environ.get("SHARD", "0/1").split("/"))
 SUB_REAL = int(os.environ["SUB_REAL"]) if os.environ.get("SUB_REAL") else None
-BASE = Path("/home/ubuntu/metis-v2b-runs")
-man = json.load(open(BASE / "partes" / "manifest.json"))[DS]
+BASE = Path(os.environ.get("METIS_BENCH_RUNS", Path(os.environ.get("METIS_BENCH_WORK", "bench_work")) / "runs"))
+man = json.load(open(BASE / "splits" / "manifest.json"))[DS]
 target, task = man["target"], man["task_type"]
 
 
@@ -144,8 +144,8 @@ for gen, seed, path in runs:
         continue
     t0 = time.perf_counter()
     try:
-        train = clean(pd.read_csv(BASE / "partes" / DS / f"seed{seed}_train.csv", low_memory=False))
-        hold = clean(pd.read_csv(BASE / "partes" / DS / f"seed{seed}_holdout.csv", low_memory=False))
+        train = clean(pd.read_csv(BASE / "splits" / DS / f"seed{seed}_train.csv", low_memory=False))
+        hold = clean(pd.read_csv(BASE / "splits" / DS / f"seed{seed}_holdout.csv", low_memory=False))
         syn = clean(pd.read_csv(path, low_memory=False))
         if SUB_REAL:
             train = train.sample(min(SUB_REAL, len(train)), random_state=seed).reset_index(drop=True)

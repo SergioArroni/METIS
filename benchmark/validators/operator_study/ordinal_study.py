@@ -36,6 +36,7 @@ Además de las notas por subcategoría guarda el valor de cada métrica (para re
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -45,11 +46,14 @@ import pandas as pd
 import yaml
 from sklearn.isotonic import IsotonicRegression
 
+import metis
 from metis.application.pipeline import preprocessor as _pp
 from metis.infrastructure.preprocess import caster as _caster
 from metis.interface.sdk import Evaluator
 
 DS, OUT = sys.argv[1], Path(sys.argv[2])
+DATA = Path(os.environ.get("METIS_BENCH_DATA", "data/real"))
+CONFIGS = Path(metis.__file__).resolve().parent / "configs"
 N_GOOD = int(sys.argv[3]) if len(sys.argv) > 3 else 8
 K_FROM = int(sys.argv[4]) if len(sys.argv) > 4 else 0  # repartir muestras entre procesos
 MAX_ROWS = 6000
@@ -60,7 +64,7 @@ ADULT_EDU = ["Preschool", "1st-4th", "5th-6th", "7th-8th", "9th", "10th", "11th"
 if DS == "adult":
     from metis.infrastructure.typing import infer_schema
 
-    real = pd.read_csv("data/real/adult_test.csv", skiprows=[1], skipinitialspace=True)
+    real = pd.read_csv(DATA / "adult_test.csv", skiprows=[1], skipinitialspace=True)
     real = real.drop(columns=["Education_Num"])
     for c in real.columns:
         if real[c].dtype == object:
@@ -69,8 +73,8 @@ if DS == "adult":
     schema["Education"] = {"type": "ordinal", "levels": ADULT_EDU}
 else:
     CSV = {"rrhh": "rrhh.csv", "cardio": "cardio_train.csv"}
-    schema = yaml.safe_load(open(f"metis/configs/config_{DS}.yaml", encoding="utf-8"))["data"]["schema"]
-    real = pd.read_csv(f"data/real/{CSV[DS]}", sep=None, engine="python", encoding="utf-8-sig")
+    schema = yaml.safe_load(open(CONFIGS / f"config_{DS}.yaml", encoding="utf-8"))["data"]["schema"]
+    real = pd.read_csv(DATA / CSV[DS], sep=None, engine="python", encoding="utf-8-sig")
 real = real[[c for c in schema if c in real.columns]]
 if len(real) > MAX_ROWS:
     real = real.sample(MAX_ROWS, random_state=0).reset_index(drop=True)

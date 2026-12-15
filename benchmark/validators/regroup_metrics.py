@@ -30,7 +30,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-import reagrega as ra
+import reaggregate as ra
 from metis.domain import taxonomy as tx
 
 RES, EST, CACHE, OUT = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]

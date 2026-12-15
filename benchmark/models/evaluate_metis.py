@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import sys
 import time
 import warnings
@@ -26,16 +27,19 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+import metis
 from metis.application.orchestrator import Orchestrator
 from metis.calibrate.cache.cache_manager import CacheManager
 from metis.calibrate.cache.fingerprint import compute_config_fingerprint, compute_data_fingerprint, generate_cache_key
 
 warnings.filterwarnings("ignore")
 MODE, DS = sys.argv[1], sys.argv[2]
-BASE, W = Path("/home/ubuntu/metis-v2b-runs"), Path("/home/ubuntu/strat/bench2")
-CONFIGS = Path("/home/ubuntu/doc-split/metis/metis/configs")
+WORK = Path(os.environ.get("METIS_BENCH_WORK", "bench_work"))
+BASE = Path(os.environ.get("METIS_BENCH_RUNS", WORK / "runs"))
+W = WORK / "benchmark"
+CONFIGS = Path(metis.__file__).resolve().parent / "configs"
 EXTRA_UTILITY = ["utility.tts", "utility.trts", "utility.ttrs"]
-man = json.load(open(BASE / "partes" / "manifest.json"))[DS]
+man = json.load(open(BASE / "splits" / "manifest.json"))[DS]
 run_cfg = yaml.safe_load(open(BASE / "full" / DS / "cart" / "config.yaml", encoding="utf-8"))
 metrics = yaml.safe_load(open(CONFIGS / f"config_{DS}.yaml", encoding="utf-8"))["metrics"]
 config = {k: copy.deepcopy(run_cfg[k]) for k in ("data", "evaluation", "reproducibility", "calibration") if k in run_cfg}
@@ -51,7 +55,7 @@ if not conf_path.exists() or conf_path.read_text(encoding="utf-8") != text:
 
 
 def part(seed, name):
-    return pd.read_csv(BASE / "partes" / DS / f"seed{seed}_{name}.csv")
+    return pd.read_csv(BASE / "splits" / DS / f"seed{seed}_{name}.csv")
 
 
 real = pd.concat([part(42, n) for n in ("train", "holdout", "unseen")], ignore_index=True)

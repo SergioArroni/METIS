@@ -25,6 +25,7 @@ from pathlib import Path
 import pandas as pd
 import yaml
 
+import metis
 from metis.calibrate.cache.cache_manager import CacheManager
 from metis.calibrate.cache.fingerprint import (
     compute_config_fingerprint,
@@ -39,28 +40,41 @@ meta = json.load(open(CASES / "meta.json"))
 DS = meta["dataset"]
 K_FROM = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 K_TO = int(sys.argv[4]) if len(sys.argv) > 4 else meta["n_good"]
-CONFIGS = Path("/home/ubuntu/doc-split/metis/metis/configs")
+CONFIGS = Path(metis.__file__).resolve().parent / "configs"
+WORK = Path(os.environ.get("METIS_BENCH_WORK", "bench_work"))
+# EXTRA_UTILITY=1: privacy and utility bank, with TTS, TRTS and TTRS added to the evaluation and its own
+# configuration files and calibration cache.
+EXTRA_UTILITY = os.environ.get("EXTRA_UTILITY") == "1"
+# SCHEMA_LEVEL=inf: the schema that METIS infers from A instead of the declared one (study of the types).
+SCHEMA_LEVEL = os.environ.get("SCHEMA_LEVEL")
 
-base = yaml.safe_load(open(CONFIGS / f"config_{DS if DS != 'adult' else 'rrhh'}.yaml", encoding="utf-8"))
+base = yaml.safe_load(open(CONFIGS / f"config_{meta.get('config_base') or (DS if DS != 'adult' else 'rrhh')}.yaml", encoding="utf-8"))
 config = {k: base[k] for k in ("data", "metrics", "reproducibility", "calibration", "evaluation") if k in base}
 schema = meta["schema"]
 # Ablación E1b (PLANO=1): sin tipos ricos, como una herramienta que solo distingue numérica y
 # categórica: ordinales a nominal y discretas a continua (sin niveles, paso ni reglas que salgan de ellos).
-PLANO = os.environ.get("PLANO") == "1"
-if PLANO:
+FLAT = os.environ.get("FLAT") == "1"
+if FLAT:
     def _flat(s):
         t = s if isinstance(s, str) else s.get("type")
         return {"ordinal": "nominal", "discrete": "continuous"}.get(t, s)
 
     schema = {c: _flat(s) for c, s in schema.items()}
-TAG = f"{DS}_plano" if PLANO else DS
+TAG = f"{DS}_plano" if FLAT else DS
+if SCHEMA_LEVEL == "inf":
+    from metis.infrastructure.typing import infer_schema
+
+    schema = dict(infer_schema(pd.read_pickle(CASES / "A.pkl")).schema)
+    TAG = f"{DS}_ninf"
+    print(DS, "inferred schema", schema, flush=True)
+CACHE_NAME = f"{'banco4' if EXTRA_UTILITY else 'banco3'}_{TAG}"
 config["data"] = {"schema": schema, "target": meta["target"], "task_type": "classification"}
 config["evaluation"] = {"n_runs": 1}
 _nA, _nF = len(pd.read_pickle(CASES / "A.pkl")), len(pd.read_pickle(CASES / "full.pkl"))
 config["calibration"] = {**(config.get("calibration") or {}), "split": [1 / 3, 1 / 3, 1 / 3],
                          "sample_percentage": 100.0 * (_nA + 0.5) / _nF}
-conf_dir = Path.home() / "strat" / "v3" / "conf"
-conf_dir.mkdir(exist_ok=True)
+conf_dir = WORK / "metis" / ("conf4" if EXTRA_UTILITY else "conf")
+conf_dir.mkdir(parents=True, exist_ok=True)
 conf_path = conf_dir / f"config_{TAG}.yaml"
 # Varios procesos del mismo dataset (uno por muestra) comparten el fichero: solo se escribe si cambia,
 # para que ninguno lea una escritura a medias (la caché de calibración lo identifica por su contenido).
@@ -73,15 +87,17 @@ A, H = pd.read_pickle(CASES / "A.pkl"), pd.read_pickle(CASES / "H.pkl")
 cal = config["calibration"]
 n_it, pct, seed0 = cal.get("n_iterations", 10), cal.get("sample_percentage", 100.0), cal.get("base_seed", 42)
 t0 = time.perf_counter()
-CacheManager(dataset_name=f"banco3_{TAG}").get_or_calibrate(
+CacheManager(dataset_name=CACHE_NAME).get_or_calibrate(
     real_data=full, config_path=str(conf_path), n_iterations=n_it, sample_percentage=pct, base_seed=seed0,
     n_jobs=cal.get("n_jobs", 1), tune_aggregators=cal.get("tune_aggregators", True))
 key = generate_cache_key(data_fingerprint=compute_data_fingerprint(full),
                          config_fingerprint=compute_config_fingerprint(str(conf_path)), n_iterations=n_it,
                          sample_size=int(len(full) * pct / 100.0), base_seed=seed0)
-bounds = CacheManager(dataset_name=f"banco3_{TAG}").find_cache_path(key)
+bounds = CacheManager(dataset_name=CACHE_NAME).find_cache_path(key)
 assert bounds, "no se encuentra la calibración recién hecha"
 config["calibration"] = {**cal, "bounds_file": str(bounds)}
+if EXTRA_UTILITY:
+    config["metrics"] = list(config["metrics"]) + ["utility.tts", "utility.trts", "utility.ttrs"]
 print(DS, "calibración", bounds.name, round(time.perf_counter() - t0), "s", flush=True)
 
 ev = Evaluator()
@@ -126,7 +142,7 @@ for k in range(K_FROM, K_TO):
             err = None
         except Exception as exc:  # noqa: BLE001
             rec, err = {}, f"{type(exc).__name__}: {exc}"[:300]
-        rec.update({"validador": "metis_plano" if PLANO else "metis", "dataset": DS, "muestra": k, "defecto": name, "familia_defecto": fam,
+        rec.update({"validador": "metis_plano" if FLAT else "metis", "dataset": DS, "muestra": k, "defecto": name, "familia_defecto": fam,
                     "error": err, "segundos": round(time.perf_counter() - t0, 1)})
         with OUT.open("a") as fh:
             fh.write(json.dumps(rec, default=float) + "\n")

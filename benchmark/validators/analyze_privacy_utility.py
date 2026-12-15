@@ -22,7 +22,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-import reagrega as ra
+import reaggregate as ra
 from metis.calibrate.core.bounds import CalibrationBounds
 
 PU, BENCH, CACHE, OUT = Path(sys.argv[1]), Path(sys.argv[2]), Path(sys.argv[3]), Path(sys.argv[4])

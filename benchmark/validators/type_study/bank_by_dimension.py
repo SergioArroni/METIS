@@ -1,12 +1,13 @@
 """Banco de 142 casos: cada familia de defectos medida con la nota que cada validador da para esa dimensión."""
 import json
+import sys
 from collections import defaultdict
 
 import numpy as np
 
-W = "/home/ubuntu/strat/"
-SRC = {"metis": W + "v3/res_tax3/metis.jsonl", "sdmetrics": W + "v3/res_tax3/sdm2_todos.jsonl",
-       "syntheval": W + "v3/res_tax3/syntheval.jsonl", "synthcity": W + "validadores/res_sc/synthcity.jsonl"}
+W, SC = sys.argv[1].rstrip("/") + "/", sys.argv[2]
+SRC = {"metis": W + "metis.jsonl", "sdmetrics": W + "sdm2_todos.jsonl",
+       "syntheval": W + "syntheval.jsonl", "synthcity": SC}
 FAM = {"metis": {"fidelity": "fidelity", "utility": "utility", "privacy": "privacy"},
        "sdmetrics": {"fidelity": "quality", "privacy": "dcr_overfitting"},
        "syntheval": {"fidelity": "u", "utility": "u", "privacy": "p"},

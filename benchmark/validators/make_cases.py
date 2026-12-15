@@ -26,6 +26,7 @@ Escribe <dir_salida>/<dataset>/{A,H}.pkl, meta.json y k<k>__<defecto>.pkl.
 from __future__ import annotations
 
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -33,10 +34,12 @@ import numpy as np
 import pandas as pd
 import yaml
 
+import metis
+
 DS, OUT = sys.argv[1], Path(sys.argv[2]) / sys.argv[1]
 N_GOOD = int(sys.argv[3]) if len(sys.argv) > 3 else 5
-DATA = Path("/home/ubuntu/metis-restricciones/data/real")
-CONFIGS = Path("/home/ubuntu/doc-split/metis/metis/configs")
+DATA = Path(os.environ.get("METIS_BENCH_DATA", "data/real"))
+CONFIGS = Path(metis.__file__).resolve().parent / "configs"
 MAX_ROWS = 8000
 ADULT_EDU = ["Preschool", "1st-4th", "5th-6th", "7th-8th", "9th", "10th", "11th", "12th", "HS-grad",
              "Some-college", "Assoc-voc", "Assoc-acdm", "Bachelors", "Masters", "Prof-school", "Doctorate"]
@@ -178,16 +181,17 @@ FAMILY = {"bueno": None, "desplazar_numericas": "fidelity", "escala_numericas": 
           "etiquetas_ruidosas": "utility", "copias_10": "privacy", "copias_25": "privacy",
           "copias_100": "privacy", "casi_copias_25": "privacy"}
 
-OUT.mkdir(parents=True, exist_ok=True)
-A.to_pickle(OUT / "A.pkl")
-H.to_pickle(OUT / "H.pkl")
-cat_cols = [c for c, s in schema.items() if typ(s) in ("nominal", "ordinal")]
-json.dump({"dataset": DS, "schema": schema, "target": TARGET, "cat_cols": cat_cols, "family": FAMILY,
-           "n_good": N_GOOD, "rows": len(A)}, open(OUT / "meta.json", "w"), indent=1, default=str)
-for k in range(N_GOOD):
-    rng = np.random.default_rng(100 + k)
-    good = muestra_buena(B, len(A), k).reset_index(drop=True)
-    for name, df in {"bueno": good, **defects(good, rng)}.items():
-        assert list(df.columns) == list(A.columns), name
-        df.to_pickle(OUT / f"k{k}__{name}.pkl")
-print(DS, len(A), "filas por cuarto,", N_GOOD * len(FAMILY), "casos")
+if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
+    A.to_pickle(OUT / "A.pkl")
+    H.to_pickle(OUT / "H.pkl")
+    cat_cols = [c for c, s in schema.items() if typ(s) in ("nominal", "ordinal")]
+    json.dump({"dataset": DS, "schema": schema, "target": TARGET, "cat_cols": cat_cols, "family": FAMILY,
+               "n_good": N_GOOD, "rows": len(A)}, open(OUT / "meta.json", "w"), indent=1, default=str)
+    for k in range(N_GOOD):
+        rng = np.random.default_rng(100 + k)
+        good = muestra_buena(B, len(A), k).reset_index(drop=True)
+        for name, df in {"bueno": good, **defects(good, rng)}.items():
+            assert list(df.columns) == list(A.columns), name
+            df.to_pickle(OUT / f"k{k}__{name}.pkl")
+    print(DS, len(A), "filas por cuarto,", N_GOOD * len(FAMILY), "casos")

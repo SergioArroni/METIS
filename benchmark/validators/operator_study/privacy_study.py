@@ -14,6 +14,7 @@ Se evalúa la familia de privacidad completa con H como holdout; se guarda cada 
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -22,9 +23,12 @@ import numpy as np
 import pandas as pd
 import yaml
 
+import metis
 from metis.interface.sdk import Evaluator
 
 DS, OUT = sys.argv[1], Path(sys.argv[2])
+DATA = Path(os.environ.get("METIS_BENCH_DATA", "data/real"))
+CONFIGS = Path(metis.__file__).resolve().parent / "configs"
 N_GOOD = int(sys.argv[3]) if len(sys.argv) > 3 else 8
 K_FROM = int(sys.argv[4]) if len(sys.argv) > 4 else 0
 MAX_ROWS = 6000
@@ -34,7 +38,7 @@ ADULT_EDU = ["Preschool", "1st-4th", "5th-6th", "7th-8th", "9th", "10th", "11th"
 if DS == "adult":
     from metis.infrastructure.typing import infer_schema
 
-    real = pd.read_csv("data/real/adult_test.csv", skiprows=[1], skipinitialspace=True)
+    real = pd.read_csv(DATA / "adult_test.csv", skiprows=[1], skipinitialspace=True)
     real = real.drop(columns=["Education_Num"])
     for c in real.columns:
         if real[c].dtype == object:
@@ -43,8 +47,8 @@ if DS == "adult":
     schema["Education"] = {"type": "ordinal", "levels": ADULT_EDU}
 else:
     CSV = {"rrhh": "rrhh.csv", "cardio": "cardio_train.csv", "telco": "telco.csv"}
-    schema = yaml.safe_load(open(f"metis/configs/config_{DS}.yaml", encoding="utf-8"))["data"]["schema"]
-    real = pd.read_csv(f"data/real/{CSV[DS]}", sep=None, engine="python", encoding="utf-8-sig")
+    schema = yaml.safe_load(open(CONFIGS / f"config_{DS}.yaml", encoding="utf-8"))["data"]["schema"]
+    real = pd.read_csv(DATA / CSV[DS], sep=None, engine="python", encoding="utf-8-sig")
 schema = {c: s for c, s in schema.items() if c in real.columns}
 real = real[list(schema)]
 if len(real) > MAX_ROWS:

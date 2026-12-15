@@ -29,8 +29,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-sys.argv = [sys.argv[0], sys.argv[1], sys.argv[2], "0"]  # gen_casos con 0 buenas: solo la partición
-exec(open(Path(__file__).with_name("gen_casos.py")).read().split("OUT.mkdir")[0])  # noqa: S102
+sys.argv = [sys.argv[0], sys.argv[1], sys.argv[2], "0"]  # make_cases with 0 clean tables: only the split
+from make_cases import A, B, CALIB, CAT, DS, H, NUM, TARGET, _num, schema, typ  # noqa: E402
 
 CASES = Path(sys.argv[2]) / DS
 assert pd.read_pickle(CASES / "A.pkl").equals(A) and pd.read_pickle(CASES / "H.pkl").equals(H)

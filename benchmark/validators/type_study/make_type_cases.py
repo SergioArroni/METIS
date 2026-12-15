@@ -31,8 +31,9 @@ import pandas as pd
 
 _DS, _CASOS2, _OUT = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
 COD = len(sys.argv) > 4 and sys.argv[4] == "cod"
-sys.argv = [sys.argv[0], _DS, str(_CASOS2), "0"]
-exec(open("/home/ubuntu/strat/validadores/gen_casos.py").read().split("OUT.mkdir")[0])  # noqa: S102
+sys.argv = [sys.argv[0], _DS, str(_CASOS2), "0"]  # make_cases with 0 clean tables: only the split
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from make_cases import A, B, CALIB, DS, H, TARGET, _num, muestra_buena, schema, typ  # noqa: E402
 
 SRC = _CASOS2 / DS
 assert pd.read_pickle(SRC / "A.pkl").equals(A) and pd.read_pickle(SRC / "H.pkl").equals(H)

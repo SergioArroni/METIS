@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-import reagrega as ra
+import reaggregate as ra
 
 RES, CACHE, OUT = sys.argv[1], sys.argv[2], sys.argv[3]
 recs = ra.load_records([RES])

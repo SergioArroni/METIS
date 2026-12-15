@@ -21,7 +21,7 @@ import pandas as pd
 from scipy.stats import friedmanchisquare, kendalltau, rankdata, spearmanr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "validators"))
-import reagrega as ra  # noqa: E402
+import reaggregate as ra  # noqa: E402
 from metis.application.aggregator import Aggregator
 from metis.calibrate.core.bounds import CalibrationBounds
 

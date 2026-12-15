@@ -26,13 +26,12 @@ import numpy as np
 import pandas as pd
 from scipy.stats import spearmanr
 
-sys.path.insert(0, sys.argv[1])
-import reagrega as ra  # noqa: E402
+import reaggregate as ra  # noqa: E402
 from metis.application.aggregator import Aggregator  # noqa: E402
 from metis.calibrate.core.bounds import CalibrationBounds  # noqa: E402
 from metis.shared.aggregation_registry import get_aggregation_function  # noqa: E402
 
-V3, CACHE, BRES, BCACHE, OUT = (Path(a) for a in sys.argv[1:6])
+WM, CACHE, BRES, BCACHE, OUT = (Path(a) for a in sys.argv[1:6])
 NPROC = int(sys.argv[6]) if len(sys.argv) > 6 else 8
 LAMBDAS = [0.5, 1, 2, 3, 4, 5]
 OPS = ["median", "mean"] + [f"ssd@{l:g}" for l in LAMBDAS]
@@ -69,9 +68,9 @@ def bounds(cache, prefix, ds):
     return CalibrationBounds.load(str(files[-1]))
 
 
-BANK = dedup(read([V3 / "res_tax3" / "metis.jsonl"] + sorted((V3 / "res_estudio_tax3").glob("metis_est_*.jsonl"))),
+BANK = dedup(read([WM / "res_tax3" / "metis.jsonl"] + sorted((WM / "res_estudio_tax3").glob("metis_est_*.jsonl"))),
              ["dataset", "muestra", "defecto"])
-PU = dedup(read(sorted((V3 / "pu" / "res").glob("m_*.jsonl"))), ["dataset", "muestra", "defecto"])
+PU = dedup(read(sorted((WM / "pu" / "res").glob("m_*.jsonl"))), ["dataset", "muestra", "defecto"])
 BENCH = read(sorted(BRES.glob("m_*.jsonl")))
 B_BANK = {ds: bounds(CACHE, "banco3", ds) for ds in {r["dataset"] for r in BANK}}
 B_PU = {ds: bounds(CACHE, "banco4", ds) for ds in {r["dataset"] for r in PU}}

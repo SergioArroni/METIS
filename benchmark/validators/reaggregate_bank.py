@@ -10,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-import reagrega as ra
+import reaggregate as ra
 from metis.calibrate.core.bounds import CalibrationBounds
 
 CACHE, OUT, INS = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]

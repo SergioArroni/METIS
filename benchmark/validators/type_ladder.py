@@ -1,10 +1,11 @@
 """Escalera de la tipología: detecciones del banco por nivel (0 formato, 1 plano, 2 sin ordinales, 3 METIS)."""
 import json
+import sys
 from collections import defaultdict
 
 import numpy as np
 
-W = "/home/ubuntu/strat/v3/res_tax3/"
+W = sys.argv[1].rstrip("/") + "/"
 LV = {"0": "metis_n0.jsonl", "1": "metis_plano_todos.jsonl", "2": "metis_n2.jsonl", "3": "metis.jsonl"}
 NOTAS = ["composite", "fidelity", "utility", "privacy", "validez"]
 FLOOR = 0.005

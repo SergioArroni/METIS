@@ -1,10 +1,11 @@
 """Cifras del banco sin los 15 casos de validez: Tabla 2 (combinaciones de operadores) y escalera de tipos."""
 import json
+import sys
 from collections import defaultdict
 
 import numpy as np
 
-F = json.load(open("/home/ubuntu/strat/factorial/factorial.json"))
+F = json.load(open(sys.argv[1]))
 rows = F if isinstance(F, list) else F.get("rows") or F.get("resultados") or list(F.values())[0]
 by = {r["combo"]: r for r in rows}
 print("claves", [k for k in rows[0] if "valid" in k or k.endswith("_comp") or k in ("banco_general", "banco_n")])
@@ -33,7 +34,7 @@ for c, g in gen.items():
 print("mean/mean/ssd@λ/ssd@λ sin validez:", dict(sorted(lam.items())))
 
 # escalera de tipos sin validez
-W = "/home/ubuntu/strat/v3/res_tax3/"
+W = sys.argv[2].rstrip("/") + "/"
 LV = {"0": "metis_n0.jsonl", "1": "metis_plano_todos.jsonl", "2": "metis_n2.jsonl", "3": "metis.jsonl"}
 NOTAS = ["composite", "fidelity", "utility", "privacy", "validez"]
 

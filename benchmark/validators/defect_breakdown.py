@@ -4,8 +4,8 @@ import sys
 
 import numpy as np
 
-DS, DEF = sys.argv[1], sys.argv[2]
-rows = [json.loads(l) for l in open("/home/ubuntu/v3/res_tax3/metis.jsonl") if '"error": null' in l]
+DS, DEF, RES = sys.argv[1], sys.argv[2], sys.argv[3]
+rows = [json.loads(l) for l in open(RES) if '"error": null' in l]
 rows = [r for r in rows if r["dataset"] == DS]
 good = [r for r in rows if r["defecto"] == "bueno"]
 bad = {r["muestra"]: r for r in rows if r["defecto"] == DEF}
