@@ -4,8 +4,8 @@
 #
 # It needs the clean tables of the bank written by ../run_all.sh in $METIS_BENCH_WORK/validators/cases.
 # Schemas (levels): 1 flat (FLAT=1), 3 full (the declared schema) and inf (the schema that METIS infers,
-# SCHEMA_LEVEL=inf).  The results of the paper also have levels 0 (format only) and 2 (ordinals as
-# nominals), whose schema variants are not kept in metis_bank.py.
+# SCHEMA_LEVEL=inf).  Levels 0 (format only) and 2 (ordinals as nominals) of the whole bank, read by
+# ../type_ladder.py, are run by ../run_all.sh.
 #
 # Environment (all optional):
 #   METIS_BENCH_WORK  work directory; the study is written to $METIS_BENCH_WORK/types (default ./bench_work)

@@ -3,8 +3,8 @@
 Usage: metis_bank.py <cases_dir>/<dataset> <output.jsonl> [k_from k_to]
 
 - Configuration: the one of the dataset (metis/configs/config_<ds>.yaml of the package: metrics,
-  calibration); adult has none and uses the one of rrhh with its own schema (a dataset of the study of
-  the types may name another base in meta.json, config_base).  It is written to
+  calibration) with the schema of the bank (a dataset of the study of the types may name another base in
+  meta.json, config_base).  It is written to
   $METIS_BENCH_WORK/metis/conf (default ./bench_work) because the calibration cache identifies it by
   the file.
 - Calibration: as in the orchestrator of the benchmark (sota_models/comparison/orchestrator.py), once
@@ -14,8 +14,9 @@ Usage: metis_bank.py <cases_dir>/<dataset> <output.jsonl> [k_from k_to]
 - The scores per dimension (calibrated and raw), the metrics excluded by the calibration and the rules
   axis (rate of synthetic rows that break some rule) are saved.
 
-Environment switches: FLAT=1 (METIS without types), SCHEMA_LEVEL=inf (schema inferred by METIS) and
-EXTRA_UTILITY=1 (privacy and utility bank), described below.
+Environment switches: FLAT=1 (METIS without types), SCHEMA_LEVEL=0|2|inf (simpler schemas, or the one
+METIS infers), EXTRA_UTILITY=1 (privacy and utility bank), described below, and SEED_OFFSET=<n> (the
+same cases evaluated with seed k + n, for the extra seeds 1000 and 2000 of the paper).
 """
 
 from __future__ import annotations
@@ -50,10 +51,13 @@ WORK = Path(os.environ.get("METIS_BENCH_WORK", "bench_work"))
 # EXTRA_UTILITY=1: privacy and utility bank, with TTS, TRTS and TTRS added to the evaluation and its own
 # configuration files and calibration cache.
 EXTRA_UTILITY = os.environ.get("EXTRA_UTILITY") == "1"
-# SCHEMA_LEVEL=inf: the schema that METIS infers from A instead of the declared one (study of the types).
+# SCHEMA_LEVEL: the ladder of the type schema (Section 5), whose level 1 is FLAT=1 and level 3 the declared
+# schema.  0: only the format of each column (numeric if it comes as a number, nominal otherwise, without
+# excluding identifiers); 2: the declared schema with ordinal columns as nominal; inf: the schema that
+# METIS infers from A.
 SCHEMA_LEVEL = os.environ.get("SCHEMA_LEVEL")
 
-base = yaml.safe_load(open(CONFIGS / f"config_{meta.get('config_base') or (DS if DS != 'adult' else 'rrhh')}.yaml", encoding="utf-8"))
+base = yaml.safe_load(open(CONFIGS / f"config_{meta.get('config_base') or DS}.yaml", encoding="utf-8"))
 config = {k: base[k] for k in ("data", "metrics", "reproducibility", "calibration", "evaluation") if k in base}
 schema = meta["schema"]
 # Ablation without types (FLAT=1): no rich types, like a tool that only tells numeric from categorical:
@@ -66,14 +70,23 @@ if FLAT:
 
     schema = {c: _flat(s) for c, s in schema.items()}
 TAG = f"{DS}_plano" if FLAT else DS
-if SCHEMA_LEVEL == "inf":
+if SCHEMA_LEVEL == "2":
+    schema = {c: ("nominal" if (s if isinstance(s, str) else s.get("type")) == "ordinal" else s)
+              for c, s in meta["schema"].items()}
+    TAG = f"{DS}_n2"
+elif SCHEMA_LEVEL == "0":
+    _A0 = pd.read_pickle(CASES / "A.pkl")
+    schema = {c: ("continuous" if pd.api.types.is_numeric_dtype(_A0[c]) and not pd.api.types.is_bool_dtype(_A0[c])
+                  else "nominal") for c in _A0.columns}
+    TAG = f"{DS}_n0"
+elif SCHEMA_LEVEL == "inf":
     from metis.infrastructure.typing import infer_schema
 
     schema = dict(infer_schema(pd.read_pickle(CASES / "A.pkl")).schema)
     TAG = f"{DS}_ninf"
     print(DS, "inferred schema", schema, flush=True)
 CACHE_NAME = f"{'banco4' if EXTRA_UTILITY else 'banco3'}_{TAG}"
-config["data"] = {"schema": schema, "target": meta["target"], "task_type": "classification"}
+config["data"] = {"schema": schema, "target": meta["target"], "task_type": meta.get("task_type", "classification")}
 config["evaluation"] = {"n_runs": 1}
 _nA, _nF = len(pd.read_pickle(CASES / "A.pkl")), len(pd.read_pickle(CASES / "full.pkl"))
 config["calibration"] = {**(config.get("calibration") or {}), "split": [1 / 3, 1 / 3, 1 / 3],
@@ -133,7 +146,7 @@ for k in range(K_FROM, K_TO):
             continue
         t0 = time.perf_counter()
         try:
-            s = ev.evaluate(A, pd.read_pickle(CASES / f"k{k}__{name}.pkl"), config, seed=k, holdout=H,
+            s = ev.evaluate(A, pd.read_pickle(CASES / f"k{k}__{name}.pkl"), config, seed=k + int(os.environ.get("SEED_OFFSET", "0")), holdout=H,
                             utility_signal=signal)
             a, c = s.aggregates, s.artifacts.get("constraints") or {}
             rec = {f: a.get(f"{f}_score") for f in ("fidelity", "utility", "privacy")}

@@ -143,7 +143,7 @@ for k in range(5):
                 print(NAME, name, "changed columns", ch, flush=True)
         df.to_pickle(OUT / f"k{k}__{name}.pkl")
         family[name] = None if name == "bueno" else "fidelity"
-meta.update({"dataset": NAME, "config_base": "rrhh" if DS == "adult" else DS, "family": family, "n_good": 5,
+meta.update({"dataset": NAME, "config_base": DS, "family": family, "n_good": 5,
              "codificadas": NOMC, "distancias": DIST})
 json.dump(meta, open(OUT / "meta.json", "w"), indent=1, default=str)
 print(NAME, "ordinals", ORD, "max K", K, "distances", DIST, "discrete", len(DIS), "recoded", NOMC, len(family), "cases per sample")

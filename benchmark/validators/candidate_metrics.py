@@ -41,6 +41,8 @@ warnings.filterwarnings("ignore")
 CASES, OUT = Path(sys.argv[1]), Path(sys.argv[2])
 meta = json.load(open(CASES / "meta.json"))
 DS, T = meta["dataset"], meta["target"]
+# The utility candidates are for classification: with a continuous target (Airbnb) they are not measured.
+REG = meta.get("task_type") == "regression"
 K_FROM = int(sys.argv[3]) if len(sys.argv) > 3 else 0
 K_TO = int(sys.argv[4]) if len(sys.argv) > 4 else meta["n_good"]
 
@@ -177,8 +179,8 @@ def chance_scores(train):
 
 
 LOWER_BETTER = {"logloss", "brier"}
-TTR = scores(fit_predict(A_c, 0))
-CHANCE = chance_scores(A_c)
+TTR = None if REG else scores(fit_predict(A_c, 0))
+CHANCE = None if REG else chance_scores(A_c)
 
 
 def utility(table, seed):
@@ -281,10 +283,10 @@ for k in range(K_FROM, K_TO):
         rec, err, secs = {}, None, {}
         try:
             tab = clean(pd.read_pickle(CASES / f"k{k}__{name}.pkl"))
-            for part, fn in (("utilidad", lambda: utility(tab, k)), ("discriminador", lambda: discriminator(tab, k)),
+            for part, fn in ((() if REG else (("utilidad", lambda: utility(tab, k)),)) + (("discriminador", lambda: discriminator(tab, k)),
                              ("alaa", lambda: dict(zip(("alpha_precision", "beta_coverage", "authenticity"),
                                                        alpha_beta(X_A, encode(tab))))),
-                             ("raras", lambda: {"rare_recall": rare_recall(tab)}), ("trios", lambda: {"trios": trios(tab)})):
+                             ("raras", lambda: {"rare_recall": rare_recall(tab)}), ("trios", lambda: {"trios": trios(tab)}))):
                 t1 = time.perf_counter()
                 rec.update(fn())
                 secs[part] = round(time.perf_counter() - t1, 2)
