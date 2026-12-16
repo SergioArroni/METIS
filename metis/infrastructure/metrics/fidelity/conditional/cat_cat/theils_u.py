@@ -22,10 +22,10 @@ class TheilsUMetric(CatCatPairMetric):
     U(Y|X) measures how much knowing X reduces uncertainty about Y.
 
     Every pair is measured in both directions, U(Y|X) and U(X|Y), each as a
-    pair of its own.  Until 2026-10-19 only U(second|first) was measured,
-    with the columns in alphabetical order: a generator that kept
-    city → country but scrambled the cities within each country was seen
-    or missed depending on how the two columns were named.
+    pair of its own.  Measuring only U(second|first), with the columns in
+    alphabetical order, would let a generator that keeps city → country but
+    scrambles the cities within each country be seen or missed depending on
+    how the two columns are named.
 
     Example:
         >>> import pandas as pd

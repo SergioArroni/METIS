@@ -1,4 +1,4 @@
-"""One representation of the ordinals for all of METIS (decision 2026-10-09).
+"""One representation of the ordinals for all of METIS.
 
 An ordinal has two views: its level (categorical) and its rank ``i/(K-1)``
 (``<name>__ord``).  What measures category frequencies uses the level; what

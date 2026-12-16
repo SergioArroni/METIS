@@ -5,11 +5,10 @@ directly on DataFrames without any disk I/O.
 """
 
 import math
-from pathlib import Path
 
 import pandas as pd
-import yaml
 
+from metis.shared.config_utils import config_from_source
 from metis.shared.schema_utils import filter_schema_columns
 
 
@@ -21,16 +20,15 @@ class InMemoryEvaluator:
     Config template is loaded once and reused across iterations.
     """
 
-    def __init__(self, config_template_path: str):
+    def __init__(self, config_template_path):
         """
         Initialize evaluator with config template.
 
         Args:
-            config_template_path: Path to YAML config template
+            config_template_path: Path to YAML config template, or the config
+                dict itself (copied: the caller's config is left untouched)
         """
-        config_path = Path(config_template_path)
-        with config_path.open(encoding="utf-8") as f:
-            self.config_template = yaml.safe_load(f)
+        self.config_template = config_from_source(config_template_path)
 
         # Disable reports for calibration runs
         self.config_template["report"] = {"formats": [], "output_dir": ""}
@@ -39,8 +37,11 @@ class InMemoryEvaluator:
         self.config_template.pop("calibration", None)
 
         # Filter schema to only include evaluable columns
+        # ``auto`` is resolved once on the whole real table before calibrating
+        # (``MetricCalibrator.calibrate``); left as is here, each evaluation
+        # infers the types of its own sample.
         schema = self.config_template.get("data", {}).get("schema", {})
-        if schema:
+        if isinstance(schema, dict) and schema:
             self.config_template["data"]["schema"] = filter_schema_columns(schema)
 
     def evaluate(
@@ -73,7 +74,7 @@ class InMemoryEvaluator:
         # Filter config schema to columns present in data
         config = self.config_template.copy()
         schema = config.get("data", {}).get("schema", {})
-        if schema:
+        if isinstance(schema, dict) and schema:
             data_columns = set(real_data.columns)
             config["data"] = {**config["data"]}
             config["data"]["schema"] = {
@@ -135,7 +136,7 @@ class InMemoryEvaluator:
 
         config = self.config_template.copy()
         schema = config.get("data", {}).get("schema", {})
-        if schema:
+        if isinstance(schema, dict) and schema:
             config["data"] = {
                 **config["data"],
                 "schema": {c: s for c, s in schema.items() if c in real_data.columns},

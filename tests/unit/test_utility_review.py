@@ -1,8 +1,9 @@
-"""Second review of the utility metrics (2026-10-09).
+"""Regression tests for the utility metrics.
 
-* R-U1: TTRS changed the real test rows when the synthetic table was smaller.
-* R-U2: forced classification rejected a binary target on tables under 20 rows.
-* R-U3: invalid ``thread_count`` / ``METIS_N_JOBS`` surfaced as a NaN utility.
+* TTRS keeps the real test rows when the synthetic table is smaller.
+* forced classification accepts a binary target on tables under 20 rows.
+* an invalid ``thread_count`` is a configuration error and a malformed
+  ``METIS_N_JOBS`` does not break training; neither surfaces as a NaN utility.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ def _table(n: int, seed: int) -> pd.DataFrame:
     )
 
 
-# ── R-U1: TTRS keeps TTR's real test rows ────────────────────────────────
+# ── TTRS keeps TTR's real test rows ──────────────────────────────────────
 
 
 def test_ttrs_tests_on_the_ttr_rows_when_the_synthetic_table_is_smaller():
@@ -44,7 +45,7 @@ def test_ttrs_tests_on_the_ttr_rows_when_the_synthetic_table_is_smaller():
         assert len(ttrs["X_train"]) == len(ttr["X_train"]) + 80
 
 
-# ── R-U2 / R-U3: small tables and configuration ──────────────────────────
+# ── Small tables and configuration ───────────────────────────────────────
 
 
 class _Metric:
@@ -77,7 +78,7 @@ def test_malformed_metis_n_jobs_does_not_break_training(monkeypatch):
     assert ct.CatBoostTrainer._thread_budget() == 1
 
 
-# ── R-U5: ordinals count once and their shadow never leaks the target ───
+# ── Ordinals count once and their shadow never leaks the target ─────────
 
 
 class _Ctx(MLMetricMixin):

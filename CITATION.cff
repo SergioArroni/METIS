@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use METIS, please cite it as below."
+title: "METIS: calibrated evaluation of synthetic tabular data"
+type: software
+authors:
+  - family-names: Arroni
+    given-names: Sergio
+repository-code: "https://github.com/SergioArroni/METIS"
+url: "https://sergioarroni.github.io/METIS/"
+license: MIT
+keywords:
+  - synthetic data
+  - tabular data
+  - evaluation
+  - privacy
+  - fidelity
+  - utility

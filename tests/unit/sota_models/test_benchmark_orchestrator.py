@@ -1,4 +1,4 @@
-"""The benchmark trains on one part of the real table and evaluates with a holdout (M1, M5)."""
+"""The benchmark trains on one part of the real table and evaluates with a holdout."""
 
 from pathlib import Path
 
@@ -60,7 +60,7 @@ def test_generators_are_trained_on_a_part_and_evaluated_with_a_holdout(tmp_path)
     for gen in ("real_data", "bootstrap", "delete_zero"):
         for run in results[gen].values():
             assert "error" not in run, run
-            # 60/20/20 of 300 rows (thirds until 2026-10-19)
+            # 60/20/20 split of 300 rows
             assert run["n_train"] == 180 and run["n_holdout"] == 60
             summary = run["run_summary"]
             # The holdout reaches METIS: MIA applies (it was NaN without it).

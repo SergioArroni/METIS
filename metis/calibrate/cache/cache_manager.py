@@ -1,8 +1,10 @@
 """Smart cache manager for calibration results with automatic validation."""
 
 import logging
+from collections.abc import Mapping
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -13,6 +15,7 @@ from metis.calibrate.cache.fingerprint import (
 )
 from metis.calibrate.core.bounds import CalibrationBounds
 from metis.calibrate.core.calibrator import MetricCalibrator
+from metis.shared.config_utils import config_from_source
 
 logger = logging.getLogger(__name__)
 
@@ -89,13 +92,15 @@ class CacheManager:
     def get_or_calibrate(
         self,
         real_data: pd.DataFrame,
-        config_path: str,
+        config_path: str | None = None,
         n_iterations: int = 10,
         sample_percentage: float = 100.0,  # Percentage of dataset to use
         base_seed: int = 42,
         n_jobs: int = -1,
         force_recalibrate: bool = False,
         tune_aggregators: bool = False,
+        *,
+        config: Mapping[str, Any] | None = None,
     ) -> CalibrationBounds:
         """
         Get cached calibration or run new calibration if cache invalid.
@@ -110,12 +115,16 @@ class CacheManager:
 
         Args:
             real_data: Real dataset to calibrate against
-            config_path: Path to YAML configuration
+            config_path: Path to YAML configuration (recorded in the
+                metadata; read only when *config* is not given)
             n_iterations: Number of calibration iterations
             sample_percentage: Percentage of dataset to use (100.0 = all data)
             base_seed: Base random seed for reproducibility
             n_jobs: Number of parallel jobs (-1 for all cores)
             force_recalibrate: Force recalibration even if cache valid
+            config: The config dict to calibrate with and fingerprint.  When
+                given, the file at *config_path* is not read: a config
+                changed in memory is calibrated with its own settings.
 
         Returns:
             CalibrationBounds object (cached or newly computed)
@@ -125,13 +134,17 @@ class CacheManager:
             - Warning on cache miss reason
             - Info on new calibration start
         """
+        if config is None and config_path is None:
+            raise ValueError("get_or_calibrate needs config_path or config")
+        source = config if config is not None else config_path
+
         # Convert percentage to actual sample size
         sample_size = int(len(real_data) * sample_percentage / 100.0)
 
         # Compute fingerprints
         logger.info("Computing data and config fingerprints...")
         data_fp = compute_data_fingerprint(real_data)
-        config_fp = compute_config_fingerprint(config_path)
+        config_fp = compute_config_fingerprint(source)
 
         # Generate cache key
         cache_key = generate_cache_key(
@@ -167,16 +180,15 @@ class CacheManager:
                         config_fp,
                     )
                     return bounds
-                else:
-                    logger.warning(
-                        "Cache invalid - fingerprint mismatch:\n"
-                        "  Data: %s... vs %s...\n"
-                        "  Config: %s vs %s",
-                        str(cached_data_fp)[:16],
-                        data_fp[:16],
-                        cached_config_fp,
-                        config_fp,
-                    )
+                logger.warning(
+                    "Cache invalid - fingerprint mismatch:\n"
+                    "  Data: %s... vs %s...\n"
+                    "  Config: %s vs %s",
+                    str(cached_data_fp)[:16],
+                    data_fp[:16],
+                    cached_config_fp,
+                    config_fp,
+                )
             except Exception as e:
                 logger.warning("Failed to load cache: %s", e)
 
@@ -197,7 +209,7 @@ class CacheManager:
         calibrator = MetricCalibrator(logger=logger)
         bounds = calibrator.calibrate(
             real_data=real_data,
-            config_template_path=config_path,
+            config_template_path=source,
             n_iterations=n_iterations,
             sample_size=sample_size,
             base_seed=base_seed,
@@ -215,10 +227,7 @@ class CacheManager:
             bounds.set_metadata("dataset_name", self.dataset_name)
 
         # Store the metric list used for calibration
-        import yaml
-
-        with Path(config_path).open(encoding="utf-8") as f:
-            cfg = yaml.safe_load(f)
+        cfg = config_from_source(source)
         metric_ids = cfg.get("metrics") or cfg.get("evaluation", {}).get("metric_ids", [])
         bounds.set_metadata("metric_ids", metric_ids)
         bounds.set_metadata("task_type", cfg.get("data", {}).get("task_type"))

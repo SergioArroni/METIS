@@ -1,11 +1,11 @@
-"""Per-metric calibration (decision of 2026-10-09, study ``calib_v2``).
+"""Per-metric calibration.
 
-* privacy: upper = unseen real third, lower = exact copy of the training
-  third, both measured with the holdout third;
-* fidelity: upper = unseen real third, lower = uniform noise;
+* privacy: upper = unseen real part, lower = exact copy of the training
+  part, both measured with the holdout part;
+* fidelity: upper = unseen real part, lower = uniform noise;
 * utility: never calibrated;
 * a metric whose anchors are within 5× their noise is excluded;
-* old family-level bounds files are rejected.
+* bounds files in the former family-level layout are rejected.
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def test_thirds_are_disjoint_and_repeatable():
     a = tercile_split(real, 1000, seed=3)
     b = tercile_split(real, 1000, seed=3)
     rows = [set(part["row"]) for part in a]
-    assert [len(r) for r in rows] == [54, 18, 18]  # 60/20/20 (thirds until 2026-10-19)
+    assert [len(r) for r in rows] == [54, 18, 18]  # 60/20/20 split
     assert not (rows[0] & rows[1] or rows[0] & rows[2] or rows[1] & rows[2])
     for x, y in zip(a, b, strict=True):
         pd.testing.assert_frame_equal(x, y)
@@ -162,8 +162,8 @@ def test_anchors_sit_at_the_95_quantile_of_their_iterations():
     lower = list(0.2 + 0.01 * rng.standard_normal(10))
     bounds = CalibrationBounds()
     bounds.set_bounds("fidelity.ks", lower_iterations=lower, upper_iterations=upper)
-    l, u = bounds.get_bounds("fidelity.ks")
-    assert l == pytest.approx(np.mean(lower) + 1.6449 * np.std(lower, ddof=1), abs=1e-4)
+    lo, u = bounds.get_bounds("fidelity.ks")
+    assert lo == pytest.approx(np.mean(lower) + 1.6449 * np.std(lower, ddof=1), abs=1e-4)
     assert u == pytest.approx(np.mean(upper) - 1.6449 * np.std(upper, ddof=1), abs=1e-4)
     assert bounds.bounds["fidelity.ks"]["upper_mean"] == pytest.approx(np.mean(upper))
     fresh_real = 0.9 + 0.01 * rng.standard_normal(200)
@@ -189,8 +189,8 @@ def test_format_2_bounds_are_rebuilt_from_their_iterations(tmp_path):
         encoding="utf-8",
     )
     loaded = CalibrationBounds.load(str(path))
-    l, u = loaded.get_bounds("fidelity.ks")
-    assert 0.2 < l < u < 0.9
+    lo, u = loaded.get_bounds("fidelity.ks")
+    assert 0.2 < lo < u < 0.9
     assert loaded.get_metadata("rebuilt_from_format") == 2
     assert loaded.get_metadata("x") == 1
 
@@ -220,7 +220,7 @@ def test_metric_within_its_noise_is_excluded_from_the_aggregation():
 
 
 def test_metric_far_below_another_real_sample_is_warned_without_changing_the_score():
-    """Decision §24: warning at WARNING_Z sd of the upper reference, outside the score."""
+    """Warning at WARNING_Z sd of the upper reference, outside the score."""
     bounds = CalibrationBounds()
     upper = [0.88, 0.90, 0.92]  # mean 0.90, sd 0.02
     bounds.set_bounds("fidelity.ks", lower_iterations=[0.1, 0.12], upper_iterations=upper)
@@ -240,7 +240,9 @@ def test_metric_far_below_another_real_sample_is_warned_without_changing_the_sco
     }
 
     quiet = [MetricResult(id="fidelity.ks", value=0.90, details={}, family="fidelity")]
-    assert "calibration_warnings" not in Aggregator(calibration_bounds=bounds).aggregate(quiet, None)
+    assert "calibration_warnings" not in Aggregator(calibration_bounds=bounds).aggregate(
+        quiet, None
+    )
 
 
 def test_calibrated_scores_follow_the_anchors(calibrated):

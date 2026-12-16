@@ -1,4 +1,4 @@
-"""Static column-type inference (Hefesto's Phase -1, static mode), producing a METIS schema.
+"""Static column-type inference, producing a METIS schema.
 
 Given a table, it sets aside what is not one of the four modelable tabular variables
 (identifier, constant, timestamp, free text, non-tabular blob) and types the rest as nominal,
@@ -7,15 +7,14 @@ value and written in the column's notes, so the result is auditable without bein
 
 Mapping to METIS types:
 
-- identifier candidate (Q0), non-tabular blob, empty column -> ``id`` (excluded from evaluation);
+- identifier candidate, non-tabular blob, empty column -> ``id`` (excluded from evaluation);
 - categorical, constant, free text, boolean, small integer code -> ``nominal``. An order cannot
-  be inferred statically (Q2 needs the user), so categoricals are never ``ordinal``;
+  be inferred statically (only the user knows it), so categoricals are never ``ordinal``;
 - continuous numeric -> ``continuous``; timestamps -> ``continuous`` with ``datetime: True``;
 - discrete numeric -> ``discrete`` with ``levels`` (enumerated domain) or ``step`` (lattice), or
   ``log_step`` for a lattice regular in orders of magnitude.
 
-Ported from Hefesto's ``hefesto/core/typing/typing_inference.py``; decisions are identical.
-Values are handled as strings with ``""`` as empty, as Hefesto reads them from CSV.
+Values are handled as strings with ``""`` as empty, as they are read from a CSV file.
 """
 
 from __future__ import annotations
@@ -365,7 +364,7 @@ def _cell_to_str(value: Any) -> str:
 
         if pd.isna(value):
             return ""
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         pass
     return str(value)
 

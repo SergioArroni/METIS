@@ -2,6 +2,12 @@
 
 The benchmark trains several generators on the same real table, evaluates each one with METIS over several seeds, and ranks them with a statistical test. It lives in `metis.sota_models`. There is no CLI subcommand: run it from Python.
 
+The generators need the `benchmark` extra:
+
+```bash
+pip install "metis-val[benchmark]"
+```
+
 ## How a benchmark run works
 
 For every seed (`reproducibility.seed`, `+1`, …, `n_runs` seeds):

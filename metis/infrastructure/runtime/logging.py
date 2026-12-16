@@ -99,8 +99,8 @@ def get_logger(name: str) -> logging.Logger:
     return logging.getLogger(name)
 
 
-# A library must not configure the host's logging: importing METIS used to
-# call ``setup_logging()``, which cleared the root logger's handlers, set its
-# level and silenced FutureWarning / DeprecationWarning for the whole process.
+# A library must not configure the host's logging: calling ``setup_logging()``
+# at import time would clear the root logger's handlers, set its level and
+# silence FutureWarning / DeprecationWarning for the whole process.
 # Applications (and the ``metis`` CLI) call :func:`setup_logging` themselves;
 # without it, WARNING and above still reach stderr (``logging.lastResort``).

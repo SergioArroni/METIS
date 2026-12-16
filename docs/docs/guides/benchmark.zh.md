@@ -2,6 +2,12 @@
 
 基准测试在同一张真实表上训练多个生成器，用 METIS 在多个种子下评估每个生成器，再用统计检验给它们排名。代码在 `metis.sota_models` 中。没有对应的 CLI 子命令，需要从 Python 运行。
 
+生成器需要 `benchmark` extra：
+
+```bash
+pip install "metis-val[benchmark]"
+```
+
 ## 一次基准测试如何运行
 
 对每个种子（`reproducibility.seed`、`+1`、…，共 `n_runs` 个种子）：

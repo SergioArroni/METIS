@@ -1,11 +1,11 @@
 # ═══════════════════════════════════════════════════════════════════════════════
-# CONFIGURACIÓN PARA DATASET: CARDIOVASCULAR DISEASE
+# CONFIGURATION FOR DATASET: CARDIOVASCULAR DISEASE
 # ═══════════════════════════════════════════════════════════════════════════════
-# Dataset: Cardiovascular Disease (~70,000 registros)
-# Target: cardio (clasificación binaria)
+# Dataset: Cardiovascular Disease (~70,000 rows)
+# Target: cardio (binary classification)
 # ═══════════════════════════════════════════════════════════════════════════════
 
-# ── 1. DATOS ─────────────────────────────────────────────────────────────────
+# ── 1. DATA ──────────────────────────────────────────────────────────────────
 
 data:
   real: "data/real/cardio_train.csv"
@@ -33,10 +33,10 @@ data:
     active: nominal
     cardio: nominal
 
-# ── 2. MÉTRICAS (compartidas por pipeline, calibración y benchmark) ──────────
+# ── 2. METRICS (shared by pipeline, calibration and benchmark) ──────────────
 
 metrics:
-  # Fidelity via shortcuts (categoria/subcategoria)
+  # Fidelity via shortcuts (category/subcategory)
   - "fidelity.global"
   - "fidelity.marginal.tails"
   - "fidelity.marginal.scales"
@@ -52,24 +52,24 @@ metrics:
   - "privacy.dataset_based.syntactic"
   - "privacy.dataset_based.empirical_similarity"
 
-# ── 3. REPRODUCIBILIDAD ─────────────────────────────────────────────────────
+# ── 3. REPRODUCIBILITY ──────────────────────────────────────────────────────
 
 reproducibility:
   seed: 42
 
-# ── 4. CALIBRACIÓN (opcional) ────────────────────────────────────────────────
+# ── 4. CALIBRATION (optional) ───────────────────────────────────────────────
 
 calibration:
   n_iterations: 10
   sample_percentage: 100.0
   n_jobs: 1
 
-# ── 5. EVALUACIÓN (pipeline normal con CSV sintético) ────────────────────────
+# ── 5. EVALUATION (standard pipeline with a synthetic CSV) ───────────────────
 
 evaluation:
   n_runs: 1
 
-# ── 6. BENCHMARK (opcional — comparación de generadores) ─────────────────────
+# ── 6. BENCHMARK (optional, generator comparison) ────────────────────────────
 
 benchmark:
   enabled: true
@@ -123,7 +123,7 @@ benchmark:
     method: "friedman-nemenyi"
     alpha: 0.05
 
-# ── 7. REPORTES ──────────────────────────────────────────────────────────────
+# ── 7. REPORTS ───────────────────────────────────────────────────────────────
 
 report:
   formats: ["json", "md"]

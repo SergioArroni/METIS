@@ -1,4 +1,4 @@
-"""Benchmark generators that did not do what the paper says (review 2026-10-09)."""
+"""Benchmark generators behave as their reference methods describe."""
 
 from __future__ import annotations
 
@@ -32,7 +32,7 @@ def _real_rows(synth: pd.DataFrame, real: pd.DataFrame) -> float:
     return float(np.mean([tuple(r) in keys for r in synth.astype(str).to_numpy()]))
 
 
-# ── B1 SMOTENC ────────────────────────────────────────────────────────────
+# ── SMOTENC ───────────────────────────────────────────────────────────────
 
 
 @pytest.mark.parametrize("p_yes", [0.5, 0.13])
@@ -44,7 +44,7 @@ def test_smotenc_synthesises_new_rows_and_keeps_the_target_marginal(p_yes):
     )
     synth = gen.generate(400)
     assert len(synth) == 400
-    assert _real_rows(synth, real) == 0.0  # used to be 94 % / 58 % real rows
+    assert _real_rows(synth, real) == 0.0  # no synthetic row is a copy of a real one
     real_rate = (real["y"] == "yes").mean()
     assert abs((synth["y"] == "yes").mean() - real_rate) < 0.06  # not forced to 50/50
     assert set(synth["lvl"]) <= set(_ORD["lvl"])
@@ -65,7 +65,7 @@ def test_smotenc_regression_does_not_copy_feature_rows():
     assert _real_rows(synth[features], real[features]) == 0.0
 
 
-# ── B2 CART ───────────────────────────────────────────────────────────────
+# ── CART ──────────────────────────────────────────────────────────────────
 
 
 def test_cart_samples_the_leaves_instead_of_collapsing_to_their_mean():
@@ -76,12 +76,12 @@ def test_cart_samples_the_leaves_instead_of_collapsing_to_their_mean():
     )
     synth = gen.generate(1000)
     for col in ("x0", "x1"):
-        assert synth[col].nunique() > 300  # used to be 3 distinct values
-        assert 0.7 < synth[col].std() / real[col].std() < 1.3  # used to be 0
+        assert synth[col].nunique() > 300  # continuous, not a handful of leaf values
+        assert 0.7 < synth[col].std() / real[col].std() < 1.3  # real spread kept
     assert set(synth["c"]) == set(real["c"])
 
 
-# ── B3 delete_zero ────────────────────────────────────────────────────────
+# ── delete_zero ───────────────────────────────────────────────────────────
 
 
 def test_delete_zero_imputes_valid_values_and_metis_keeps_every_row():
@@ -107,7 +107,7 @@ def test_delete_zero_imputes_valid_values_and_metis_keeps_every_row():
         "reproducibility": {"seed": 0},
     }
     summary = Evaluator().evaluate(real, synth, cfg)
-    assert summary.artifacts["synth_rows_dropped"] == 0  # 88.8 % before
+    assert summary.artifacts["synth_rows_dropped"] == 0  # every imputed value is valid
 
 
 # ── real_data ─────────────────────────────────────────────────────────────
@@ -137,14 +137,12 @@ def test_benchmark_split_is_disjoint_stratified_and_seeded():
     assert all(x.equals(y) for x, y in zip(a, b, strict=True))
 
 
-# ── B5 BN ─────────────────────────────────────────────────────────────────
+# ── BN ────────────────────────────────────────────────────────────────────
 
 
 def test_bn_turns_bins_into_observed_values_without_extrapolating_the_tail():
     pytest.importorskip("pgmpy")
-    from metis.sota_models.generators.bayesian_network import (  # noqa: PLC0415
-        BayesianNetworkGenerator,
-    )
+    from metis.sota_models.generators.bayesian_network import BayesianNetworkGenerator  # noqa: PLC0415
 
     real = _table(800)
     real["x1"] = np.exp(real["x0"] * 2)  # heavy tail
@@ -154,12 +152,12 @@ def test_bn_turns_bins_into_observed_values_without_extrapolating_the_tail():
     )
     synth = gen.generate(800)
     assert set(synth["x1"]) <= set(real["x1"])  # every value is an observed one
-    # The top quintile used to be drawn uniformly up to the maximum.
+    # The top quintile is not drawn uniformly up to the maximum.
     assert synth["x1"].mean() < 2 * real["x1"].mean()
     assert list(synth.columns) == list(real.columns)
 
 
-# ── B4 DP-CTGAN ───────────────────────────────────────────────────────────
+# ── DP-CTGAN ──────────────────────────────────────────────────────────────
 
 
 def test_dpctgan_spends_only_its_budget_and_never_copies_real_values():
@@ -168,7 +166,7 @@ def test_dpctgan_spends_only_its_budget_and_never_copies_real_values():
 
     real = _table(1000)
     real["host_name"] = [f"host_{i}" for i in range(1000)]  # high cardinality, private labels
-    real.loc[3, "x1"] = np.nan  # a NaN used to break the discriminator
+    real.loc[3, "x1"] = np.nan  # a NaN must not break the discriminator
     gen = DPCTGANGenerator(
         epsilon=3.0,
         epochs=1,
@@ -190,4 +188,4 @@ def test_dpctgan_spends_only_its_budget_and_never_copies_real_values():
     assert spent == pytest.approx(3.0)
     assert acc["suppressed_columns"] == ["host_name"]
     synth = gen.generate(50)
-    assert set(synth["host_name"]) == {SUPPRESSED}  # real host names used to be copied
+    assert set(synth["host_name"]) == {SUPPRESSED}  # real host names are never copied

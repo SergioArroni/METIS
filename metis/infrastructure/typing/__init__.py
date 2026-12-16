@@ -1,4 +1,4 @@
-"""Static column-type inference (ported from Hefesto's Phase -1).
+"""Static column-type inference.
 
 >>> from metis.infrastructure.typing import infer_schema
 >>> inferred = infer_schema(df)  # doctest: +SKIP

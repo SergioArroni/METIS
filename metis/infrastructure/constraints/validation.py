@@ -80,13 +80,19 @@ def build_constraints(config: dict[str, Any]) -> tuple[Constraints, dict[str, st
     data = config.get("data") or {}
     raw = data.get("constraints") or {}
     if not isinstance(raw, dict):
-        raise ConfigError("'data.constraints' must be a mapping (missing, tolerance, from_schema, rules)")
+        raise ConfigError(
+            "'data.constraints' must be a mapping (missing, tolerance, from_schema, rules)"
+        )
     unknown = set(raw) - _KNOWN
     if unknown:
-        raise ConfigError(f"'data.constraints': unknown key(s) {sorted(unknown)}; known: {sorted(_KNOWN)}")
+        raise ConfigError(
+            f"'data.constraints': unknown key(s) {sorted(unknown)}; known: {sorted(_KNOWN)}"
+        )
     missing = raw.get("missing", "not_applicable")
     if missing not in MISSING_SEMANTICS:
-        raise ConfigError(f"'data.constraints.missing' must be one of {MISSING_SEMANTICS}, got {missing!r}")
+        raise ConfigError(
+            f"'data.constraints.missing' must be one of {MISSING_SEMANTICS}, got {missing!r}"
+        )
     tolerance = float(raw.get("tolerance", 0.0))
     if not 0.0 <= tolerance < 1.0:
         raise ConfigError(f"'data.constraints.tolerance' is a share in [0, 1), got {tolerance}")
@@ -108,7 +114,9 @@ def build_constraints(config: dict[str, Any]) -> tuple[Constraints, dict[str, st
     return Constraints(tuple(rules), missing, domains), origin, tolerance
 
 
-def _side(constraints: Constraints, rule: Rule, table: pd.DataFrame) -> tuple[dict[str, Any], np.ndarray]:
+def _side(
+    constraints: Constraints, rule: Rule, table: pd.DataFrame
+) -> tuple[dict[str, Any], np.ndarray]:
     o = constraints.outcome(rule, table)
     n, k = int(o.checked.sum()), int(o.violated.sum())
     lo, hi = wilson_interval(k, n)
@@ -146,14 +154,20 @@ def validate(
     for rule in constraints.rules:
         absent = [c for c in rule.columns() if c not in synth.columns]
         if absent:
-            raise ConfigError(f"constraint {rule.label()!r}: column(s) {absent} not in the synthetic table")
+            raise ConfigError(
+                f"constraint {rule.label()!r}: column(s) {absent} not in the synthetic table"
+            )
     rules_out, warnings = [], []
     any_synth = np.zeros(len(synth), bool)
     for rule in constraints.rules:
         label = rule.label()
         s, viol = _side(constraints, rule, synth)
         any_synth |= viol
-        r = _side(constraints, rule, real)[0] if all(c in real.columns for c in rule.columns()) else None
+        r = (
+            _side(constraints, rule, real)[0]
+            if all(c in real.columns for c in rule.columns())
+            else None
+        )
         rate = s["violation_rate"]
         ok = rate is None or rate <= tolerance
         cols = list(dict.fromkeys(rule.columns()))

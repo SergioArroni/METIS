@@ -21,12 +21,12 @@ def quantile_bin_distributions(
 
     Edges are the interior ``n_bins``-quantiles of the real data (outer bins
     open-ended), so both tables are measured on the same grid fitted on the
-    reference. The previous grid, 50 equal-width bins over the *pooled* data,
-    had two problems with a few hundred rows: near-empty tail bins (the
-    plug-in bias alone gave PSI ~0.3, KL ~0.2-0.3 and TVD ~0.18 for data of the
-    same process, and it shrank with n), and edges set by the synthetic table
-    (one synthetic outlier stretched the grid until both tables fell in the
-    same bin and the divergence went to ~0). ``eps`` is the usual PSI floor
+    reference. A grid of 50 equal-width bins over the *pooled* data would have
+    two problems with a few hundred rows: near-empty tail bins (the plug-in
+    bias alone gives PSI ~0.3, KL ~0.2-0.3 and TVD ~0.18 for data of the same
+    process, shrinking with n), and edges set by the synthetic table (one
+    synthetic outlier stretches the grid until both tables fall in the same
+    bin and the divergence goes to ~0). ``eps`` is the usual PSI floor
     for empty bins.
     """
     real = real_col.to_numpy(dtype=float)

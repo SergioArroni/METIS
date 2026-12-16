@@ -1,15 +1,16 @@
-"""Second review of the privacy metrics (2026-10-09).
+"""Regression tests for the privacy metrics.
 
-Each test pins a defect found after the audit fixes:
+Each test pins one behaviour:
 
-* R-P1: an incomplete holdout was dropped without notice.
-* R-P2: NNAA compared with a fixed 0.5 whatever the size ratio.
-* R-P3: unseen categories were closer to every real category than a mismatch.
-* R-P4: DCR's SDMetrics share mixed searched tables of different sizes and
-  compared distances across records instead of per record.
-* R-P5: NNAA with ``exclude_self=False`` always scored 1.
-* R-P6/R-P7: differential privacy scored an invented epsilon, NaN/negative
-  epsilons as perfect privacy, and let the model override a declared budget.
+* an incomplete holdout is reported, not dropped without notice.
+* NNAA does not compare with a fixed 0.5 whatever the size ratio.
+* unseen categories are not closer to every real category than a mismatch.
+* DCR's SDMetrics share searches tables of the same size and compares
+  distances per record, not across records.
+* NNAA rejects ``exclude_self=False`` (it would always score 1).
+* differential privacy never scores an invented epsilon, never treats
+  NaN/negative epsilons as perfect privacy, and keeps a declared budget over
+  the model's.
 """
 
 from __future__ import annotations
@@ -63,7 +64,7 @@ def _ctx(**extra) -> dict:
     return {"seed": 0, "target": "y", **extra}
 
 
-# ── R-P1: incomplete holdout ─────────────────────────────────────────────
+# ── Incomplete holdout ───────────────────────────────────────────────────
 
 
 def test_holdout_missing_a_column_warns_and_is_used_over_the_rest(tables):
@@ -97,7 +98,7 @@ def test_holdout_without_the_sensitive_column_is_not_its_control(tables):
             .compute()
         )
     # No control for the sensitive column: an error with the reason, not a
-    # silent switch to the real->real reference (2026-10-14).
+    # silent switch to the real->real reference.
     assert np.isnan(result.value)
     assert result.status == "error"
     assert "y" in result.details["error"]
@@ -133,7 +134,7 @@ def test_complete_holdout_does_not_warn(tables):
     assert result.details["holdout"]["missing_columns"] == []
 
 
-# ── R-P2 / R-P5: NNAA ────────────────────────────────────────────────────
+# ── NNAA ─────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.parametrize("n_synth", [100, 300, 900])
@@ -155,7 +156,7 @@ def test_nnaa_refuses_exclude_self_false():
         NNAAMetric(exclude_self=False)
 
 
-# ── R-P3: unseen categories ──────────────────────────────────────────────
+# ── Unseen categories ────────────────────────────────────────────────────
 
 
 def test_unseen_category_is_as_far_as_a_seen_mismatch():
@@ -165,7 +166,7 @@ def test_unseen_category_is_as_far_as_a_seen_mismatch():
     assert np.isclose(((a - unseen) ** 2).sum(), 1.0)
 
 
-# ── R-P4: DCR share against the holdout ──────────────────────────────────
+# ── DCR share against the holdout ────────────────────────────────────────
 
 
 def test_dcr_share_matches_its_expectation_for_an_independent_sample_and_small_holdout(
@@ -187,7 +188,7 @@ def test_dcr_share_matches_its_expectation_for_an_independent_sample_and_small_h
     assert result.value > 0.85
 
 
-# ── R-P6 / R-P7: differential privacy ────────────────────────────────────
+# ── Differential privacy ─────────────────────────────────────────────────
 
 
 class _Model:
@@ -228,7 +229,7 @@ def test_dp_invalid_epsilon_is_an_error_not_perfect_privacy(eps):
     assert "Invalid epsilon" in result.details["error"]
 
 
-# ── R-P8: ordinals count once ────────────────────────────────────────────
+# ── Ordinals count once ──────────────────────────────────────────────────
 
 
 def _with_ordinals(df: pd.DataFrame) -> pd.DataFrame:
@@ -248,12 +249,12 @@ def test_ordinal_shadows_do_not_enter_as_separate_columns(tables):
     assert "region__ord" not in dcr.details["columns"]
     assert "region" in dcr.details["columns"]
     ldiv = LDiversityMetric().fit(real, synth, dict(ctx)).compute()
-    # The target's shadow used to be a quasi-identifier: the target itself.
+    # The target's shadow is not a quasi-identifier: it is the target itself.
     assert "y__ord" not in ldiv.details["quasi_identifiers"]
     assert "region__ord" not in ldiv.details["quasi_identifiers"]
 
 
-# ── R-P9: vocabulary of near-unique columns (2026-10-18) ────────────────
+# ── Vocabulary of near-unique columns ───────────────────────────────────
 
 
 def test_categories_absent_from_the_real_table_are_still_told_apart():

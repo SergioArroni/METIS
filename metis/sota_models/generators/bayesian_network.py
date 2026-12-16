@@ -27,9 +27,9 @@ except ImportError:
 def _bayesian_estimator():
     """Bayesian (BDeu) parameter estimator for the installed pgmpy.
 
-    pgmpy >= 1.1 wants an *instance* of a discrete estimator and raised
-    ``TypeError`` with the class ``BayesianEstimator`` the generator passed, so
-    BN failed on any recent install; older pgmpy wants the class.
+    pgmpy >= 1.1 wants an *instance* of a discrete estimator and raises
+    ``TypeError`` when given the class ``BayesianEstimator``; older pgmpy wants
+    the class.  This returns whichever the installed version accepts.
     """
     try:
         from pgmpy.parameter_estimator import DiscreteBayesianEstimator
@@ -46,7 +46,7 @@ def _ensure_isolated_cpds(model, data: pd.DataFrame) -> None:
     """Give every node without a CPD its marginal (BDeu-smoothed) distribution.
 
     pgmpy 1.0 ``fit`` creates no CPD for a node without edges, and sampling
-    then fails with "No CPD associated with <node>" (the AWS install); pgmpy
+    then fails with "No CPD associated with <node>"; pgmpy
     1.1 does create it.  The CPD is the one BayesianEstimator would give a
     parentless node: counts plus ``ess / K`` pseudo-counts per state.
     """

@@ -1,5 +1,5 @@
 """pgmpy 1.0 creates no CPD for a node without edges; sampling then failed with
-"No CPD associated with <node>" on the AWS install (pgmpy 1.1 does create it)."""
+"No CPD associated with <node>" (pgmpy 1.1 does create it)."""
 
 import numpy as np
 import pandas as pd
@@ -7,9 +7,10 @@ import pytest
 
 pytest.importorskip("pgmpy")
 
-from metis.sota_models.generators.bayesian_network import PgmpyBayesianNetwork as BayesianNetwork  # noqa: E402
-
-from metis.sota_models.generators.bayesian_network import _ensure_isolated_cpds  # noqa: E402
+from metis.sota_models.generators.bayesian_network import (
+    PgmpyBayesianNetwork as BayesianNetwork,  # noqa: E402
+    _ensure_isolated_cpds,  # noqa: E402
+)
 
 
 def test_isolated_node_gets_its_smoothed_marginal():

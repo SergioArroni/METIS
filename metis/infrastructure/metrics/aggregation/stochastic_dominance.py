@@ -30,12 +30,12 @@ from enum import Enum
 import numpy as np
 
 # Risk aversion λ of the SSD certainty equivalent, everywhere METIS uses SSD
-# (categories → family, families → composite).  5 until 2026-10-28; 3 since:
-# on ~18 000 scored pairs it is the only value that both keeps a total failure
+# (categories → family, families → composite).  λ = 3: on ~18 000 scored pairs
+# it is the only value that both keeps a total failure
 # of one family below a table that is mediocre in all of them (needs λ ≥ 1.4
-# with equal weights, ≥ 3 with Hefesto's 3:1 use-case weights) and never lets
+# with equal weights, ≥ 3 with 3:1 use-case weights) and never lets
 # the composite collapse onto the worst family (from λ = 3.5 it does in some
-# pairs, at λ = 5 in one in ten).  Decision §22 of the method decisions.
+# pairs, at λ = 5 in one in ten).
 DEFAULT_RISK_AVERSION = 3.0
 
 
@@ -101,8 +101,8 @@ def normalize_metrics(
         # Avoid division by zero
         if p_high - p_low < 1e-10:
             # Constant column: pass the value through (clipped to [0, 1])
-            # instead of forcing 0.5. The previous neutral default flattened
-            # truly perfect (1.0) and truly failed (0.0) constant columns.
+            # instead of forcing 0.5: a neutral default would flatten truly
+            # perfect (1.0) and truly failed (0.0) constant columns.
             const_val = float(np.clip(np.nanmean(col), 0.0, 1.0))
             if lower_is_better[j]:
                 const_val = 1.0 - const_val
@@ -215,7 +215,7 @@ def ssd_score(mu: np.ndarray, risk_aversion: float = DEFAULT_RISK_AVERSION) -> f
 
     Interpretation:
         - λ = 0: Risk-neutral (reduces to arithmetic mean)
-        - λ = 3: METIS default (§22); λ = 5+: the worst value starts to decide alone
+        - λ = 3: METIS default (``DEFAULT_RISK_AVERSION``); λ = 5+: the worst value starts to decide alone
         - λ = 10+: High risk aversion (heavily penalizes poor scores)
 
     Properties:
@@ -331,8 +331,7 @@ def aggregate_metrics(
 # =============================================================================
 # Hierarchical Aggregation Functions
 # =============================================================================
-# Note: fsd_aggregate and ssd_aggregate have been removed as they were simple
-# wrappers around fsd_score_for_row and ssd_score. Use those functions directly.
+# Row-level scores: use fsd_score_for_row and ssd_score directly.
 
 
 def hierarchical_aggregate(

@@ -19,7 +19,7 @@ def _scores(**gens):
 
 
 def test_tables_use_the_measured_scores_not_display_anchors(tmp_path: Path) -> None:
-    """real_data/uniform_noise used to be forced to 1/0 in the tables only (B7)."""
+    """real_data/uniform_noise keep their measured scores; nothing forces them to 1/0."""
     results = _scores(
         real_data={42: (0.97, 0.99, 0.98, 0.98), 43: (0.96, 1.0, 0.99, 0.98)},
         uniform_noise={42: (0.05, 0.0, 1.0, 0.3), 43: (0.04, 0.0, 1.0, 0.3)},

@@ -1,8 +1,8 @@
 """
 Shared mixin for ML efficiency metrics.
 
-Provides canonical implementations of helper methods that were previously
-duplicated across BaseStandaloneStrategyMetric, MLEfficiencyMetric,
+Provides one implementation of the helper methods shared by
+BaseStandaloneStrategyMetric, MLEfficiencyMetric,
 ClassificationEfficiencyMetric, and RegressionEfficiencyMetric.
 
 Classes that mix this in are expected to also inherit from MetricBase
@@ -200,7 +200,8 @@ class MLMetricMixin:
         Recognised keys: ``n_runs`` (refits per split, unrelated to
         ``evaluation.n_runs``), ``n_splits`` (train/test splits each strategy
         is scored on), ``thread_count``.  ``n_trials`` is accepted with a
-        warning and ignored (there is no search any more).  Unknown keys
+        warning and ignored for backward compatibility (there is no
+        hyperparameter search).  Unknown keys
         raise, so a typo cannot silently fall back to a default.  Returns
         the section for subclass-specific keys.
         """
@@ -229,7 +230,7 @@ class MLMetricMixin:
                     raise ValueError(f"ml_efficiency_config.{key} must be >= 1, got {value!r}")
                 if key == "thread_count" and value != -1 and value < 1:
                     # CatBoost rejects 0 and other negatives at fit time, which
-                    # used to surface as a failed strategy (NaN), not as a config error.
+                    # would surface as a failed strategy (NaN), not as a config error.
                     raise ValueError(
                         f"ml_efficiency_config.thread_count must be -1 or >= 1, got {value!r}"
                     )

@@ -1,4 +1,4 @@
-"""Static column-type inference ported from Hefesto's Phase -1 (``metis.infrastructure.typing``)."""
+"""Static column-type inference (``metis.infrastructure.typing``)."""
 
 from __future__ import annotations
 
@@ -105,7 +105,7 @@ def test_nan_and_none_are_empty():
     assert column_as_strings(series) == ["1.5", "", "", "2.0"]
 
 
-def test_thresholds_accept_hefesto_keys_and_validate_band():
+def test_thresholds_accept_alias_keys_and_validate_band():
     thresholds = InferenceThresholds.from_mapping({"umbral_enumerable": 5, "lattice": 0.9})
     assert thresholds.enumerable == 5
     assert thresholds.lattice == 0.9

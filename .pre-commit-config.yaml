@@ -1,35 +1,18 @@
 repos:
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.8.0
+    rev: v0.17.7
     hooks:
-      # Linter - arregla automáticamente lo que puede
       - id: ruff
-        args: [--fix, --exit-zero] # --exit-zero no bloquea el commit
-        files: ^(metis|tests|scripts|examples)/
-      # Formatter - formatea automáticamente
+        args: [--fix]
+        files: ^(metis|tests)/
       - id: ruff-format
-        args: [--line-length=100]
-        files: ^(metis|tests|scripts|examples)/
+        files: ^(metis|tests)/
 
-  - repo: local
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
     hooks:
-      # Verifica imports con isort integrado en ruff
-      - id: ruff-isort
-        name: ruff-isort
-        entry: ruff check --select I --fix --exit-zero
-        language: python
-        additional_dependencies: [ruff==0.8.0]
-        types: [python]
-        files: ^(metis|tests|scripts|examples)/
-        pass_filenames: true
-
-      # Tests unitarios - no bloquea commit si falla
-      - id: pytest-check
-        name: pytest-check
-        entry: python
-        language: system
-        args: [scripts/pytest_check.py]
-        pass_filenames: false
-        always_run: true
-        stages: [pre-commit]
-        verbose: true
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-yaml
+        args: [--unsafe]
+      - id: check-added-large-files

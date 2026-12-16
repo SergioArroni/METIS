@@ -1,8 +1,8 @@
-"""Missing values are kept: every metric uses what it has (decision 2026-10-09, option 3).
+"""Missing values are kept: every metric uses what it has.
 
-The preprocessing used to drop every row with a NaN in any column, from the
-real, synthetic and holdout tables, before every metric: in Hefesto's prior
-METIS saw 55 % of the rows on average and the synthetic gaps were invisible.
+The preprocessing does not drop rows with a NaN in any column: on tables with
+scattered gaps that would leave about 55 % of the rows on average and hide the
+synthetic gaps.
 Unreadable values become gaps and are counted; the rules axis checks them.
 """
 

@@ -4,13 +4,12 @@
 * privacy: an exact copy of the training rows (the most a generator can
   leak), evaluated with the holdout, as a synthetic table is.
 
-Uniform noise used to be the privacy floor too, but noise is perfectly
-private: with the relative privacy metrics it scores ≈1, like the upper
-reference, and the bounds came out inverted (study ``calib_v2``).
+Uniform noise is not the privacy floor: noise is perfectly private, so with
+the relative privacy metrics it scores ≈1, like the upper reference, and the
+bounds would come out inverted.
 """
 
 import logging
-from pathlib import Path
 
 import pandas as pd
 
@@ -39,17 +38,15 @@ class LowerBoundStrategy(BaseCalibrationStrategy):
         n_jobs: int = 1,
     ) -> dict[str, list[float]]:
         """Create evaluator once before running iterations."""
-        import yaml
-
         from metis.calibrate.utils.evaluator import InMemoryEvaluator
+        from metis.shared.config_utils import config_from_source
 
         evaluator_cls = self._evaluator_class or InMemoryEvaluator
         self._evaluator = evaluator_cls(config_template_path)
 
         # The noise generator needs the schema to tell, e.g., TotalCharges
         # (str in the CSV, ``continuous`` in the YAML) from a categorical.
-        with Path(config_template_path).open(encoding="utf-8") as fh:
-            raw_schema = (yaml.safe_load(fh) or {}).get("data", {}).get("schema", {})
+        raw_schema = (config_from_source(config_template_path).get("data") or {}).get("schema", {})
         if not isinstance(raw_schema, dict):  # "auto": the noise follows the dtypes
             raw_schema = {}
         schema = {
@@ -78,14 +75,14 @@ class LowerBoundStrategy(BaseCalibrationStrategy):
         seed: int,
     ):
         """One iteration: two evaluations, merged by family."""
-        train, holdout, unseen = tercile_split(real_data, sample_size, seed, self._stratify_by, self._split)
+        train, holdout, unseen = tercile_split(
+            real_data, sample_size, seed, self._stratify_by, self._split
+        )
         # References at the size of the unseen part, as the benchmark's tables
         # (the holdout has that size with 60/20/20 and with thirds, not with
         # every ``calibration.split``).
         n_rows = len(unseen)
-        noise = self.noise_generator.generate(
-            reference_data=real_data, n_samples=n_rows, seed=seed
-        )
+        noise = self.noise_generator.generate(reference_data=real_data, n_samples=n_rows, seed=seed)
         copy = train.sample(n=min(n_rows, len(train)), random_state=seed).reset_index(drop=True)
         parts = []
         for family, synth in (("fidelity", noise), ("privacy", copy)):

@@ -1,7 +1,8 @@
 """Which METIS produced a result: version and, from a git checkout, the commit.
 
-``metis-eval`` kept the version 0.1.0 across every change, so a run could
-not say which code scored it.  ``RunSummary.artifacts`` now carries both.
+A version number alone does not say which code scored a run when the
+package is used from a source checkout, so ``RunSummary.artifacts`` carries
+both.
 """
 
 from __future__ import annotations
@@ -42,6 +43,6 @@ def metis_provenance() -> dict[str, str | None]:
             ).stdout.strip()
             if dirty:
                 commit += "-dirty"
-    except (OSError, subprocess.SubprocessError):
+    except OSError, subprocess.SubprocessError:
         commit = None
     return {"metis_version": __version__, "metis_commit": commit}

@@ -49,6 +49,7 @@ KNOWN_CONFIG_KEYS: dict[str, set[str] | None] = {
         "n_jobs",
         "tune_aggregators",
         "cache_dir",
+        "split",
     },
     "aggregation": {"risk_aversion", "weights"},
     "report": {"formats", "output_dir", "include_details", "include_artifacts"},
@@ -113,7 +114,7 @@ def validate_dataframe_config(config: Any, *, strict: bool = False) -> list[str]
     if schema != "auto" and (not isinstance(schema, dict) or not schema):
         raise ConfigError(
             "'data.schema' must be a non-empty mapping {column: type}, or 'auto' to infer "
-            "the types of the real table with the Phase −1 rules"
+            "the types of the real table with the static type inference"
         )
     for section in ("evaluation", "reproducibility", "calibration", "aggregation", "report"):
         if section in config and not isinstance(config[section], dict):

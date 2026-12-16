@@ -1,10 +1,4 @@
-"""
-Utilidades para calibración.
-
-Agrupa componentes reutilizables:
-- Evaluador en memoria (optimizado)
-- Generador de ruido uniforme
-"""
+"""Calibration utilities: the in-memory evaluator and the uniform noise generator."""
 
 from .evaluator import InMemoryEvaluator
 from .noise_generator import UniformNoiseGenerator

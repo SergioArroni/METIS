@@ -11,12 +11,12 @@ FAMILIES: set[str] = {"fidelity", "utility", "privacy"}
 
 # Fidelity Metrics - Measure statistical similarity between real and synthetic data
 FIDELITY_METRICS: dict[str, dict[str, list[str]]] = {
-    # Three categories (decisions §25-§26): global measures relations among
+    # Three categories: global measures relations among
     # more than two variables, the record as a whole; conditional, the pairs;
     # marginal, each column.  Each subcategory holds metrics that measure the
-    # same thing, so averaging them makes sense (global was a mix with internal
-    # Spearman ρ 0.49; the two distances have 0.99): correlation_matrix went to
-    # num_num and outliers_coverage (a per-column average) to tails.
+    # same thing, so averaging them makes sense (the two global distances have
+    # an internal Spearman ρ of 0.99).  correlation_matrix belongs to num_num
+    # and outliers_coverage, a per-column average, to tails.
     "global": {
         "description": "Relations among more than two variables: the record as a whole",
         "subcategories": {
@@ -90,11 +90,10 @@ PRIVACY_METRICS: dict[str, dict[str, list[str]]] = {
             # The three audited attacks (membership, attribute inference and
             # linkage) measure the same signal, how close training rows sit to
             # the synthetic table (correlation >= 0.99 on the leak bench), so
-            # they are one vote of the family median (2026-10-19; until then
-            # attribute_inference = mia + inference_attack and
-            # reidentification = record_linkage, two votes, with mia, a
-            # membership attack, under "attribute inference").  k/l/t are
-            # syntactic privacy models over generalised classes (2026-10-14).
+            # they are one vote of the family aggregate rather than two
+            # (splitting them into attribute inference and reidentification
+            # would count the same signal twice).  k/l/t are syntactic
+            # privacy models over generalised classes.
             "attacks": [
                 "privacy.mia",  # Membership Inference Attack
                 "privacy.inference_attack",  # Attribute inference (nearest neighbour)
@@ -214,7 +213,7 @@ def get_metric_hierarchy(metric_id: str) -> dict[str, str]:
 
     # Fallback: try to infer from metric_id prefix
     if "." in metric_id:
-        family = metric_id.split(".")[0]
+        family = metric_id.split(".", maxsplit=1)[0]
         if family in FAMILIES:
             return {"family": family, "category": "unknown", "subcategory": None}
 

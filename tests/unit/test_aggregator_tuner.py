@@ -29,7 +29,7 @@ def test_composite_tuning_rejects_degenerate_median_on_mixed_extremes() -> None:
     assert 0.0 < composite_func([0.0, 0.0, 1.0]) < 1.0
 
 
-# ── Calibration uses the evaluation's hierarchy (review, coordinator item 1) ──
+# ── Calibration uses the evaluation's hierarchy ─────────────────────────────
 
 # 3 marginal metrics (2 subcategories), 1 global: flat and hierarchical differ
 _UPPER_ITER = {
@@ -96,7 +96,7 @@ def test_fidelity_aggregator_cannot_win_by_reversing_the_references() -> None:
     lower = _iterations(0.9)
     _, fid_error = tuner._pick_best_family_aggregator(upper, lower, "fidelity")
     _, priv_error = tuner._pick_best_family_aggregator(upper, lower, "privacy")
-    assert fid_error > 1.0  # before: min(normal, inverted) gave ~0.02
+    assert fid_error > 1.0  # min(normal, inverted) would give ~0.02
     assert priv_error < 0.05  # privacy keeps the orientation-agnostic error
 
 

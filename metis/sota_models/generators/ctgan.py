@@ -68,7 +68,7 @@ class CTGANGenerator(BaseGenerator):
         self._continuous_columns = continuous_columns or []
 
         # High-cardinality categoricals: top-k + OTHER, modelled jointly (see
-        # ``collapse_high_cardinality``; they used to be refilled with real values).
+        # ``collapse_high_cardinality``; they are not refilled with real values).
         train_data, self._collapsed_cols = collapse_high_cardinality(
             real_data.copy(),
             self._categorical_columns,

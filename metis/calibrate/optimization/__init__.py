@@ -1,9 +1,4 @@
-"""
-Optimización de agregadores.
-
-Contiene la lógica de tuning de funciones de agregación para
-encontrar la mejor combinación que represente los bounds teóricos.
-"""
+"""Aggregator tuning: search for the aggregation functions that best reproduce the calibration bounds."""
 
 from .aggregator_tuner import AggregatorTuner
 

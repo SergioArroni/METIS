@@ -1,7 +1,7 @@
-"""Classification utility scored with the macro one-vs-rest ROC AUC (2026-10-19).
+"""Classification utility scored with the macro one-vs-rest ROC AUC.
 
-Weighted F1 thresholded at 0.5 hid the signal of imbalanced targets (rrhh,
-16 % positives): almost every prediction fell under the cut.
+Weighted F1 thresholded at 0.5 hides the signal of imbalanced targets (rrhh,
+16 % positives): almost every prediction falls under the cut.
 """
 
 from __future__ import annotations

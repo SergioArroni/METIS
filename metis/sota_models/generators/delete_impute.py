@@ -71,10 +71,10 @@ class DeleteImputeGenerator(BaseGenerator):
     def _zero_value(self, column: pd.Series, col: str):
         """The constant "zero" of a column, always a valid value of its type.
 
-        Numeric columns get 0.  A categorical or ordinal column has no 0: it
-        used to get one anyway, an invalid level that METIS drops at casting
+        Numeric columns get 0.  A categorical or ordinal column has no 0: a
+        literal 0 would be an invalid level that METIS drops at casting
         (88.8 % of the rows with 3 ordinals; ~99 % in rrhh with 7), so the
-        baseline was scored on a handful of rows.  An ordinal gets its lowest
+        baseline would be scored on a handful of rows.  An ordinal gets its lowest
         level (the bottom of its scale); a categorical its first category in
         sorted order (a fixed constant, unlike the mode of ``delete_mean``).
         """

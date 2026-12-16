@@ -247,7 +247,7 @@ METRIC_NORMALIZATION_MAP: dict[str, NormalizationType] = {
     "fidelity.kl": NormalizationType.UNBOUNDED_DISTANCE,
     "fidelity.psi": NormalizationType.UNBOUNDED_DISTANCE,
     "fidelity.entropy_delta": NormalizationType.DELTA,
-    # Bounded in [0, 1]: 1/(1+delta) (N4) never went below 0.5 for it
+    # Bounded in [0, 1]: 1/(1+delta) never goes below 0.5 for it
     # (nor for delta_exceedance).
     "fidelity.gini_delta": NormalizationType.BOUNDED_DISTANCE,
     # ==========================================================================
@@ -327,7 +327,7 @@ def get_normalizer(metric_id: str) -> Callable[[float, dict | None], float]:
         return NORMALIZATION_FUNCTIONS[norm_type]
 
     # Try without prefix
-    short_id = metric_id.split(".")[-1] if "." in metric_id else metric_id
+    short_id = metric_id.rsplit(".", maxsplit=1)[-1] if "." in metric_id else metric_id
     for full_id, norm_type in METRIC_NORMALIZATION_MAP.items():
         if full_id.endswith(f".{short_id}"):
             return NORMALIZATION_FUNCTIONS[norm_type]

@@ -256,3 +256,7 @@ metis/sota_models/results/
 
 # Paper (academic paper, not part of the library)
 paper/
+
+# Assistant and editor tooling
+.claude/
+.github/prompts/

@@ -24,7 +24,7 @@ class DeltaExceedanceMetric(TailMetric):
     Scale: the six-term mean reaches at most 0.5 (all synthetic mass beyond
     one extreme: the upper deltas are 0.90/0.95/0.99, the lower ones
     0.10/0.05/0.01), so it is doubled and clipped to [0, 1]. Without that,
-    ``1 - delta`` never went below 0.5 (and the former ``1/(1+delta)``
+    ``1 - delta`` would never go below 0.5 (and ``1/(1+delta)`` never
     below 0.67).
     """
 

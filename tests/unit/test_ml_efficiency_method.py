@@ -1,12 +1,12 @@
-"""Method of the utility metrics (audit findings U2-U7).
+"""Method of the utility metrics.
 
-* U2: early stopping never sees the test rows.
-* U3: absolute score between a model without signal and TTR, TSTR by
+* early stopping never sees the test rows.
+* absolute score between a model without signal and TTR, TSTR by
   default, repeated splits.
-* U4: no hyperparameter search: CatBoost defaults with early stopping.
-* U5: float targets are mapped, not truncated.
-* U6: a failing strategy is reported, never silently dropped.
-* U7: classification/regression efficiency share the ml_efficiency code.
+* no hyperparameter search: CatBoost defaults with early stopping.
+* float targets are mapped, not truncated.
+* a failing strategy is reported, never silently dropped.
+* classification/regression efficiency share the ml_efficiency code.
 """
 
 from __future__ import annotations
@@ -56,7 +56,7 @@ def _context(ml_config: dict | None = None, **extra) -> dict:
         "seed": 0,
         "dataset_spec": _Spec("y"),
         "config": {"evaluation": {"ml_efficiency_config": ml_config or {}}},
-        # Utility needs a holdout (real rows the generator never saw) since 2026-10-19.
+        # Utility needs a holdout (real rows the generator never saw).
         "holdout": _table(30, 77),
     }
     ctx.update(extra)
@@ -102,7 +102,7 @@ def _fake_strategies(monkeypatch, scores: dict[str, list[float] | None], chance:
     return seen
 
 
-# ── U2 ───────────────────────────────────────────────────────────────────
+# ── Early stopping never sees the test rows ──────────────────────────────
 
 
 class _Recorder:
@@ -165,7 +165,7 @@ def test_final_fit_uses_the_early_stopped_tree_count(monkeypatch):
 
 
 def test_each_split_early_stops_on_its_own_training_rows(monkeypatch):
-    """Nothing chosen on the first split is reused on the others (the old leak)."""
+    """Nothing chosen on the first split is reused on the others (that would leak)."""
     seeds: list[int] = []
     original = ct.CatBoostTrainer.tune
 
@@ -182,7 +182,7 @@ def test_each_split_early_stops_on_its_own_training_rows(monkeypatch):
     assert len(seeds) == sum(counts) and counts[0] >= 2 and len(set(counts)) == 1
 
 
-# ── U4 ───────────────────────────────────────────────────────────────────
+# ── No hyperparameter search ─────────────────────────────────────────────
 
 
 def test_no_search_catboost_defaults():
@@ -210,7 +210,7 @@ def test_single_class_training_falls_back_to_a_constant_model():
     assert list(model.predict(pd.DataFrame({"a": [0.0, 5.0, 9.0]}))) == ["x", "x", "x"]
 
 
-# ── U3 ───────────────────────────────────────────────────────────────────
+# ── Absolute score over repeated splits ──────────────────────────────────
 
 
 def test_delta_is_one_sided_and_paired_by_split():
@@ -236,7 +236,7 @@ def test_regression_delta_is_relative_and_one_sided():
 def test_absolute_scale_runs_from_no_signal_to_ttr(monkeypatch):
     _fake_strategies(monkeypatch, {"ttr": [0.8, 0.8], "tstr": [0.9, 0.9]})
     metric = mem.MLEfficiencyMetric().fit(_table(40, 0), _table(40, 1), _context())
-    # Symmetric (2026-10-19): 0.1 above TTR costs as much as 0.1 below it.
+    # Symmetric: 0.1 above TTR costs as much as 0.1 below it.
     assert metric.compute().value == pytest.approx(2 / 3)
 
     for tstr, expected in ((0.65, 0.5), (0.5, 0.0), (0.4, 0.0)):
@@ -260,8 +260,8 @@ def test_regression_scale_uses_mae_of_the_median(monkeypatch):
 
 
 def test_half_sample_noise_moves_the_anchors_inwards(monkeypatch):
-    """Another real sample scores 1 and a model without signal 0 (2026-10-10:
-    an unseen real third of rrhh scored 0.54 with the anchors at the means)."""
+    """Another real sample scores 1 and a model without signal 0 (with the
+    anchors at the means an unseen real sample of rrhh would score about 0.54)."""
     halves = [0.72, 0.70, 0.68]  # paired with TTR 0.8: -0.08, -0.10, -0.12, sigma 0.02
     sigma = 0.02
     upper = 0.3 - 1.6449 * math.sqrt(2) * sigma
@@ -282,7 +282,6 @@ def test_half_sample_noise_moves_the_anchors_inwards(monkeypatch):
 
 def test_signal_within_three_noise_units_is_not_applicable(monkeypatch):
     # gain 0.3; paired sigma 0.1, noise 0.1414, 3 noise units 0.42 > 0.3
-    # (until 2026-10-25 the threshold was 5 noise units, §21)
     _fake_strategies(monkeypatch, {"ttr": [0.8] * 3, "half": [0.80, 0.70, 0.60], "tstr": [0.8] * 3})
     ctx = _context({"n_splits": 3})
     res = mem.MLEfficiencyMetric().fit(_table(40, 0), _table(40, 1), ctx).compute()
@@ -315,8 +314,8 @@ def test_real_data_without_signal_gives_nan(monkeypatch):
 
 def test_no_signal_score_closed_form():
     # Classification is scored with the ROC AUC: a model without signal is 0.5
-    # whatever the class balance (until 2026-10-19, weighted F1 of the best
-    # trivial model: 0.9 * 1.8 / 1.9 for a 90/10 target).
+    # whatever the class balance (the weighted F1 of the best trivial model would
+    # depend on it: 0.9 * 1.8 / 1.9 for a 90/10 target).
     balanced = np.array([0, 1] * 50)
     assert mem._no_signal_score(balanced, balanced, "classification") == pytest.approx(0.5)
     skewed = np.array([0] * 90 + [1] * 10)
@@ -382,7 +381,7 @@ def test_holdout_is_the_test_set_of_the_real_tested_strategies():
         pd.testing.assert_frame_equal(data["X_test"], holdout[feats])
 
 
-# ── U5 ───────────────────────────────────────────────────────────────────
+# ── Float targets are mapped, not truncated ──────────────────────────────
 
 
 def test_float_target_is_mapped_not_truncated():
@@ -406,7 +405,7 @@ def test_equal_labels_of_different_types_share_a_class():
     assert unseen == {}
 
 
-# ── U6 ───────────────────────────────────────────────────────────────────
+# ── A failing strategy is reported ───────────────────────────────────────
 
 
 def test_failed_principal_strategy_gives_nan(monkeypatch):
@@ -432,7 +431,7 @@ def test_failed_ttr_gives_nan(monkeypatch):
     assert "TTR" in res.details["error"]
 
 
-# ── U7 ───────────────────────────────────────────────────────────────────
+# ── Classification and regression share the code ─────────────────────────
 
 
 def test_classification_efficiency_uses_the_shared_code(monkeypatch):

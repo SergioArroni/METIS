@@ -29,11 +29,7 @@ from scipy.stats import beta, rankdata
 from sklearn.neighbors import NearestNeighbors
 
 from metis.domain.entities import MetricResult
-from metis.infrastructure.metrics.base import (
-    ORDINAL_SHADOW_SUFFIX,
-    MetricBase,
-    ordinal_shadows,
-)
+from metis.infrastructure.metrics.base import ORDINAL_SHADOW_SUFFIX, MetricBase, ordinal_shadows
 
 # =============================================================================
 # Shared helpers
@@ -224,8 +220,8 @@ def _emd(shares: np.ndarray, global_dist: np.ndarray, order: np.ndarray) -> np.n
               + min(q_ord, p_ord) · EMD_ordered(q | ordered, p | ordered).
 
     It equals Li et al.'s formula when every value is ordered and stays in
-    [0, 1].  Before 2026-10-14 numeric sensitive columns used the total
-    variation over their bins: a class of only the next bin was as far from
+    [0, 1].  The plain total variation over the bins of a numeric sensitive
+    column would not do: a class of only the next bin would be as far from
     the table as one of only the extreme bin.
     """
     ordered = np.flatnonzero(np.isfinite(order))
@@ -336,7 +332,7 @@ def audit_epsilon(
 
 
 # =============================================================================
-# Partial exact matches: the second strategy of every attack (2026-11-12)
+# Partial exact matches: the second strategy of every attack
 # =============================================================================
 
 PARTIAL_MATCH_MAX_RECORDS = 2000
@@ -381,7 +377,9 @@ def _value_keys(series: pd.Series, mode: str = "auto") -> np.ndarray:
         values = pd.to_numeric(series, errors="coerce").to_numpy(dtype=float)
         if mode == "numeric32":
             values = values.astype(np.float32).astype(float)
-        return np.array(["" if not np.isfinite(v) else repr(float(v)) for v in values], dtype=object)
+        return np.array(
+            ["" if not np.isfinite(v) else repr(float(v)) for v in values], dtype=object
+        )
     if mode == "mixed":
         return np.array([_canonical_key(v) for v in series], dtype=object)
     return np.array(["" if pd.isna(v) else str(v).strip() for v in series], dtype=object)
@@ -390,10 +388,10 @@ def _value_keys(series: pd.Series, mode: str = "auto") -> np.ndarray:
 def _key_mode(columns: list[pd.Series]) -> str:
     """How to compare a column that several tables hold, maybe with different types.
 
-    The same value used to get a different key in each table when their types
-    differed (a number against its text, a boolean against 0/1, single against
-    double precision), so the strategy saw no match at all, or saw them for
-    the members only.
+    Without a common mode the same value gets a different key in each table
+    when their types differ (a number against its text, a boolean against 0/1,
+    single against double precision), so the strategy sees no match at all,
+    or sees them for the members only.
     """
     columns = [c for c in columns if len(c)]
     numeric = [_plain_numeric(c) for c in columns]
@@ -443,10 +441,17 @@ def partial_match(
         r_keys = _value_keys(real[col], mode)
         freq = pd.Series(r_keys[r_keys != ""]).value_counts(normalize=True)
         vocab = {v: i for i, v in enumerate(freq.index)}
-        s_codes.append(np.array([vocab.get(v, -3) if v != "" else -3 for v in _value_keys(synth[col], mode)], dtype=np.int64))
+        s_codes.append(
+            np.array(
+                [vocab.get(v, -3) if v != "" else -3 for v in _value_keys(synth[col], mode)],
+                dtype=np.int64,
+            )
+        )
         for i, frame in enumerate(frames):
             keys = _value_keys(frame[col], mode)
-            codes[i].append(np.array([vocab.get(v, -2) if v != "" else -1 for v in keys], dtype=np.int64))
+            codes[i].append(
+                np.array([vocab.get(v, -2) if v != "" else -1 for v in keys], dtype=np.int64)
+            )
             p = pd.Series(keys).map(freq).to_numpy(dtype=float)
             ok = np.isfinite(p) & (p > 0)
             infos[i].append(np.where(ok, -np.log2(np.where(ok, p, 1.0)), 0.0))
@@ -459,7 +464,10 @@ def partial_match(
         bits = np.empty(len(c))
         best = np.empty(len(c), dtype=np.int64)
         for start in range(0, len(c), chunk):
-            shared = ((c[start : start + chunk, None, :] == s[None, :, :]) * w[start : start + chunk, None, :]).sum(axis=2)
+            shared = (
+                (c[start : start + chunk, None, :] == s[None, :, :])
+                * w[start : start + chunk, None, :]
+            ).sum(axis=2)
             best[start : start + chunk] = shared.argmax(axis=1)
             bits[start : start + chunk] = shared.max(axis=1)
         out.append((bits, best if kept is None else kept[best]))
@@ -473,7 +481,9 @@ def cap_records(frame: pd.DataFrame, n: int, rng: np.random.Generator) -> pd.Dat
     return frame.iloc[np.sort(rng.choice(len(frame), n, replace=False))]
 
 
-def audit_strategies(pairs: list[tuple[np.ndarray, np.ndarray]], names: list[str]) -> dict[str, Any]:
+def audit_strategies(
+    pairs: list[tuple[np.ndarray, np.ndarray]], names: list[str]
+) -> dict[str, Any]:
     """Audit several attack strategies and keep the strongest one.
 
     An adversary uses whichever strategy works best, so the attack's ε is the
@@ -745,8 +755,8 @@ class DatasetPrivacyMetric(BasePrivacyMetric, MetricBase):
 
         A holdout that lacks some of the shared columns is still used, over
         the columns it has (the metrics then drop the others, see
-        ``_common_columns``); it used to be discarded without notice, which
-        silently switched every metric to its no-holdout substitute. A holdout
+        ``_common_columns``); discarding it without notice would silently
+        switch every metric to its no-holdout substitute. A holdout
         with none of the shared columns, an empty one or a non-DataFrame is
         ignored, also with a warning. ``details["holdout"]`` records it.
         """
@@ -1054,7 +1064,7 @@ class AttackMetric(DatasetPrivacyMetric):
     Each attack scores how much closer training records sit to the synthetic
     table than holdout records do, audited in the tail (ε lower bound, score
     e^-ε).  The three measure the same signal and form one subcategory,
-    ``privacy.dataset_based.attacks`` (2026-10-19).
+    ``privacy.dataset_based.attacks``.
 
     Includes:
         - MIA (membership inference)

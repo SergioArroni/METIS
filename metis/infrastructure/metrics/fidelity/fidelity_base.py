@@ -57,9 +57,9 @@ def standardise_with_missingness(
     every column with a gap in either table gets a 0/1 missingness indicator,
     so the rows keep their observed values and the pattern of gaps is part of
     the joint distribution (the same encoding as the privacy metrics'
-    ``MixedRecordEncoder``).  The rows with any gap used to be dropped, which
-    left a small, biased subset when gaps were spread over many columns.
-    Without gaps the result is the former standardisation exactly.
+    ``MixedRecordEncoder``).  Dropping the rows with any gap would leave a
+    small, biased subset when gaps are spread over many columns.  Without
+    gaps the result is a plain standardisation.
 
     Returns ``(X_std, Y_std, n_indicators)``.
     """
@@ -88,8 +88,8 @@ def relative_difference(diff: float, *scales: float) -> float:
     zero-inflated column has IQR 0 but a positive standard deviation. When
     every scale is 0 the real column is constant and any difference is total:
     0 if there is none, ``inf`` otherwise. The value never depends on the unit
-    of the column (dividing by nothing used to return the raw difference, so
-    the score of a constant or zero-inflated column changed with its unit).
+    of the column (returning the raw difference when there is no scale would
+    make the score of a constant or zero-inflated column change with its unit).
     """
     diff = abs(float(diff))
     for raw_scale in scales:

@@ -1,7 +1,6 @@
-"""Thresholds of the static type inference (Hefesto Phase -1).
+"""Thresholds of the static type inference.
 
-Defaults are those of Hefesto's ``configs/metodo/inferencia_tipos.yaml`` (identical to the
-module constants of ``hefesto/core/typing/umbrales.py``). Measuring (``domain``) and deciding
+Measuring (``domain``) and deciding
 (``classification``) depend on this module without depending on each other.
 """
 
@@ -11,8 +10,8 @@ from collections.abc import Mapping
 from dataclasses import dataclass, fields
 from typing import Any
 
-# Hefesto's YAML keys -> field names here, so a Hefesto threshold file can be reused as is.
-_HEFESTO_KEYS = {
+# Alternative (Spanish) key names accepted in threshold files -> field names here.
+_ALIAS_KEYS = {
     "umbral_degenerada": "degenerate",
     "umbral_cardinalidad_codigo": "code_cardinality",
     "umbral_palabras_texto_libre": "free_text_words",
@@ -63,12 +62,12 @@ class InferenceThresholds:
 
     @classmethod
     def from_mapping(cls, raw: Mapping[str, Any]) -> InferenceThresholds:
-        """Build from a mapping with either these field names or Hefesto's YAML keys. Missing
+        """Build from a mapping with either these field names or their alias keys. Missing
         keys keep their default; unknown keys are ignored."""
         types = {f.name: f.type for f in fields(cls)}
         kwargs: dict[str, Any] = {}
         for key, value in raw.items():
-            name = _HEFESTO_KEYS.get(key, key)
+            name = _ALIAS_KEYS.get(key, key)
             if name in types:
                 kwargs[name] = float(value) if types[name] == "float" else int(value)
         return cls(**kwargs)

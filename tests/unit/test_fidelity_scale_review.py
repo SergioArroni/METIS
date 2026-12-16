@@ -1,10 +1,10 @@
-"""Signs and scales of fidelity metrics checked against the paper (2026-10-09).
+"""Signs and scales of fidelity metrics.
 
-* R-F1: pearson, spearman and point_biserial compared |r|, so an inverted
-  relation scored 1.0; the paper defines ``Delta = |T_r - T_s|`` on signed r.
-* R-F2: gini_delta took the Gini of ``x - min + 1``, which depends on the unit.
-* R-F3: bounded metrics that could not reach 0: delta_exceedance and
-  gini_delta under ``1/(1+delta)`` (minimum 0.5) and JS in nats (minimum 0.17).
+* pearson, spearman and point_biserial compare signed r, ``Delta = |T_r - T_s|``;
+  comparing |r| would score an inverted relation 1.0.
+* gini_delta does not depend on the unit (the Gini of ``x - min + 1`` would).
+* bounded metrics reach 0: under ``1/(1+delta)`` delta_exceedance and gini_delta
+  could not go below 0.5, and JS in nats could not go below 0.17.
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ def _correlated(sign: float, n: int = 400, seed: int = 0) -> pd.DataFrame:
     return pd.DataFrame({"a": a, "b": sign * a + 0.3 * rng.normal(size=n)})
 
 
-# ── R-F1 ─────────────────────────────────────────────────────────────────
+# ── Signed correlations ──────────────────────────────────────────────────
 
 
 @pytest.mark.parametrize("metric_cls", [PearsonCorrelationMetric, SpearmanCorrelationMetric])
@@ -70,7 +70,7 @@ def test_point_biserial_does_not_depend_on_row_order():
     assert _score(PointBiserialMetric, real, synth) > 0.9
 
 
-# ── R-F2 ─────────────────────────────────────────────────────────────────
+# ── Gini delta does not depend on the unit ───────────────────────────────
 
 
 @pytest.mark.parametrize("offset", [0.0, -50.0])
@@ -91,7 +91,7 @@ def test_gini_matches_the_paper_formula_on_non_negative_data():
     assert GiniDeltaMetric._compute_gini(x) == pytest.approx(expected)
 
 
-# ── R-F3 ─────────────────────────────────────────────────────────────────
+# ── Bounded metrics reach 0 ──────────────────────────────────────────────
 
 
 def test_gini_delta_reaches_zero():

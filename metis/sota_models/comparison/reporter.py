@@ -17,11 +17,10 @@ import pandas as pd
 
 from .statistical_tests import TestResult, get_statistical_test
 
-# Tables, rankings and tests are all computed from the same measured scores.
-# There used to be "display anchors" (real_data forced to fidelity = utility = 1
-# and privacy = 0, uniform_noise to the opposite) applied to the tables only,
-# and a different composite formula for Airbnb only: tables and rankings did
-# not describe the same numbers.
+# Tables, rankings and tests are all computed from the same measured scores:
+# no display-only anchors (e.g. real_data forced to fidelity = utility = 1) and
+# no per-dataset composite formula, so tables and rankings describe the same
+# numbers.
 
 
 class NumpyJSONEncoder(json.JSONEncoder):
@@ -113,13 +112,13 @@ class BenchmarkReporter:
         for gen_name, gen_results in self.results.items():
             failed = [seed for seed, r in gen_results.items() if "error" in r]
             if failed:
-                # Reported in the summary; they used to vanish from the means.
+                # Reported in the summary instead of vanishing from the means.
                 self.failed_runs[gen_name] = failed
             for seed, seed_results in gen_results.items():
                 if "error" not in seed_results:
                     # Support both formats: new format (aggregated_scores) and old (run_summary).
-                    # A missing family is NaN (it used to be 0.0, which ranked
-                    # the generator last on a family that was never measured).
+                    # A missing family is NaN (0.0 would rank the generator
+                    # last on a family that was never measured).
                     if "aggregated_scores" in seed_results:
                         aggregates = seed_results["aggregated_scores"]
                         row = {

@@ -40,8 +40,8 @@ from .pipeline.validator import DataValidator
 def resolve_auto_schema(
     config: dict[str, Any], real: pd.DataFrame
 ) -> tuple[dict[str, Any], dict[str, Any] | None]:
-    """``data.schema: auto`` replaced by the types the Phase −1 rules infer on
-    *real* (``metis.infrastructure.typing.infer_schema``).
+    """``data.schema: auto`` replaced by the types the static type inference
+    finds on *real* (``metis.infrastructure.typing.infer_schema``).
 
     Returns the config to use and, when the schema was inferred, the inferred
     schema with its notes (published in the artifacts).  Ordinal order cannot
@@ -248,7 +248,9 @@ class Orchestrator:
         config_path: str | None,
         extra_artifacts: dict[str, Any],
         utility_signal: dict[str, Any] | None = None,
+        bounds: Any = None,
     ) -> tuple[RunSummary, Any]:
+        """One evaluation; *bounds* (already calibrated) skips the calibration step."""
         self._check_metric_params(config, plan)
         config, inferred = resolve_auto_schema(config, real_raw)
         if inferred is not None:
@@ -277,7 +279,7 @@ class Orchestrator:
 
         # Real and synthetic are compared at the same size: the larger one is
         # subsampled at random to the size of the smaller (metric values depend
-        # on the number of rows; author's rule, 2026-10-19).  Privacy keeps the
+        # on the number of rows).  Privacy keeps the
         # whole tables: subsampling the training rows would drop rows the
         # synthetic table copied and hide the leak (an exact copy of a fifth
         # of the training rows scored DCR 0.76 instead of ≈ 0).
@@ -288,7 +290,8 @@ class Orchestrator:
         # Calibrate if configured.  The strategies run the whole pipeline on
         # real halves and noise, so they get the real table *before* casting
         # (see ``ReferenceContext.real_clean``).
-        bounds = self._calibrator.calibrate_if_needed(reference.real_clean, config, config_path)
+        if bounds is None:
+            bounds = self._calibrator.calibrate_if_needed(reference.real_clean, config, config_path)
         if bounds is not None:
             warnings.extend(
                 self._calibration_size_warning(bounds, len(real_tf.full), len(synth_tf.full))
@@ -338,12 +341,12 @@ class Orchestrator:
     ) -> tuple[dict[str, Any], list[str]]:
         """Missing and invalid values of each table, published in the artifacts.
 
-        No row is dropped any more.  ``synth_cells_invalid`` and
+        No row is dropped.  ``synth_cells_invalid`` and
         ``synth_rows_with_invalid`` count synthetic values the caster could
         not read (a level that does not exist, an unparsable number...): they
         are treated as missing, the rules axis checks the values against the
         schema, and this count is the direct evidence.  ``synth_rows_dropped`` (and
-        its fraction) stay at 0 for readers of the former accounting.
+        its fraction) stay at 0, kept for backward compatibility.
         """
         stats = {"real": real_tf.meta.get("_rows", {}), "synth": synth_tf.meta.get("_rows", {})}
         if holdout_tf is not None:
@@ -407,9 +410,9 @@ class Orchestrator:
     def _check_metric_params(self, config: dict[str, Any], plan: EvalPlan) -> None:
         """Every metric id in the plan and in ``evaluation.metric_params`` is registered.
 
-        An unknown id in ``metrics`` (a typo such as ``fidelity.tvdd``) used to
-        run as a NaN metric that the aggregation then skipped: the evaluation
-        "succeeded" without the metric that was asked for.
+        An unknown id in ``metrics`` (a typo such as ``fidelity.tvdd``) would
+        otherwise run as a NaN metric that the aggregation then skips: the
+        evaluation would "succeed" without the metric that was asked for.
         """
         registry = self._registry or get_metric_registry()
         known = set(registry.list_ids())
@@ -455,6 +458,7 @@ class Orchestrator:
         config: dict[str, Any],
         seed: int,
         skip_reports: bool = False,
+        bounds: Any = None,
     ) -> tuple[RunSummary, Any]:
         plan = self._build_plan(config)
         real_raw, synth_raw, spec = self._loader.load(config)
@@ -471,6 +475,7 @@ class Orchestrator:
             reference=None,
             config_path=config_path,
             extra_artifacts={"config_path": config_path},
+            bounds=bounds,
         )
 
         if not skip_reports:
@@ -508,8 +513,11 @@ class Orchestrator:
             self.logger.info("=== Run %d/%d (seed=%d) ===", idx + 1, n_runs, run_seed)
             set_global_seed(run_seed)
 
+            # Calibrated once: the bounds depend on the real table and the
+            # calibration settings, not on the run seed, so later runs reuse
+            # the first run's (``calibration.force`` recalibrated every run).
             summary, bounds = self._run_single_with_bounds(
-                config_path, config, run_seed, skip_reports=True
+                config_path, config, run_seed, skip_reports=True, bounds=bounds
             )
             summaries.append(summary)
 

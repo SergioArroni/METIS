@@ -1,7 +1,6 @@
 """Regression tests for calibration cache fingerprinting.
 
-These tests defend the security invariants documented in
-``/memories/repo/paper_review_findings.md`` and the Phase 4 plan:
+These tests defend the cache-safety invariants:
 
 * The data fingerprint MUST cover the full DataFrame, not a 1000-row
   sample. Two datasets that differ only in non-sampled rows must produce

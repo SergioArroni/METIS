@@ -1,11 +1,11 @@
 """The shared split of the real table and the partial-exact-match strategy of the attacks.
 
-* ``split_real`` / ``split_parts`` (2026-11-11): the benchmark and the
+* ``split_real`` / ``split_parts``: the benchmark and the
   calibration split the real table with the same function, stratified by a
   classification target.
-* ``partial_match`` / ``audit_strategies`` (2026-11-12): a generator that
-  copies training rows and replaces part of their values (``delete_mean``)
-  kept the three attacks at 1.0 with the whole-record distance alone.
+* ``partial_match`` / ``audit_strategies``: a generator that copies
+  training rows and replaces part of their values (``delete_mean``) would
+  keep the three attacks at 1.0 with the whole-record distance alone.
 """
 
 from __future__ import annotations
@@ -14,10 +14,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from metis.infrastructure.metrics.privacy.privacy_base import (
-    audit_strategies,
-    partial_match,
-)
+from metis.infrastructure.metrics.privacy.privacy_base import audit_strategies, partial_match
 from metis.shared.splits import (
     CALIBRATION_SEED_OFFSET,
     config_split,
@@ -109,10 +106,14 @@ class TestSplitParts:
     def test_default_proportions_give_3m_m_m(self):
         train, holdout, unseen = split_parts(_table(5000), 400, seed=0, stratify_by="y")
         assert [len(train), len(holdout), len(unseen)] == [1200, 400, 400]
-        assert not set(train["id"]) & set(holdout["id"]) and not set(train["id"]) & set(unseen["id"])
+        assert not set(train["id"]) & set(holdout["id"]) and not set(train["id"]) & set(
+            unseen["id"]
+        )
 
     def test_thirds_give_equal_parts(self):
-        parts = split_parts(_table(5000), 400, seed=0, stratify_by="y", fractions=(1 / 3, 1 / 3, 1 / 3))
+        parts = split_parts(
+            _table(5000), 400, seed=0, stratify_by="y", fractions=(1 / 3, 1 / 3, 1 / 3)
+        )
         assert [len(p) for p in parts] == [400, 400, 400]
 
     def test_part_size_is_capped_by_the_table(self):
@@ -161,7 +162,9 @@ NAMES = ["whole_record_closeness", "partial_exact_match"]
 
 
 def _audit(train: pd.DataFrame, holdout: pd.DataFrame, synth: pd.DataFrame) -> dict:
-    (bits_m, _), (bits_h, _) = partial_match([train, holdout], synth, pd.concat([train, holdout]), COLUMNS)
+    (bits_m, _), (bits_h, _) = partial_match(
+        [train, holdout], synth, pd.concat([train, holdout]), COLUMNS
+    )
     flat = (np.zeros(len(train)), np.zeros(len(holdout)))  # a whole-record attack that sees nothing
     return audit_strategies([flat, (bits_m, bits_h)], NAMES)
 
@@ -194,14 +197,14 @@ class TestPartialMatch:
     def test_numbers_match_by_value_not_by_text(self):
         real = pd.DataFrame({"a": [1, 2, 3, 4], "b": ["u", "v", "w", "x"]})
         synth = pd.DataFrame({"a": [1.0, 9.0], "b": ["zz", "zz"]})
-        (bits, best), = partial_match([real], synth, real, ["a", "b"])
+        ((bits, best),) = partial_match([real], synth, real, ["a", "b"])
         assert bits[0] == pytest.approx(2.0) and best[0] == 0
         assert bits[1:].tolist() == [0.0, 0.0, 0.0]
 
     def test_missing_values_never_match(self):
         real = pd.DataFrame({"a": [np.nan, 1.0, 2.0], "b": [None, "u", "v"]})
         synth = pd.DataFrame({"a": [np.nan], "b": [None]})
-        (bits, _), = partial_match([real], synth, real, ["a", "b"])
+        ((bits, _),) = partial_match([real], synth, real, ["a", "b"])
         assert bits.tolist() == [0.0, 0.0, 0.0]
 
 
@@ -228,12 +231,17 @@ class TestKeysAcrossTables:
     """The same value has the same key whatever type each table holds it in."""
 
     def _bits(self, real: pd.DataFrame, synth: pd.DataFrame) -> list[float]:
-        (bits, _), = partial_match([real], synth, real, list(real.columns))
+        ((bits, _),) = partial_match([real], synth, real, list(real.columns))
         return bits.tolist()
 
     def test_number_against_its_text(self):
         real = pd.DataFrame({"a": [1, 2, 3, 4]})
-        assert self._bits(real, pd.DataFrame({"a": ["1", " 2.0 ", "x", "9"]})) == [2.0, 2.0, 0.0, 0.0]
+        assert self._bits(real, pd.DataFrame({"a": ["1", " 2.0 ", "x", "9"]})) == [
+            2.0,
+            2.0,
+            0.0,
+            0.0,
+        ]
         assert self._bits(real.astype(str), pd.DataFrame({"a": [1.0, 2.0]})) == [2.0, 2.0, 0.0, 0.0]
 
     def test_boolean_against_zero_one(self):
@@ -249,7 +257,9 @@ class TestKeysAcrossTables:
         train = pd.DataFrame({"a": pd.Categorical(["1", "2", "3", "4"])})
         holdout = pd.DataFrame({"a": [5, 6, 7, 8]})
         synth = pd.DataFrame({"a": [1, 2, 5, 6]})
-        (bm, _), (bh, _) = partial_match([train, holdout], synth, pd.concat([train, holdout]), ["a"])
+        (bm, _), (bh, _) = partial_match(
+            [train, holdout], synth, pd.concat([train, holdout]), ["a"]
+        )
         assert bm.tolist() == [3.0, 3.0, 0.0, 0.0] and bh.tolist() == [3.0, 3.0, 0.0, 0.0]
 
     def test_text_that_looks_like_a_number_is_left_alone_when_every_table_is_text(self):
@@ -262,14 +272,14 @@ class TestSyntheticCap:
         rng = np.random.default_rng(0)
         real = pd.DataFrame({"a": np.arange(50.0), "b": rng.integers(0, 3, 50)})
         synth = pd.concat([real] * 8, ignore_index=True)
-        (bits, best), = partial_match([real], synth, real, ["a", "b"], max_synth=200)
+        ((bits, best),) = partial_match([real], synth, real, ["a", "b"], max_synth=200)
         found = bits > 5
         assert found.any() and best.max() >= 200
         assert (synth["a"].to_numpy()[best[found]] == real["a"].to_numpy()[found]).all()
 
     def test_small_tables_are_searched_whole(self):
         real = pd.DataFrame({"a": np.arange(50.0)})
-        (bits, best), = partial_match([real], real, real, ["a"])
+        ((bits, best),) = partial_match([real], real, real, ["a"])
         assert best.tolist() == list(range(50))
 
 
@@ -281,8 +291,15 @@ class TestOneSplitKey:
         only_bench = {"benchmark": {"split": [0.5, 0.25, 0.25]}}
         only_cal = {"calibration": {"split": [0.5, 0.25, 0.25]}}
         for cfg in (only_bench, only_cal):
-            assert split_fractions(cfg, "calibration") == split_fractions(cfg, "benchmark") == (0.5, 0.25, 0.25)
-        both = {"benchmark": {"split": [0.6, 0.2, 0.2]}, "calibration": {"split": [1 / 3, 1 / 3, 1 / 3]}}
+            assert (
+                split_fractions(cfg, "calibration")
+                == split_fractions(cfg, "benchmark")
+                == (0.5, 0.25, 0.25)
+            )
+        both = {
+            "benchmark": {"split": [0.6, 0.2, 0.2]},
+            "calibration": {"split": [1 / 3, 1 / 3, 1 / 3]},
+        }
         assert split_fractions(both, "benchmark") == (0.6, 0.2, 0.2)
         assert split_fractions(both, "calibration") == (1 / 3, 1 / 3, 1 / 3)
         with pytest.raises(ValueError):
@@ -298,7 +315,9 @@ class TestOneSplitKey:
             path.write_text(yaml.safe_dump({"metrics": ["fidelity.ks"], **extra}), encoding="utf-8")
             return compute_config_fingerprint(str(path))
 
-        assert key({"benchmark": {"split": [0.5, 0.25, 0.25]}}) == key({"calibration": {"split": [0.5, 0.25, 0.25]}})
+        assert key({"benchmark": {"split": [0.5, 0.25, 0.25]}}) == key(
+            {"calibration": {"split": [0.5, 0.25, 0.25]}}
+        )
         assert key({"benchmark": {"split": [0.5, 0.25, 0.25]}}) != key({})
         assert key({"benchmark": {"n_runs": 5}}) == key({})
 

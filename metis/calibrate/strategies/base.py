@@ -47,12 +47,15 @@ def calibration_seed(base_seed: int, index: int) -> int:
     return base_seed + CALIBRATION_SEED_OFFSET + index
 
 
-def config_split_spec(config_template_path: str | None) -> tuple[str | None, tuple[float, float, float]]:
-    """``(stratify_by, fractions)`` of the calibration splits, from the config file."""
+def config_split_spec(config_template_path) -> tuple[str | None, tuple[float, float, float]]:
+    """``(stratify_by, fractions)`` of the calibration splits, from the config file or dict."""
+    from collections.abc import Mapping
     from pathlib import Path
 
     import yaml
 
+    if isinstance(config_template_path, Mapping):
+        return config_split(dict(config_template_path))
     if not config_template_path or not Path(config_template_path).is_file():
         return None, DEFAULT_SPLIT
     with Path(config_template_path).open(encoding="utf-8") as fh:

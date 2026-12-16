@@ -252,7 +252,6 @@ class SimpleCaster:
           kappa on the ranks.
 
         Within one metric each pair of variables is counted once.
-        Decision and evidence: ``docs/auditoria/2026-10-09-decisiones-de-metodo.md``.
         """
         norm_s = s.astype("object").map(self._normalize_str)
         df_cat[col] = norm_s
@@ -287,14 +286,14 @@ class SimpleCaster:
         Whether the value belongs to its declared domain (2.5 children) is a
         domain rule, checked by the constraints axis
         (``metis.infrastructure.constraints``) and reported apart; fidelity
-        compares the distributions as they come.  (Until 2026-10-20 a
-        categorical shadow ``<col>__lvl`` brought that check into the
-        marginal metrics: the same defect counted twice.)
+        compares the distributions as they come.  (A categorical shadow
+        column would bring that check into the marginal metrics as well, and
+        the same defect would count twice.)
         """
         s_clean = s.astype(str).str.replace(",", ".", regex=False)
         df_num[col] = pd.to_numeric(s_clean, errors="coerce").astype("float")
 
-    # Type → handler-method-name registry (the four types of Phase −1).
+    # Type → handler-method-name registry (the four column types).
     _TYPE_HANDLERS: dict[str, str] = {
         "nominal": "_cast_nominal",
         "ordinal": "_cast_ordinal",

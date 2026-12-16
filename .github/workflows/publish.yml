@@ -23,6 +23,13 @@ jobs:
       - name: Set up Python
         run: uv python install 3.14
 
+      - name: Release tag matches version.py
+        run: |
+          expected=$(sed -n 's/^__version__ *= *"\(.*\)"/\1/p' version.py)
+          if [ "${GITHUB_REF_NAME#v}" != "$expected" ]; then
+            echo "Tag ${GITHUB_REF_NAME} does not match version.py ($expected)"; exit 1
+          fi
+
       - name: Build package
         run: |
           uv venv

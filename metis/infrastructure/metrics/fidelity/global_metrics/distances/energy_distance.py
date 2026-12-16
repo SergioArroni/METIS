@@ -11,7 +11,11 @@ import numpy as np
 from metis.shared.normalization import normalize_metric_value
 
 from ....registry import register
-from ...fidelity_base import GlobalFidelityMetric, GlobalMetricNotApplicable, standardise_with_missingness
+from ...fidelity_base import (
+    GlobalFidelityMetric,
+    GlobalMetricNotApplicable,
+    standardise_with_missingness,
+)
 
 
 @register("fidelity.energy_distance")
@@ -27,9 +31,9 @@ class EnergyDistanceMetric(GlobalFidelityMetric):
     The score is ``1 − H`` with ``H = E(P,Q) / (2·E[||X−Y||])`` the energy
     coefficient of Székely and Rizzo (2013, J. Stat. Plan. Inference 143(8)):
     a ratio in [0, 1], 0 iff P = Q, that does not grow with the number of
-    columns.  Until 2026-10-19 the score was ``exp(−E / 1.0)``, with a fixed
-    scale: E grows with the number of columns, so the same per-column quality
-    scored worse on a wider table.
+    columns.  A fixed-scale score such as ``exp(−E / 1.0)`` would not work: E
+    grows with the number of columns, so the same per-column quality would
+    score worse on a wider table.
 
     Properties:
     - Non-negative, equals 0 iff P = Q

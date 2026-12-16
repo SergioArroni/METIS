@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -10,33 +11,36 @@ import yaml
 
 from metis.shared.normalization import METRIC_NORMALIZATION_MAP
 
-# 3: auditoria 2026-10-08 (escala absoluta de fidelidad, agregacion jerarquica,
-# privacidad relativa): las cotas calibradas antes no son comparables.
-# 4: utilidad sin Optuna y en escala absoluta (2026-10-09).
-# 5: cotas por métrica (fidelidad: real no vista / ruido; privacidad: real no
-#    vista / copia exacta, con holdout; utilidad sin calibrar) (2026-10-09).
-# 6: t_closeness con la EMD de Li et al. (distancia ordenada para columnas
-#    sensibles numéricas y ordinales) (2026-10-14).
-# 7: privacidad revisada: control = holdout frente a la misma sintética,
-#    mia/record_linkage/inference_attack auditados en la cola (ε), dcr y nnaa
-#    con el holdout como control (2026-10-14).
-# 8: la calibración decide una vez por tabla si la utilidad aplica
-#    (20 medias muestras; ``utility_signal``) (2026-10-18).
-# 9: la medida por tabla fija también las anclas de la utilidad (2026-10-18).
-# 10: privacidad con el vocabulario categórico de todas las tablas comparadas
-#     (las columnas casi únicas acercaban la sintética al holdout) (2026-10-18).
-# 11: Theil's U en las dos direcciones de cada par (2026-10-19).
-# 12: utilidad de clasificación con la ROC AUC macro uno-contra-resto (2026-10-19).
-# 13: Cramér's V, ω² y dCor con corrección de sesgo, energy como coeficiente H,
-#     utilidad exige holdout, δ de privacidad diferencial como condición (2026-10-19).
-# 14: reparto 60/20/20, real y sintética al mismo tamaño, utilidad simétrica (2026-10-19).
-# 15: privacidad con la subcategoría «attacks» (mia, inference_attack, record_linkage) (2026-10-19).
-# 16: los cuatro tipos de la Fase −1 (discreta con sombra __lvl) (2026-10-19).
-# 17: la discreta sin sombra: su dominio es una regla del eje de restricciones (2026-10-20).
-# 18: la utilidad aplica si la ganancia de TTR supera 3 (antes 5) veces su ruido (2026-10-25).
-# 19: fidelity.discriminator (categoría detection) y utility.log_loss con su
-#     propia señal y anclas (2026-11-03).
-CALIBRATION_CACHE_SCHEMA_VERSION = 21  # 21: attacks also try partial exact matches; 20: calibration split = benchmark split
+# Cache-format versions.  Bounds calibrated under an older version are not
+# comparable with the current metrics, so a version change invalidates the cache.
+# 3: absolute fidelity scale, hierarchical aggregation, relative privacy.
+# 4: utility without Optuna, on an absolute scale.
+# 5: per-metric bounds (fidelity: unseen real sample / noise; privacy: unseen
+#    real sample / exact copy, with a holdout; utility not calibrated).
+# 6: t_closeness with the EMD of Li et al. (ordered distance for numeric and
+#    ordinal sensitive columns).
+# 7: privacy control = holdout against the same synthetic table;
+#    mia/record_linkage/inference_attack audited on the tail (ε); dcr and nnaa
+#    use the holdout as control.
+# 8: the calibration decides once per table whether utility applies
+#    (20 half samples; ``utility_signal``).
+# 9: the per-table measurement also fixes the utility anchors.
+# 10: privacy uses the categorical vocabulary of every compared table
+#     (near-unique columns brought the synthetic table close to the holdout).
+# 11: Theil's U in both directions of each pair.
+# 12: classification utility scored with the macro one-vs-rest ROC AUC.
+# 13: bias-corrected Cramér's V, ω² and dCor; energy as the H coefficient;
+#     utility requires a holdout; differential-privacy δ as a condition.
+# 14: 60/20/20 split, real and synthetic of the same size, symmetric utility.
+# 15: privacy subcategory ``attacks`` (mia, inference_attack, record_linkage).
+# 16: four column types (discrete with an ``__lvl`` shadow column).
+# 17: discrete columns without a shadow; the domain is a rule of the constraints axis.
+# 18: utility applies when the TTR gain exceeds 3 times its noise (was 5).
+# 19: fidelity.discriminator (``detection`` category) and utility.log_loss with
+#     their own signal and anchors.
+# 20: calibration split = benchmark split.
+# 21: attacks also try partial exact matches.
+CALIBRATION_CACHE_SCHEMA_VERSION = 21
 
 
 def compute_data_fingerprint(df: pd.DataFrame, sample_size: int | None = None) -> str:
@@ -44,7 +48,7 @@ def compute_data_fingerprint(df: pd.DataFrame, sample_size: int | None = None) -
     Generate deterministic hash of DataFrame content.
 
     Uses a three-component hash:
-    1. Column names hash (structure validation)
+    1. Column names hash, in order (structure validation)
     2. Full content hash via :func:`pandas.util.hash_pandas_object` over
        every row — this defends against cache poisoning by datasets that
        differ only in non-sampled rows.
@@ -52,9 +56,9 @@ def compute_data_fingerprint(df: pd.DataFrame, sample_size: int | None = None) -
 
     Args:
         df: DataFrame to fingerprint
-        sample_size: Deprecated. Kept for backwards-compat with old call
-            sites that passed it positionally; ignored. The fingerprint is
-            now computed over the full DataFrame.
+        sample_size: Deprecated and ignored; kept for backward compatibility
+            with call sites that pass it positionally. The fingerprint is
+            always computed over the full DataFrame.
 
     Returns:
         Composite fingerprint string: "{columns_hash}_{content_hash}_{shape_hash}"
@@ -64,8 +68,9 @@ def compute_data_fingerprint(df: pd.DataFrame, sample_size: int | None = None) -
     """
     del sample_size  # accepted for backwards-compat, not used
 
-    # Component 1: Column structure hash
-    columns_str = "|".join(sorted(df.columns))
+    # Component 1: Column structure hash, in column order (sorted names made
+    # two tables with swapped column names collide).
+    columns_str = "|".join(map(str, df.columns))
     columns_hash = hashlib.sha256(columns_str.encode()).hexdigest()[:32]
 
     # Component 2: Full content hash. ``hash_pandas_object`` is row-wise
@@ -73,7 +78,7 @@ def compute_data_fingerprint(df: pd.DataFrame, sample_size: int | None = None) -
     # only if it cannot handle a column type.
     try:
         content_bytes = pd.util.hash_pandas_object(df, index=False).values.tobytes()
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         content_bytes = df.to_csv(index=False).encode()
 
     content_hash = hashlib.sha256(content_bytes).hexdigest()[:32]
@@ -85,9 +90,12 @@ def compute_data_fingerprint(df: pd.DataFrame, sample_size: int | None = None) -
     return f"{columns_hash}_{content_hash}_{shape_hash}"
 
 
-def compute_config_fingerprint(config_path: str) -> str:
+def compute_config_fingerprint(config_path: str | Path | Mapping[str, Any]) -> str:
     """
     Generate hash of metric configuration.
+
+    *config_path* is the YAML file or the config mapping itself; a mapping
+    loaded from a file has the file's fingerprint.
 
     Only hashes the parts of config that affect calibration:
     - evaluation.metric_ids: Which metrics are computed
@@ -99,7 +107,7 @@ def compute_config_fingerprint(config_path: str) -> str:
       aggregation.risk_aversion (they change metric values or family scores)
 
     Args:
-        config_path: Path to YAML configuration file
+        config_path: Path to YAML configuration file, or the config dict
 
     Returns:
         SHA256 hash (first 32 chars) of relevant config sections
@@ -108,12 +116,15 @@ def compute_config_fingerprint(config_path: str) -> str:
         FileNotFoundError: If config file doesn't exist
         yaml.YAMLError: If config is malformed
     """
-    config_file = Path(config_path)
-    if not config_file.exists():
-        raise FileNotFoundError(f"Config file not found: {config_path}")
+    if isinstance(config_path, Mapping):
+        config = dict(config_path)
+    else:
+        config_file = Path(config_path)
+        if not config_file.exists():
+            raise FileNotFoundError(f"Config file not found: {config_path}")
 
-    with config_file.open(encoding="utf-8") as f:
-        config = yaml.safe_load(f)
+        with config_file.open(encoding="utf-8") as f:
+            config = yaml.safe_load(f)
 
     normalization_signature = {
         metric_id: getattr(normalization_type, "value", str(normalization_type))

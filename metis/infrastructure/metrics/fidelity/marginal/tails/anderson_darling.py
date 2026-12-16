@@ -26,8 +26,8 @@ def ad_discrepancy(x: np.ndarray, y: np.ndarray) -> float:
     a Cramér-von Mises distance whose weight ``1 / (H (1 - H))`` emphasises the
     tails (Anderson & Darling 1952). ``A^2`` is a *test statistic*: for a fixed
     difference between F and G it grows linearly with the sample size, so a
-    score built on it (as before: ``exp(-A2_std / 5)``) went from 0.82 to 0.003
-    for the same shift when n went from 100 to 2000. ``D`` is the effect size
+    score built on it (e.g. ``exp(-A2_std / 5)``) goes from 0.82 to 0.003
+    for the same shift when n goes from 100 to 2000. ``D`` is the effect size
     behind it and does not depend on n.
 
     Estimator (explicit derivation, not taken from a single reference):

@@ -115,16 +115,21 @@ class CalibrationStep:
         self,
         real_data: pd.DataFrame | None,
         config: dict[str, Any],
-        config_path: str,
+        config_path: str | None,
         n_iterations: int | None = None,
     ) -> CalibrationBounds:
         """Calibrate (or load from cache) unconditionally.
 
-        Used by the pipeline and by ``metis calibrate`` so both share the
-        defaults (:data:`CALIBRATION_DEFAULTS`), the seed priority, the
-        cache name and the data: *real_data* must be the real table cleaned
-        but **not cast** (``ReferenceContext.real_clean``): every calibration
-        iteration runs it through the full pipeline, casting included.
+        Used by the pipeline, by ``metis calibrate`` and by the benchmark so
+        all share the defaults (:data:`CALIBRATION_DEFAULTS`), the seed
+        priority, the cache name and the data: *real_data* must be the real
+        table cleaned but **not cast** (``ReferenceContext.real_clean``):
+        every calibration iteration runs it through the full pipeline,
+        casting included.
+
+        The calibration runs with *config* itself (fingerprinted as is), not
+        with the file at *config_path*, which is only recorded: a config
+        changed in memory is calibrated with its own settings.
 
         ``calibration.cache_dir`` sets where the bounds are cached (default
         ``metis/calibrate/cache``, relative to the working directory).
@@ -138,18 +143,25 @@ class CalibrationStep:
         if params["force_recalibrate"]:
             self._logger.info("Force recalibration enabled — ignoring cache")
 
+        cache_mgr = self.cache_manager(config)
+        bounds = cache_mgr.get_or_calibrate(
+            real_data=real_data, config_path=config_path, config=config, **params
+        )
+        self._logger.info("Calibration complete")
+        return bounds
+
+    @classmethod
+    def cache_manager(cls, config: dict[str, Any]) -> CacheManager:
+        """The ``CacheManager`` of *config*: ``calibration.cache_dir`` and the dataset name."""
         # Extract dataset name from real data path for cache filename
         data_cfg = config.get("data", {})
-        dataset_name = self._extract_dataset_name(data_cfg.get("real", ""))
+        dataset_name = cls._extract_dataset_name(data_cfg.get("real", ""))
 
         cache_kwargs: dict[str, Any] = {"dataset_name": dataset_name}
         cache_dir = (config.get("calibration") or {}).get("cache_dir")
         if cache_dir:
             cache_kwargs["cache_dir"] = str(cache_dir)
-        cache_mgr = CacheManager(**cache_kwargs)
-        bounds = cache_mgr.get_or_calibrate(real_data=real_data, config_path=config_path, **params)
-        self._logger.info("Calibration complete")
-        return bounds
+        return CacheManager(**cache_kwargs)
 
     @staticmethod
     def _extract_dataset_name(real_path: str) -> str | None:
@@ -157,7 +169,7 @@ class CalibrationStep:
 
         Examples:
             'data/real/telco.csv' → 'telco'
-            'data/real/hiperam_clean.csv' → 'hiperam_clean'
+            'data/real/adult.csv' → 'adult'
         """
         if not real_path:
             return None

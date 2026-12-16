@@ -81,7 +81,7 @@ class UniformNoiseGenerator:
                             size=n_samples,
                             dtype=np.int64,
                         )
-                    except (ValueError, OverflowError):
+                    except ValueError, OverflowError:
                         noise_data[col] = rng.uniform(
                             col_min,
                             col_max,
