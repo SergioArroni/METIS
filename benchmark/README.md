@@ -9,8 +9,9 @@
   aggregation operators (Section 4.3), column types (Section 5) and the representation of ordinal
   columns (Appendix D.2).
 
-The datasets are Telco, Cardio, HR, Airbnb and Adult. Inside the scripts HR is called `rrhh`, the
-name of its configuration in the package (`metis/configs/config_rrhh.yaml`).
+Both benchmarks use the five datasets of the paper, Telco, Cardio, HR, Airbnb and Adult, each with its
+configuration in the package (`metis/configs/config_<dataset>.yaml`). Inside the scripts HR is called
+`rrhh`, the name of its configuration.
 
 Only the code is kept here. The datasets and the results are not redistributed.
 
@@ -21,7 +22,7 @@ The scripts are run from the root of the repository, with METIS importable (`pip
 
 | Variable | Default | Content |
 |---|---|---|
-| `METIS_BENCH_DATA` | `data/real` | Real CSV files: `telco.csv`, `cardio_train.csv`, `rrhh.csv` and `adult_test.csv` |
+| `METIS_BENCH_DATA` | `data/real` | Real CSV files: `telco.csv`, `cardio_train.csv`, `rrhh.csv`, `airbnb_barcelona.csv`, `adult_test.csv` and `adult.csv`, the clean copy of `adult_test.csv` that `models/run_generators.py prepare-adult` writes |
 | `METIS_BENCH_WORK` | `bench_work` | Work directory where the cases, configurations, calibrations and results are written |
 | `METIS_BENCH_RUNS` | `$METIS_BENCH_WORK/runs` | Output of the generator benchmark (see [`models/`](models/README.md)) |
 

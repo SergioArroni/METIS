@@ -2,12 +2,16 @@
 
 Usage: evaluate_bank.py <metis|sdmetrics|syntheval|synthcity> <cases_dir>/<dataset> <out.jsonl> [k_from k_to]
 
+SEED_OFFSET=<n> adds n to the evaluation seed of every validator: the same cases, another seed
+(the extra seeds 1000 and 2000 of the paper).
+
 Each validator scores each case with the scores it publishes itself, without rescaling them:
 
   metis      fidelity, utility, privacy and composite (holdout H, target of the table)
   sdmetrics  quality (QualityReport: Column Shapes + Column Pair Trends, the SDV score) and
              dcr_overfitting (DCROverfittingProtection, with H as validation data)
-  syntheval  full_eval preset: mean of n_val per dimension (utility, privacy) and over all metrics
+  syntheval  full_eval preset (fast_eval with a continuous target): mean of n_val per dimension
+             (utility, privacy) and over all metrics
   synthcity  see the corresponding branch
 
 Resumable: each case is appended to the output as soon as it finishes.
@@ -16,6 +20,7 @@ Resumable: each case is appended to the output as soon as it finishes.
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 import warnings
@@ -28,6 +33,8 @@ warnings.filterwarnings("ignore")
 VAL, CASES, OUT = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
 meta = json.load(open(CASES / "meta.json"))
 K_FROM = int(sys.argv[4]) if len(sys.argv) > 4 else 0
+TASK = meta.get("task_type", "classification")
+SEED_OFFSET = int(os.environ.get("SEED_OFFSET", "0"))
 K_TO = int(sys.argv[5]) if len(sys.argv) > 5 else meta["n_good"]
 target, cat_cols = meta["target"], meta["cat_cols"]
 # Identifiers do not describe the population: METIS excludes them and the other validators must not see them.
@@ -60,11 +67,11 @@ if VAL == "metis":
     from metis.interface.sdk import Evaluator
 
     ev = Evaluator()
-    conf = {"data": {"schema": schema, "target": target, "task_type": "classification"},
+    conf = {"data": {"schema": schema, "target": target, "task_type": TASK},
             "metrics": ["fidelity", "utility", "privacy"], "evaluation": {"n_runs": 1}}
 
     def score(synth, k):
-        s = ev.evaluate(A, synth, conf, seed=k, holdout=H)
+        s = ev.evaluate(A, synth, conf, seed=k + SEED_OFFSET, holdout=H)
         a = s.aggregates
         return {"fidelity": a.get("fidelity_score"), "utility": a.get("utility_score"),
                 "privacy": a.get("privacy_score"), "composite": a.get("composite_score")}
@@ -99,8 +106,8 @@ elif VAL == "syntheval":
                    console="off", missing_directive="drop", show_warnings=False)
 
     def score(synth, k):
-        np.random.seed(k)
-        res = se.evaluate(clean(synth), analysis_target=target, presets_file="full_eval")
+        np.random.seed(k + SEED_OFFSET)
+        res = se.evaluate(clean(synth), analysis_target=target, presets_file="full_eval" if TASK == "classification" else "fast_eval")
         res = res[np.isfinite(pd.to_numeric(res["n_val"], errors="coerce"))]
         out = {f"m:{r.metric}": float(r.n_val) for r in res.itertuples()}
         for dim, g in res.groupby("dim"):
@@ -139,8 +146,8 @@ elif VAL == "synthcity":
     def score(synth, k):
         s = _num(synth)
         X_syn = GenericDataLoader(s, target_column=target)
-        res = Metrics.evaluate(X_gt, X_syn, metrics=SC_METRICS, task_type="classification",
-                               random_state=k, use_cache=False)
+        res = Metrics.evaluate(X_gt, X_syn, metrics=SC_METRICS, task_type=TASK,
+                               random_state=k + SEED_OFFSET, use_cache=False)
         out, by_cat = {}, {}
         for name, row in res.iterrows():
             v = float(row["mean"])

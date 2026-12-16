@@ -45,7 +45,8 @@ CONFIGS = Path(metis.__file__).resolve().parent / "configs"
 MAX_ROWS = 8000
 ADULT_EDU = ["Preschool", "1st-4th", "5th-6th", "7th-8th", "9th", "10th", "11th", "12th", "HS-grad",
              "Some-college", "Assoc-voc", "Assoc-acdm", "Bachelors", "Masters", "Prof-school", "Doctorate"]
-TARGET = {"rrhh": "Attrition", "cardio": "cardio", "telco": "Churn", "adult": "Target"}[DS]
+TARGET = {"rrhh": "Attrition", "cardio": "cardio", "telco": "Churn", "adult": "Target", "airbnb": "price"}[DS]
+TASK = "regression" if DS == "airbnb" else "classification"
 
 if DS == "adult":
     from metis.infrastructure.typing import infer_schema
@@ -58,9 +59,16 @@ if DS == "adult":
     schema = dict(infer_schema(real).schema)
     schema["Education"] = {"type": "ordinal", "levels": ADULT_EDU}
 else:
-    CSV = {"rrhh": "rrhh.csv", "cardio": "cardio_train.csv", "telco": "telco.csv"}
+    CSV = {"rrhh": "rrhh.csv", "cardio": "cardio_train.csv", "telco": "telco.csv", "airbnb": "airbnb_barcelona.csv"}
     schema = yaml.safe_load(open(CONFIGS / f"config_{DS}.yaml", encoding="utf-8"))["data"]["schema"]
     real = pd.read_csv(DATA / CSV[DS], sep=None, engine="python", encoding="utf-8-sig")
+# Dates become seconds, as METIS does when it reads them: the defects act on numbers and the four
+# validators receive the same numeric column.
+for c, s in list(schema.items()):
+    if isinstance(s, dict) and s.get("datetime") and c in real.columns:
+        t = pd.to_datetime(real[c], errors="coerce")
+        real[c] = (t.astype("int64") / 1e9).where(t.notna())
+        schema[c] = "continuous"
 schema = {c: s for c, s in schema.items() if c in real.columns}
 real = real[list(schema)]
 if len(real) > MAX_ROWS:
@@ -188,7 +196,7 @@ if __name__ == "__main__":
     A.to_pickle(OUT / "A.pkl")
     H.to_pickle(OUT / "H.pkl")
     cat_cols = [c for c, s in schema.items() if typ(s) in ("nominal", "ordinal")]
-    json.dump({"dataset": DS, "schema": schema, "target": TARGET, "cat_cols": cat_cols, "family": FAMILY,
+    json.dump({"dataset": DS, "schema": schema, "target": TARGET, "task_type": TASK, "cat_cols": cat_cols, "family": FAMILY,
                "n_good": N_GOOD, "rows": len(A)}, open(OUT / "meta.json", "w"), indent=1, default=str)
     for k in range(N_GOOD):
         rng = np.random.default_rng(100 + k)

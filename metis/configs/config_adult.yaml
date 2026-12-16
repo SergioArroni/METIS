@@ -1,0 +1,134 @@
+# ═══════════════════════════════════════════════════════════════════════════════
+# CONFIGURATION FOR DATASET: ADULT (UCI CENSUS INCOME, TEST PART)
+# ═══════════════════════════════════════════════════════════════════════════════
+# Dataset: Adult (16,281 rows)
+# Target: Target, income above 50K (binary classification)
+# The file is adult_test.csv without its second line, without Education_Num (a code of Education)
+# and with the text values stripped of spaces and of the final period of the target, written by
+# benchmark/models/run_generators.py prepare-adult.
+# ═══════════════════════════════════════════════════════════════════════════════
+
+# ── 1. DATA ──────────────────────────────────────────────────────────────────
+
+data:
+  real: "data/real/adult.csv"
+  synthetic: "None"
+  target: "Target"
+  task_type: "classification"
+  real_separator: ","
+  synth_separator: "None"
+
+  schema:
+    Age: {type: discrete, step: 1}
+    Workclass: nominal
+    fnlwgt: continuous
+    Education:  # education level, from Preschool to Doctorate
+      type: ordinal
+      levels: [Preschool, 1st-4th, 5th-6th, 7th-8th, 9th, 10th, 11th, 12th, HS-grad, Some-college,
+               Assoc-voc, Assoc-acdm, Bachelors, Masters, Prof-school, Doctorate]
+    Martial_Status: nominal
+    Occupation: nominal
+    Relationship: nominal
+    Race: nominal
+    Sex: nominal
+    Capital_Gain: continuous
+    Capital_Loss: continuous
+    Hours_per_week: {type: discrete, step: 1}
+    Country: nominal
+    Target: nominal
+
+# ── 2. METRICS (shared by pipeline, calibration and benchmark) ──────────────
+
+metrics:
+  # Fidelity via shortcuts (category/subcategory)
+  - "fidelity.global"
+  - "fidelity.marginal.tails"
+  - "fidelity.marginal.scales"
+  - "fidelity.marginal.coverage"
+  - "fidelity.conditional"
+  # Utility:
+  # Utility as a substitute for real training data: TSTR only.  TTS, TRTS
+  # and TTRS measure other things (TTRS gave 0.89-0.92 to useless tables).
+  - "utility.tstr"
+  - "utility.log_loss"
+  # Privacy via subcategory shortcuts:
+  - "privacy.dataset_based.attacks"
+  - "privacy.dataset_based.syntactic"
+  - "privacy.dataset_based.empirical_similarity"
+
+# ── 3. REPRODUCIBILITY ──────────────────────────────────────────────────────
+
+reproducibility:
+  seed: 42
+
+# ── 4. CALIBRATION (optional) ───────────────────────────────────────────────
+
+calibration:
+  n_iterations: 10
+  sample_percentage: 100.0
+  n_jobs: 1
+
+# ── 5. EVALUATION (standard pipeline with a synthetic CSV) ───────────────────
+
+evaluation:
+  n_runs: 1
+
+# ── 6. BENCHMARK (optional, generator comparison) ────────────────────────────
+
+benchmark:
+  enabled: true
+  output_dir: "metis/sota_models/results/benchmark_adult"
+  n_runs: 5
+  sample_ratio: 1.0
+
+  generators:
+    # Baselines
+    - name: "real_data"
+      params: {}
+    - name: "uniform_noise"
+      params: {}
+    - name: "bootstrap"
+      params: {}
+    - name: "smotenc"
+      params:
+        k_neighbors: 5
+    - name: "delete_zero"
+      params:
+        deletion_rate: 0.5
+    - name: "delete_mean"
+      params:
+        deletion_rate: 0.5
+    - name: "gaussian_copula"
+      params: {}
+    # SOTA
+    - name: "bn"
+      params:
+        max_parents: 3
+    - name: "cart"
+      params:
+        max_depth: 10
+        min_samples_split: 10
+    - name: "ctgan"
+      params:
+        epochs: 300
+        batch_size: 500
+    - name: "tvae"
+      params:
+        epochs: 300
+        batch_size: 500
+    - name: "dpctgan"
+      params:
+        epsilon: 1.0
+        epochs: 300
+        batch_size: 500
+        sigma: 1.0
+
+  statistical_test:
+    method: "friedman-nemenyi"
+    alpha: 0.05
+
+# ── 7. REPORTS ───────────────────────────────────────────────────────────────
+
+report:
+  formats: ["json", "md"]
+  output_dir: "reports/run_adult"

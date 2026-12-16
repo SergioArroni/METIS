@@ -10,7 +10,7 @@ Each one tests a candidate metric on something that no current metric should see
                     tied to the other columns) is drawn again from q(Z | X, Y), the model of the clean
                     table with its three pairwise tables intact and no triple interaction.  The pairs of
                     the trio are kept; those of Z with columns outside the trio may move a little (it is
-                    measured and saved).
+                    measured and saved).  A dataset without such a trio (Airbnb) has no trios_rotos.
   colapso_modos     k-means (k = 5) on the encoded A; the rows of the clean table in the cluster whose
                     mass is closest to 20 % are replaced by real rows of the reserve B that are neither in
                     the clean table nor in that cluster (without replacement): a region is missing, with
@@ -92,9 +92,9 @@ for trio in itertools.combinations(cands, 3):
         g2 = 2 * np.nansum(np.where(n > 0, n * np.log(n / m), 0.0)) / n.sum()
     if best is None or g2 > best[0]:
         best = (g2, trio)
-g2, trio = best
+g2, trio = best if best else (float("nan"), ())
 others = [c for c in SCHEMA if c not in trio]
-Z = min(trio, key=lambda c: np.mean([cramers_v(A[c], pd.qcut(pd.to_numeric(A[o], errors="coerce"), 5, duplicates="drop")
+Z = None if not trio else min(trio, key=lambda c: np.mean([cramers_v(A[c], pd.qcut(pd.to_numeric(A[o], errors="coerce"), 5, duplicates="drop")
                                                if o in NUM else A[o]) for o in others]))
 XY = [c for c in trio if c != Z]
 
@@ -164,15 +164,18 @@ def imposibles(good, rng, frac=0.1):
 
 
 fam = {"bueno": None, "trios_rotos": "fidelity", "colapso_modos": "fidelity", "filas_imposibles": "fidelity"}
+if not trio:
+    fam.pop("trios_rotos")
 info = {"trio": list(trio), "Z": Z, "g2_por_fila": g2, "grupo_colapsado": CLUSTER, "masa_grupo_en_A": float(mass[CLUSTER]),
         "fraccion_sustituida": [], "cramer_Z_fuera_delta": []}
 for k in range(meta["n_good"]):
     rng = np.random.default_rng(5000 + k)
     good = pd.read_pickle(SRC / f"k{k}__bueno.pkl")
     good.to_pickle(DST / f"k{k}__bueno.pkl")
-    t = trios_rotos(good, rng)
-    t.to_pickle(DST / f"k{k}__trios_rotos.pkl")
-    info["cramer_Z_fuera_delta"].append(float(np.mean([abs(cramers_v(t[Z], t[o] if o not in NUM else pd.qcut(pd.to_numeric(t[o], errors="coerce"), 5, duplicates="drop"))
+    if trio:
+        t = trios_rotos(good, rng)
+        t.to_pickle(DST / f"k{k}__trios_rotos.pkl")
+        info["cramer_Z_fuera_delta"].append(float(np.mean([abs(cramers_v(t[Z], t[o] if o not in NUM else pd.qcut(pd.to_numeric(t[o], errors="coerce"), 5, duplicates="drop"))
                                                           - cramers_v(good[Z], good[o] if o not in NUM else pd.qcut(pd.to_numeric(good[o], errors="coerce"), 5, duplicates="drop")))
                                                       for o in others])))
     c, f = colapso(good, k, rng)

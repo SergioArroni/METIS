@@ -6,7 +6,10 @@ Tables 10 to 12). The same folder holds the studies of METIS that reuse the bank
 
 ## How the bank is built
 
-The bank covers Telco, Cardio, HR and Adult (`make_cases.py` has no target for Airbnb).
+The bank covers the five datasets. Airbnb has a continuous target (the price), so its dates become
+seconds before the defects are applied, SynthEval runs its `fast_eval` preset and synthcity its
+regression task, and the study of alternative metrics has no broken trio (Airbnb has no trio of
+categorical columns with up to 8 levels) and no utility candidates, which are for classification.
 
 1. **Split.** Each real table (up to 8,000 rows) is split once, with seed 0 and stratified by the
    target, into A (a quarter, the training table the synthetic one is compared with), H (a quarter,
@@ -54,6 +57,8 @@ of the generator benchmark. It writes to `$METIS_BENCH_WORK` (default `./bench_w
 | `validators/res_estudio` | Candidate metrics on the bank and on the alternative cases |
 | `metis/res`, `metis/res_estudio` | METIS (`metis.jsonl`) and METIS without types (`metis_plano_todos.jsonl`) on the bank, and METIS on the alternative cases |
 | `metis/pu`, `metis/nuances` | Cases and METIS results of the privacy and utility bank and of the local nuances |
+| `metis/res/metis_n0.jsonl`, `metis/res/metis_n2.jsonl` | METIS on the bank with levels 0 and 2 of the type schema (`type_ladder.py`) |
+| `seeds/s<n>` | METIS, SDMetrics, SynthEval and synthcity on the bank with the evaluation seed shifted by `n` (`EXTRA_SEEDS`, 1000 and 2000 in the paper) |
 | `metis/conf`, `metis/conf4` | Configurations written by `metis_bank.py` |
 | `benchmark/res` | METIS on the synthetic tables of the generator benchmark (see [`../models`](../models/README.md)) |
 | `log` | Logs, the job queue, errors and counts |
@@ -76,8 +81,8 @@ another (numpy 1, `PY_SC`), which reads the CSV copies written by `to_csv.py`.
 | `make_cases_alt_metrics.py` | Defects for the supporting study of alternative metrics |
 | `make_cases_privutil.py`, `make_cases_nuances.py` | Privacy and utility bank, and local nuances (supporting studies) |
 | `to_csv.py` | CSV copies for the synthcity environment |
-| `metis_bank.py` | METIS on a dataset of the bank; `FLAT=1` without types, `EXTRA_UTILITY=1` for the privacy and utility bank, `SCHEMA_LEVEL=inf` with the schema METIS infers |
-| `evaluate_bank.py` | SDMetrics, SynthEval or synthcity on a dataset of the bank |
+| `metis_bank.py` | METIS on a dataset of the bank; `FLAT=1` without types, `EXTRA_UTILITY=1` for the privacy and utility bank, `SCHEMA_LEVEL=0` or `2` for the levels 0 and 2 of the type schema, `SCHEMA_LEVEL=inf` with the schema METIS infers, `SEED_OFFSET=<n>` for another evaluation seed |
+| `evaluate_bank.py` | SDMetrics, SynthEval or synthcity on a dataset of the bank; `SEED_OFFSET=<n>` for another evaluation seed |
 | `candidate_metrics.py` | Candidate metrics of the supporting study of alternative metrics |
 | `reaggregate.py`, `reaggregate_bank.py` | Re-aggregation of stored METIS results with the installed taxonomy |
 | `analyze_detection.py`, `analyze_synthcity.py` | Detection tables of the bank (Section 6.3) |
@@ -89,7 +94,7 @@ another (numpy 1, `PY_SC`), which reads the CSV copies written by `to_csv.py`.
 | `regroup_metrics.py`, `analyze_metrics.py` | Grouping of the metrics and usefulness of each one (supporting study) |
 | `analyze_nuances.py`, `analyze_privacy_utility.py`, `analyze_alt_metrics.py` | Local nuances, privacy and utility bank, and alternative metrics (supporting studies) |
 | `type_ladder.py` | Detections of the bank for each level of the type schema (Section 5) |
-| `run_all.sh` | The whole run: generation, calibrations and the queue of single-thread jobs |
+| `run_all.sh` | The whole run: generation, calibrations and the queue of single-thread jobs, with the levels 0 and 2 of the type schema and the extra seeds |
 
 ## Studies of METIS on the bank
 
