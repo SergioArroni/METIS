@@ -55,7 +55,9 @@ def _isin(values: pd.Series, allowed: Iterable[Any]) -> np.ndarray:
     """Element-wise membership: numerically when both sides are numbers, else
     on the canonical strings (``1``, ``1.0`` and ``"1"`` match)."""
     allowed = list(allowed)
-    nums = [a for a in allowed if isinstance(a, (int, float, np.number)) and not isinstance(a, bool)]
+    nums = [
+        a for a in allowed if isinstance(a, (int, float, np.number)) and not isinstance(a, bool)
+    ]
     if pd.api.types.is_numeric_dtype(values) and allowed and len(nums) == len(allowed):
         x = values.to_numpy(dtype=float)
         ref = np.asarray(nums, dtype=float)
@@ -341,7 +343,11 @@ class Derived:
         return _everywhere(bad, miss)
 
     def label(self) -> str:
-        fn = self.function if isinstance(self.function, str) else getattr(self.function, "__name__", "f")
+        fn = (
+            self.function
+            if isinstance(self.function, str)
+            else getattr(self.function, "__name__", "f")
+        )
         return self.name or f"{self.column} = {fn}({', '.join(self.inputs)})"
 
 
@@ -421,13 +427,19 @@ class Constraints:
             return Outcome(c.applies | missed, c.violated | missed)
         checked = c.applies & ~c.missing
         violated = c.violated.copy()
-        if self.missing == "any_category" and isinstance(rule, Conditional) and c.missing_condition is not None:
+        if (
+            self.missing == "any_category"
+            and isinstance(rule, Conditional)
+            and c.missing_condition is not None
+        ):
             nowhere = self._any_category(rule, table, c.missing_condition)
             checked = checked | c.missing_condition
             violated = violated | nowhere
         return Outcome(checked, violated & checked)
 
-    def _any_category(self, rule: Conditional, table: pd.DataFrame, cmiss: np.ndarray) -> np.ndarray:
+    def _any_category(
+        self, rule: Conditional, table: pd.DataFrame, cmiss: np.ndarray
+    ) -> np.ndarray:
         """Rows whose condition is missing and that no value of the condition
         column would make valid (charged to every conditional on that column)."""
         if not cmiss.any():
@@ -459,15 +471,26 @@ def _rule_from_dict(d: Mapping[str, Any], *, nested: bool = False) -> Rule:
     if kind == "allowed":
         return Allowed(body["column"], tuple(body["values"]), body.get("name"))
     if kind == "grid":
-        return Grid(body["column"], float(body["step"]), float(body.get("origin", 0.0)), body.get("name"))
+        return Grid(
+            body["column"], float(body["step"]), float(body.get("origin", 0.0)), body.get("name")
+        )
     if kind == "compare":
         right = body["right"]
         right = right if isinstance(right, str) else float(right)
-        return Compare(body["left"], body["op"], right, float(body.get("offset", 0.0)), body.get("name"))
+        return Compare(
+            body["left"], body["op"], right, float(body.get("offset", 0.0)), body.get("name")
+        )
     if kind == "linear":
         terms = body["terms"]
-        terms = tuple(terms.items()) if isinstance(terms, Mapping) else tuple(tuple(t) for t in terms)
-        return Linear(tuple((str(c), float(a)) for c, a in terms), body["op"], float(body["bound"]), body.get("name"))
+        terms = (
+            tuple(terms.items()) if isinstance(terms, Mapping) else tuple(tuple(t) for t in terms)
+        )
+        return Linear(
+            tuple((str(c), float(a)) for c, a in terms),
+            body["op"],
+            float(body["bound"]),
+            body.get("name"),
+        )
     if kind == "absent":
         return Absent(body["column"], body.get("name"))
     if kind == "present":

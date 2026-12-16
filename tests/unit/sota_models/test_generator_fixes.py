@@ -142,9 +142,7 @@ def test_benchmark_split_is_disjoint_stratified_and_seeded():
 
 def test_bn_turns_bins_into_observed_values_without_extrapolating_the_tail():
     pytest.importorskip("pgmpy")
-    from metis.sota_models.generators.bayesian_network import (  # noqa: PLC0415
-        BayesianNetworkGenerator,
-    )
+    from metis.sota_models.generators.bayesian_network import BayesianNetworkGenerator  # noqa: PLC0415
 
     real = _table(800)
     real["x1"] = np.exp(real["x0"] * 2)  # heavy tail

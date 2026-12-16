@@ -123,26 +123,47 @@ def test_rules_from_the_yaml_mapping():
         ]
     )
     assert [r.kind for r in rules] == [
-        "range", "allowed", "grid", "compare", "linear", "derived", "absent", "present", "conditional",
+        "range",
+        "allowed",
+        "grid",
+        "compare",
+        "linear",
+        "derived",
+        "absent",
+        "present",
+        "conditional",
     ]
     with pytest.raises(ValueError, match="nested"):
-        rules_from_list([{"conditional": {"if_column": "a", "if_values": [1], "then": [
-            {"conditional": {"if_column": "b", "if_values": [1], "then": []}}]}}])
+        rules_from_list(
+            [
+                {
+                    "conditional": {
+                        "if_column": "a",
+                        "if_values": [1],
+                        "then": [{"conditional": {"if_column": "b", "if_values": [1], "then": []}}],
+                    }
+                }
+            ]
+        )
     with pytest.raises(ValueError, match="unknown rule"):
         rules_from_list([{"between": {}}])
 
 
 def test_the_schema_declares_rules_without_reading_the_data():
-    rules = rules_from_schema({
-        "nivel": {"type": "ordinal", "levels": ["bajo", "medio", "alto"]},
-        "hijos": {"type": "discrete", "step": 1},
-        "dado": {"type": "discrete", "levels": [1, 2, 3, 4, 5, 6]},
-        "peso": "continuous",
-        "color": "nominal",
-        "talla": {"type": "discrete"},  # neither levels nor step: nothing declared, no rule
-    })
+    rules = rules_from_schema(
+        {
+            "nivel": {"type": "ordinal", "levels": ["bajo", "medio", "alto"]},
+            "hijos": {"type": "discrete", "step": 1},
+            "dado": {"type": "discrete", "levels": [1, 2, 3, 4, 5, 6]},
+            "peso": "continuous",
+            "color": "nominal",
+            "talla": {"type": "discrete"},  # neither levels nor step: nothing declared, no rule
+        }
+    )
     assert {(r.kind, r.column) for r in rules} == {
-        ("allowed", "nivel"), ("grid", "hijos"), ("allowed", "dado"),
+        ("allowed", "nivel"),
+        ("grid", "hijos"),
+        ("allowed", "dado"),
     }
 
 
@@ -168,12 +189,14 @@ def _config(rules=None, **extra):
 def _tables(n=200, seed=0):
     rng = np.random.default_rng(seed)
     lo = rng.normal(80, 5, n)
-    real = pd.DataFrame({
-        "hijos": rng.integers(0, 4, n).astype(float),
-        "nivel": rng.choice(["bajo", "medio", "alto"], n),
-        "ap_lo": lo,
-        "ap_hi": lo + rng.uniform(20, 40, n),
-    })
+    real = pd.DataFrame(
+        {
+            "hijos": rng.integers(0, 4, n).astype(float),
+            "nivel": rng.choice(["bajo", "medio", "alto"], n),
+            "ap_lo": lo,
+            "ap_hi": lo + rng.uniform(20, 40, n),
+        }
+    )
     synth = real.sample(n, replace=True, random_state=seed + 1).reset_index(drop=True)
     synth.loc[: n // 10 - 1, "hijos"] += 0.5  # 10 % between the jumps
     synth.loc[n // 10 : n // 10 + 4, "nivel"] = "altísimo"  # 5 invented levels
@@ -182,11 +205,15 @@ def _tables(n=200, seed=0):
 
 def test_report_per_rule_with_shares_verdicts_and_examples():
     real, synth = _tables()
-    report, warnings = validate(real, synth, _config([{"compare": {"left": "ap_lo", "op": "<=", "right": "ap_hi"}}]))
+    report, warnings = validate(
+        real, synth, _config([{"compare": {"left": "ap_lo", "op": "<=", "right": "ap_hi"}}])
+    )
     by = {r["rule"]: r for r in report["rules"]}
     grid = by["hijos: step 1"]
     assert grid["origin"] == "schema" and not grid["ok"]
-    assert grid["synthetic"]["violations"] == 20 and grid["synthetic"]["violation_rate"] == pytest.approx(0.1)
+    assert grid["synthetic"]["violations"] == 20 and grid["synthetic"][
+        "violation_rate"
+    ] == pytest.approx(0.1)
     assert grid["compliance"] == pytest.approx(0.9)
     lo, hi = grid["synthetic"]["violation_rate_ci95"]
     assert lo < 0.1 < hi
@@ -222,7 +249,10 @@ def test_nothing_declared_means_no_report():
 @pytest.mark.parametrize(
     ("constraints", "match"),
     [
-        ({"rules": [{"compare": {"left": "nope", "op": "<=", "right": "ap_hi"}}]}, "not in the synthetic"),
+        (
+            {"rules": [{"compare": {"left": "nope", "op": "<=", "right": "ap_hi"}}]},
+            "not in the synthetic",
+        ),
         ({"missing": "maybe"}, "missing"),
         ({"tolerance": 1.5}, "tolerance"),
         ({"rule": []}, "unknown key"),

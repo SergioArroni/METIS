@@ -5,11 +5,10 @@ import pandas as pd
 import pytest
 
 from metis.domain.taxonomy import FIDELITY_METRICS, UTILITY_METRICS
-from metis.infrastructure.metrics.fidelity.global_metrics.detection.discriminator import DiscriminatorMetric
-from metis.infrastructure.metrics.utility.ml_efficiency.base import (
-    StrategyResult,
-    TrainingStrategy,
+from metis.infrastructure.metrics.fidelity.global_metrics.detection.discriminator import (
+    DiscriminatorMetric,
 )
+from metis.infrastructure.metrics.utility.ml_efficiency.base import StrategyResult, TrainingStrategy
 from metis.infrastructure.metrics.utility.ml_efficiency.catboost_trainer import (
     LOG_LOSS_EPS,
     multiclass_log_loss,
@@ -109,7 +108,9 @@ def _probe(task_type, chance, ttr, half, rows):
 
 def test_pooled_signal_carries_the_log_loss_scale() -> None:
     rows = {"real": 100, "holdout": 100}
-    probe = _probe("classification", [0.5] * 4, [0.80, 0.82, 0.79, 0.81], [0.78, 0.80, 0.78, 0.80], rows)
+    probe = _probe(
+        "classification", [0.5] * 4, [0.80, 0.82, 0.79, 0.81], [0.78, 0.80, 0.78, 0.80], rows
+    )
     probe["log_loss"] = _probe(
         "log_loss", [0.69] * 4, [0.45, 0.44, 0.46, 0.45], [0.47, 0.46, 0.47, 0.48], rows
     )
@@ -124,7 +125,9 @@ def test_pooled_signal_carries_the_log_loss_scale() -> None:
 def test_log_loss_does_not_apply_where_the_auc_does_not() -> None:
     rows = {"real": 100, "holdout": 100}
     # The AUC barely beats chance: no signal for the task.
-    probe = _probe("classification", [0.5] * 4, [0.51, 0.49, 0.52, 0.50], [0.50, 0.52, 0.49, 0.51], rows)
+    probe = _probe(
+        "classification", [0.5] * 4, [0.51, 0.49, 0.52, 0.50], [0.50, 0.52, 0.49, 0.51], rows
+    )
     probe["log_loss"] = _probe(
         "log_loss", [0.69] * 4, [0.45, 0.44, 0.46, 0.45], [0.47, 0.46, 0.47, 0.48], rows
     )

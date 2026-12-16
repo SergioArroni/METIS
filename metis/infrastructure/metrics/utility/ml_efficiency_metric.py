@@ -94,12 +94,12 @@ from metis.infrastructure.metrics.utility.ml_common import (
     NO_TARGET,
     MLMetricMixin,
 )
-from metis.infrastructure.metrics.utility.ml_efficiency.catboost_trainer import LOG_LOSS_EPS
 from metis.infrastructure.metrics.utility.ml_efficiency.base import (
     StrategyResult,
     TrainingStrategy,
     subsample,
 )
+from metis.infrastructure.metrics.utility.ml_efficiency.catboost_trainer import LOG_LOSS_EPS
 from metis.infrastructure.metrics.utility.ml_efficiency.trts import TRTSMetric
 from metis.infrastructure.metrics.utility.ml_efficiency.tstr import TSTRMetric
 from metis.infrastructure.metrics.utility.ml_efficiency.ttr import TTRMetric

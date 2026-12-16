@@ -54,7 +54,9 @@ class UpperBoundStrategy(BaseCalibrationStrategy):
         sample_size: int,
         seed: int,
     ):
-        train, holdout, unseen = tercile_split(real_data, sample_size, seed, self._stratify_by, self._split)
+        train, holdout, unseen = tercile_split(
+            real_data, sample_size, seed, self._stratify_by, self._split
+        )
         return self._evaluator.evaluate(
             real_data=train,
             synth_data=unseen,

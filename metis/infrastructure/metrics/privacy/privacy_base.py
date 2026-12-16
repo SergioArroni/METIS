@@ -29,11 +29,7 @@ from scipy.stats import beta, rankdata
 from sklearn.neighbors import NearestNeighbors
 
 from metis.domain.entities import MetricResult
-from metis.infrastructure.metrics.base import (
-    ORDINAL_SHADOW_SUFFIX,
-    MetricBase,
-    ordinal_shadows,
-)
+from metis.infrastructure.metrics.base import ORDINAL_SHADOW_SUFFIX, MetricBase, ordinal_shadows
 
 # =============================================================================
 # Shared helpers
@@ -381,7 +377,9 @@ def _value_keys(series: pd.Series, mode: str = "auto") -> np.ndarray:
         values = pd.to_numeric(series, errors="coerce").to_numpy(dtype=float)
         if mode == "numeric32":
             values = values.astype(np.float32).astype(float)
-        return np.array(["" if not np.isfinite(v) else repr(float(v)) for v in values], dtype=object)
+        return np.array(
+            ["" if not np.isfinite(v) else repr(float(v)) for v in values], dtype=object
+        )
     if mode == "mixed":
         return np.array([_canonical_key(v) for v in series], dtype=object)
     return np.array(["" if pd.isna(v) else str(v).strip() for v in series], dtype=object)
@@ -443,10 +441,17 @@ def partial_match(
         r_keys = _value_keys(real[col], mode)
         freq = pd.Series(r_keys[r_keys != ""]).value_counts(normalize=True)
         vocab = {v: i for i, v in enumerate(freq.index)}
-        s_codes.append(np.array([vocab.get(v, -3) if v != "" else -3 for v in _value_keys(synth[col], mode)], dtype=np.int64))
+        s_codes.append(
+            np.array(
+                [vocab.get(v, -3) if v != "" else -3 for v in _value_keys(synth[col], mode)],
+                dtype=np.int64,
+            )
+        )
         for i, frame in enumerate(frames):
             keys = _value_keys(frame[col], mode)
-            codes[i].append(np.array([vocab.get(v, -2) if v != "" else -1 for v in keys], dtype=np.int64))
+            codes[i].append(
+                np.array([vocab.get(v, -2) if v != "" else -1 for v in keys], dtype=np.int64)
+            )
             p = pd.Series(keys).map(freq).to_numpy(dtype=float)
             ok = np.isfinite(p) & (p > 0)
             infos[i].append(np.where(ok, -np.log2(np.where(ok, p, 1.0)), 0.0))
@@ -459,7 +464,10 @@ def partial_match(
         bits = np.empty(len(c))
         best = np.empty(len(c), dtype=np.int64)
         for start in range(0, len(c), chunk):
-            shared = ((c[start : start + chunk, None, :] == s[None, :, :]) * w[start : start + chunk, None, :]).sum(axis=2)
+            shared = (
+                (c[start : start + chunk, None, :] == s[None, :, :])
+                * w[start : start + chunk, None, :]
+            ).sum(axis=2)
             best[start : start + chunk] = shared.argmax(axis=1)
             bits[start : start + chunk] = shared.max(axis=1)
         out.append((bits, best if kept is None else kept[best]))
@@ -473,7 +481,9 @@ def cap_records(frame: pd.DataFrame, n: int, rng: np.random.Generator) -> pd.Dat
     return frame.iloc[np.sort(rng.choice(len(frame), n, replace=False))]
 
 
-def audit_strategies(pairs: list[tuple[np.ndarray, np.ndarray]], names: list[str]) -> dict[str, Any]:
+def audit_strategies(
+    pairs: list[tuple[np.ndarray, np.ndarray]], names: list[str]
+) -> dict[str, Any]:
     """Audit several attack strategies and keep the strongest one.
 
     An adversary uses whichever strategy works best, so the attack's ε is the

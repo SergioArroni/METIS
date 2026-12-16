@@ -74,7 +74,11 @@ AGGREGATION_FUNCTIONS: dict[str, Callable[[list], float]] = {
     "fsd": lambda x: fsd_score_for_row(v) if len(v := _strip_nan(x)) else float("nan"),
     # SSD: Second-order (exponential utility, risk-averse)
     # Default risk aversion: DEFAULT_RISK_AVERSION (3)
-    "ssd": lambda x: ssd_score(v, risk_aversion=DEFAULT_RISK_AVERSION) if len(v := _strip_nan(x)) else float("nan"),
+    "ssd": lambda x: (
+        ssd_score(v, risk_aversion=DEFAULT_RISK_AVERSION)
+        if len(v := _strip_nan(x))
+        else float("nan")
+    ),
 }
 
 

@@ -19,8 +19,8 @@ from ...privacy_base import (
     AttackMetric,
     audit_strategies,
     cap_records,
-    partial_match,
     interpret_epsilon,
+    partial_match,
     relative_closeness,
     signed_excess_risk,
 )
@@ -123,7 +123,10 @@ class RecordLinkageMetric(AttackMetric):
             )
             audit = audit_strategies(
                 [
-                    (relative_closeness(d_victims, local[0]), relative_closeness(d_control, local[1])),
+                    (
+                        relative_closeness(d_victims, local[0]),
+                        relative_closeness(d_control, local[1]),
+                    ),
                     (bits_v, bits_c),
                 ],
                 ["whole_record_closeness", "partial_exact_match"],

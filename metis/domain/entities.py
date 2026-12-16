@@ -125,7 +125,7 @@ def _derive_status(value: Any, details: dict[str, Any] | None) -> str:
         return "error"
     try:
         return "ok" if math.isfinite(float(value)) else "error"
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return "error"
 
 

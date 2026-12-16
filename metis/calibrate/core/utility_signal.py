@@ -24,8 +24,8 @@ from typing import Any
 import pandas as pd
 
 from metis.calibrate.strategies.base import calibration_seed, tercile_split
-from metis.shared.splits import DEFAULT_SPLIT
 from metis.infrastructure.metrics.utility.ml_efficiency_metric import pooled_utility_signal
+from metis.shared.splits import DEFAULT_SPLIT
 
 N_SPLITS = 4
 HALF_SAMPLES_PER_SPLIT = 5
@@ -57,9 +57,13 @@ def measure_utility_signal(
     rows = 0
     for i in range(N_SPLITS):
         seed = calibration_seed(base_seed, i)
-        train, holdout, unseen = tercile_split(real_data, sample_size, seed, stratify_by, fractions or DEFAULT_SPLIT)
+        train, holdout, unseen = tercile_split(
+            real_data, sample_size, seed, stratify_by, fractions or DEFAULT_SPLIT
+        )
         # Evaluations compare real and synthetic at the unseen size (equal_sizes).
-        train = train.sample(n=min(len(unseen), len(train)), random_state=seed).reset_index(drop=True)
+        train = train.sample(n=min(len(unseen), len(train)), random_state=seed).reset_index(
+            drop=True
+        )
         rows = len(train)
         (result,) = evaluator.evaluate_results(
             train,
@@ -77,7 +81,9 @@ def measure_utility_signal(
     if signal is None:
         logger.warning("Utility signal not measured: %s", "; ".join(skipped) or "no pairs")
         return None
-    signal.update(seeds=[calibration_seed(base_seed, i) for i in range(N_SPLITS)], rows_per_part=rows)
+    signal.update(
+        seeds=[calibration_seed(base_seed, i) for i in range(N_SPLITS)], rows_per_part=rows
+    )
     if skipped:
         signal["skipped_splits"] = skipped
     logger.info(

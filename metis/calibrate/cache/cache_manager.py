@@ -180,16 +180,15 @@ class CacheManager:
                         config_fp,
                     )
                     return bounds
-                else:
-                    logger.warning(
-                        "Cache invalid - fingerprint mismatch:\n"
-                        "  Data: %s... vs %s...\n"
-                        "  Config: %s vs %s",
-                        str(cached_data_fp)[:16],
-                        data_fp[:16],
-                        cached_config_fp,
-                        config_fp,
-                    )
+                logger.warning(
+                    "Cache invalid - fingerprint mismatch:\n"
+                    "  Data: %s... vs %s...\n"
+                    "  Config: %s vs %s",
+                    str(cached_data_fp)[:16],
+                    data_fp[:16],
+                    cached_config_fp,
+                    config_fp,
+                )
             except Exception as e:
                 logger.warning("Failed to load cache: %s", e)
 

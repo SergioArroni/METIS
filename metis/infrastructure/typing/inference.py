@@ -364,7 +364,7 @@ def _cell_to_str(value: Any) -> str:
 
         if pd.isna(value):
             return ""
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         pass
     return str(value)
 

@@ -7,9 +7,10 @@ import pytest
 
 pytest.importorskip("pgmpy")
 
-from metis.sota_models.generators.bayesian_network import PgmpyBayesianNetwork as BayesianNetwork  # noqa: E402
-
-from metis.sota_models.generators.bayesian_network import _ensure_isolated_cpds  # noqa: E402
+from metis.sota_models.generators.bayesian_network import (
+    PgmpyBayesianNetwork as BayesianNetwork,  # noqa: E402
+    _ensure_isolated_cpds,  # noqa: E402
+)
 
 
 def test_isolated_node_gets_its_smoothed_marginal():

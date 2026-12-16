@@ -162,8 +162,8 @@ def test_anchors_sit_at_the_95_quantile_of_their_iterations():
     lower = list(0.2 + 0.01 * rng.standard_normal(10))
     bounds = CalibrationBounds()
     bounds.set_bounds("fidelity.ks", lower_iterations=lower, upper_iterations=upper)
-    l, u = bounds.get_bounds("fidelity.ks")
-    assert l == pytest.approx(np.mean(lower) + 1.6449 * np.std(lower, ddof=1), abs=1e-4)
+    lo, u = bounds.get_bounds("fidelity.ks")
+    assert lo == pytest.approx(np.mean(lower) + 1.6449 * np.std(lower, ddof=1), abs=1e-4)
     assert u == pytest.approx(np.mean(upper) - 1.6449 * np.std(upper, ddof=1), abs=1e-4)
     assert bounds.bounds["fidelity.ks"]["upper_mean"] == pytest.approx(np.mean(upper))
     fresh_real = 0.9 + 0.01 * rng.standard_normal(200)
@@ -189,8 +189,8 @@ def test_format_2_bounds_are_rebuilt_from_their_iterations(tmp_path):
         encoding="utf-8",
     )
     loaded = CalibrationBounds.load(str(path))
-    l, u = loaded.get_bounds("fidelity.ks")
-    assert 0.2 < l < u < 0.9
+    lo, u = loaded.get_bounds("fidelity.ks")
+    assert 0.2 < lo < u < 0.9
     assert loaded.get_metadata("rebuilt_from_format") == 2
     assert loaded.get_metadata("x") == 1
 
@@ -240,7 +240,9 @@ def test_metric_far_below_another_real_sample_is_warned_without_changing_the_sco
     }
 
     quiet = [MetricResult(id="fidelity.ks", value=0.90, details={}, family="fidelity")]
-    assert "calibration_warnings" not in Aggregator(calibration_bounds=bounds).aggregate(quiet, None)
+    assert "calibration_warnings" not in Aggregator(calibration_bounds=bounds).aggregate(
+        quiet, None
+    )
 
 
 def test_calibrated_scores_follow_the_anchors(calibrated):

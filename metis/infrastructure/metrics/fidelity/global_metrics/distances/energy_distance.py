@@ -11,7 +11,11 @@ import numpy as np
 from metis.shared.normalization import normalize_metric_value
 
 from ....registry import register
-from ...fidelity_base import GlobalFidelityMetric, GlobalMetricNotApplicable, standardise_with_missingness
+from ...fidelity_base import (
+    GlobalFidelityMetric,
+    GlobalMetricNotApplicable,
+    standardise_with_missingness,
+)
 
 
 @register("fidelity.energy_distance")

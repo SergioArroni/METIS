@@ -125,13 +125,18 @@ class MembershipInferenceMetric(AttackMetric):
             d_members, d_non_members = self._nn_distance_to_synth([members, non_members], columns)
             local = self._local_scale([members, non_members], columns)
             # Second strategy: identifying values of a member copied verbatim in one synthetic row.
-            pm_m, pm_h = (cap_records(f, PARTIAL_MATCH_MAX_RECORDS, rng) for f in (members, non_members))
+            pm_m, pm_h = (
+                cap_records(f, PARTIAL_MATCH_MAX_RECORDS, rng) for f in (members, non_members)
+            )
             (bits_m, _), (bits_h, _) = partial_match(
                 [pm_m, pm_h], self._synth_data, pd.concat([self._real_data, holdout]), columns
             )
             audit = audit_strategies(
                 [
-                    (relative_closeness(d_members, local[0]), relative_closeness(d_non_members, local[1])),
+                    (
+                        relative_closeness(d_members, local[0]),
+                        relative_closeness(d_non_members, local[1]),
+                    ),
                     (bits_m, bits_h),
                 ],
                 ["whole_record_closeness", "partial_exact_match"],

@@ -33,7 +33,9 @@ CALIBRATION_SEED_OFFSET = 1000
 MIN_ROWS_PER_CLASS = 3
 
 
-def split_fractions(config: dict[str, Any] | None, section: str = "calibration") -> tuple[float, float, float]:
+def split_fractions(
+    config: dict[str, Any] | None, section: str = "calibration"
+) -> tuple[float, float, float]:
     """The fractions of the split, as the benchmark or the calibration reads them.
 
     ``benchmark.split`` and ``calibration.split`` are two keys for the same
@@ -44,7 +46,9 @@ def split_fractions(config: dict[str, Any] | None, section: str = "calibration")
     config = config or {}
     other = "benchmark" if section == "calibration" else "calibration"
     for name in (section, other):
-        value = (config.get(name) or {}).get("split") if isinstance(config.get(name), dict) else None
+        value = (
+            (config.get(name) or {}).get("split") if isinstance(config.get(name), dict) else None
+        )
         if value:
             if isinstance(value, str) or len(value) != 3:
                 raise ValueError(f"{name}.split needs three fractions, got {value!r}")
@@ -93,7 +97,9 @@ def _cut(frame: pd.DataFrame, train_size: float | int, seed: int, labels: pd.Ser
 
     if labels is not None:
         try:
-            return train_test_split(frame, train_size=train_size, random_state=seed, stratify=labels.loc[frame.index])
+            return train_test_split(
+                frame, train_size=train_size, random_state=seed, stratify=labels.loc[frame.index]
+            )
         except ValueError:
             pass
     return train_test_split(frame, train_size=train_size, random_state=seed)
@@ -114,7 +120,9 @@ def split_real(
     """
     f_train, f_hold, f_unseen = fractions
     if min(fractions) <= 0 or abs(f_train + f_hold + f_unseen - 1.0) > 1e-9:
-        raise ValueError(f"benchmark.split must be three positive fractions summing to 1: {fractions}")
+        raise ValueError(
+            f"benchmark.split must be three positive fractions summing to 1: {fractions}"
+        )
     real = real.reset_index(drop=True)  # the labels are looked up by index, which must be unique
     labels = _labels(real, stratify_by)
     train, rest = _cut(real, f_train, seed, labels)
@@ -143,7 +151,9 @@ def split_parts(
     """
     f_train, f_hold, f_unseen = fractions
     if min(fractions) <= 0 or abs(f_train + f_hold + f_unseen - 1.0) > 1e-9:
-        raise ValueError(f"calibration.split must be three positive fractions summing to 1: {fractions}")
+        raise ValueError(
+            f"calibration.split must be three positive fractions summing to 1: {fractions}"
+        )
     real = real.reset_index(drop=True)  # the labels are looked up by index, which must be unique
     n = len(real)
     m = min(int(part_size), int(n * f_unseen + 1e-9))

@@ -78,7 +78,7 @@ def compute_data_fingerprint(df: pd.DataFrame, sample_size: int | None = None) -
     # only if it cannot handle a column type.
     try:
         content_bytes = pd.util.hash_pandas_object(df, index=False).values.tobytes()
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         content_bytes = df.to_csv(index=False).encode()
 
     content_hash = hashlib.sha256(content_bytes).hexdigest()[:32]

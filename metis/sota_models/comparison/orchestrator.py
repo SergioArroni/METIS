@@ -559,7 +559,7 @@ class BenchmarkOrchestrator:
                         }
                     break
 
-                except (KeyboardInterrupt, SystemExit):
+                except KeyboardInterrupt, SystemExit:
                     raise
 
                 except Exception as e:
@@ -684,7 +684,7 @@ class BenchmarkOrchestrator:
                 try:
                     # numpy scalars
                     out[k] = float(v)
-                except (TypeError, ValueError):
+                except TypeError, ValueError:
                     out[k] = str(v)
         return out or None
 

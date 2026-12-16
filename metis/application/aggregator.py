@@ -248,7 +248,7 @@ class Aggregator:
         for key, raw in weights.items():
             try:
                 value = float(raw)
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 raise ValueError(
                     f"aggregation.weights['{key}'] must be a number, got {raw!r}"
                 ) from None

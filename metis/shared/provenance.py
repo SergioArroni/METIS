@@ -43,6 +43,6 @@ def metis_provenance() -> dict[str, str | None]:
             ).stdout.strip()
             if dirty:
                 commit += "-dirty"
-    except (OSError, subprocess.SubprocessError):
+    except OSError, subprocess.SubprocessError:
         commit = None
     return {"metis_version": __version__, "metis_commit": commit}

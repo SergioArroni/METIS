@@ -46,9 +46,7 @@ class _ForcedTaskEfficiencyMetric(MLMetricMixin, MetricBase):
     ) -> _ForcedTaskEfficiencyMetric:
         """Fit metric to data."""
         # Imported here: ``ml_efficiency_metric`` imports this package.
-        from metis.infrastructure.metrics.utility.ml_efficiency_metric import (
-            _parse_strategies,  # noqa: PLC0415
-        )
+        from metis.infrastructure.metrics.utility.ml_efficiency_metric import _parse_strategies  # noqa: PLC0415
 
         self._setup(real_data, synth_data, context)
         ml_config = self._apply_ml_config(context)

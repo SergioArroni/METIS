@@ -230,6 +230,4 @@ class BoundsStorage(Protocol):
 class NoiseGenerator(Protocol):
     """Generates synthetic noise data for lower-bound calibration."""
 
-    def generate(
-        self, reference_data: pd.DataFrame, n_samples: int, seed: int
-    ) -> pd.DataFrame: ...
+    def generate(self, reference_data: pd.DataFrame, n_samples: int, seed: int) -> pd.DataFrame: ...

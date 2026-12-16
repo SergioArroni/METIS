@@ -14,6 +14,9 @@ from metis.infrastructure.metrics.fidelity.conditional.cat_cat.chi2_stat import 
 from metis.infrastructure.metrics.fidelity.conditional.cat_cat.cramers_v import CramersVMetric
 from metis.infrastructure.metrics.fidelity.conditional.cat_cat.theils_u import TheilsUMetric
 from metis.infrastructure.metrics.fidelity.conditional.num_cat.eta_squared import EtaSquaredMetric
+from metis.infrastructure.metrics.fidelity.conditional.num_num.correlation_matrix import (
+    CorrelationMatrixMetric,
+)
 from metis.infrastructure.metrics.fidelity.conditional.num_num.dcor import DistanceCorrelationMetric
 from metis.infrastructure.metrics.fidelity.conditional.num_num.mi import MutualInformationMetric
 from metis.infrastructure.metrics.fidelity.conditional.num_num.pearson import (
@@ -22,16 +25,10 @@ from metis.infrastructure.metrics.fidelity.conditional.num_num.pearson import (
 from metis.infrastructure.metrics.fidelity.conditional.num_num.spearman import (
     SpearmanCorrelationMetric,
 )
-from metis.infrastructure.metrics.fidelity.conditional.num_num.correlation_matrix import (
-    CorrelationMatrixMetric,
-)
 from metis.infrastructure.metrics.fidelity.global_metrics.distances.energy_distance import (
     EnergyDistanceMetric,
 )
 from metis.infrastructure.metrics.fidelity.global_metrics.distances.mmd import MMDMetric
-from metis.infrastructure.metrics.fidelity.marginal.tails.outliers_coverage import (
-    OutliersCoverageMetric,
-)
 from metis.infrastructure.metrics.fidelity.marginal.coverage.kl import KLDivergenceMetric
 from metis.infrastructure.metrics.fidelity.marginal.coverage.psi import PSIMetric
 from metis.infrastructure.metrics.fidelity.marginal.coverage.tvd import TVDMetric
@@ -40,6 +37,9 @@ from metis.infrastructure.metrics.fidelity.marginal.tails.anderson_darling impor
     ad_discrepancy,
 )
 from metis.infrastructure.metrics.fidelity.marginal.tails.kde_ise import KDEISEMetric
+from metis.infrastructure.metrics.fidelity.marginal.tails.outliers_coverage import (
+    OutliersCoverageMetric,
+)
 from metis.infrastructure.metrics.fidelity.marginal.tails.wasserstein import WassersteinMetric
 from metis.infrastructure.runtime.cache import StatsStore
 from metis.shared.normalization import clamp, normalize_metric_value

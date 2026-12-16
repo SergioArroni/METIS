@@ -18,9 +18,8 @@ from metis.domain.entities import MetricResult
 from metis.infrastructure.metrics.registry import register
 
 from ...privacy_base import (
-    AttackMetric,
     PARTIAL_MATCH_MAX_RECORDS,
-    audit_epsilon,
+    AttackMetric,
     audit_strategies,
     cap_records,
     excess_risk_score,

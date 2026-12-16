@@ -15,7 +15,7 @@ def _is_finite(value: Any) -> bool:
     """True for a real number that is not NaN/inf (``None`` and non-numbers are False)."""
     try:
         return bool(np.isfinite(float(value)))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return False
 
 

@@ -66,7 +66,10 @@ def test_impossible_values_are_a_broken_rule_not_a_second_fidelity_penalty():
     schema = {"kids": {"type": "discrete", "levels": [0, 1, 2, 3, 4]}, "c": "nominal"}
     metrics = ["fidelity.tvd", "fidelity.ks", "privacy.dcr"]
     with_rules = {"data": {"schema": schema}, "metrics": metrics}
-    without = {"data": {"schema": schema, "constraints": {"from_schema": False}}, "metrics": metrics}
+    without = {
+        "data": {"schema": schema, "constraints": {"from_schema": False}},
+        "metrics": metrics,
+    }
     ev = Evaluator()
     a = ev.evaluate(real, bad, with_rules, seed=0, holdout=holdout)
     b = ev.evaluate(real, bad, without, seed=0, holdout=holdout)

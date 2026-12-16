@@ -75,14 +75,14 @@ class LowerBoundStrategy(BaseCalibrationStrategy):
         seed: int,
     ):
         """One iteration: two evaluations, merged by family."""
-        train, holdout, unseen = tercile_split(real_data, sample_size, seed, self._stratify_by, self._split)
+        train, holdout, unseen = tercile_split(
+            real_data, sample_size, seed, self._stratify_by, self._split
+        )
         # References at the size of the unseen part, as the benchmark's tables
         # (the holdout has that size with 60/20/20 and with thirds, not with
         # every ``calibration.split``).
         n_rows = len(unseen)
-        noise = self.noise_generator.generate(
-            reference_data=real_data, n_samples=n_rows, seed=seed
-        )
+        noise = self.noise_generator.generate(reference_data=real_data, n_samples=n_rows, seed=seed)
         copy = train.sample(n=min(n_rows, len(train)), random_state=seed).reset_index(drop=True)
         parts = []
         for family, synth in (("fidelity", noise), ("privacy", copy)):

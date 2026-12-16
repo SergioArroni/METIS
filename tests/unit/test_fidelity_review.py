@@ -16,9 +16,6 @@ from metis.infrastructure.metrics.fidelity.global_metrics.distances.energy_dista
     EnergyDistanceMetric,
 )
 from metis.infrastructure.metrics.fidelity.global_metrics.distances.mmd import MMDMetric
-from metis.infrastructure.metrics.fidelity.marginal.tails.outliers_coverage import (
-    OutliersCoverageMetric,
-)
 from metis.infrastructure.metrics.fidelity.marginal.coverage.entropy_delta import (
     ShannonEntropyDeltaMetric,
 )
@@ -31,6 +28,9 @@ from metis.infrastructure.metrics.fidelity.marginal.scales.delta_mean import Del
 from metis.infrastructure.metrics.fidelity.marginal.scales.delta_median import DeltaMedianMetric
 from metis.infrastructure.metrics.fidelity.marginal.tails.hellinger import HellingerMetric
 from metis.infrastructure.metrics.fidelity.marginal.tails.kde_ise import KDEISEMetric
+from metis.infrastructure.metrics.fidelity.marginal.tails.outliers_coverage import (
+    OutliersCoverageMetric,
+)
 from metis.shared.multi_run_stats import calculate_multi_run_statistics
 
 BINNED = [TVDMetric, JSDivergenceMetric, HellingerMetric]
